@@ -1,4 +1,4 @@
 'use client';
 import dynamic from 'next/dynamic';
-const Campus = dynamic(()=>import('./Campus'),{ssr:false,loading:()=> <div className="grid h-screen place-items-center">Le campus se prépare…</div>});
-export default function Page(){return <Campus/>}
+const Experience = dynamic(()=>import('./Experience'),{ssr:false,loading:()=> <div className="grid h-screen place-items-center">Le village de Noël se prépare…</div>});
+export default function Page(){return <Experience/>}

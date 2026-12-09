@@ -1,6 +1,6 @@
-# oye — Noël au campus
+# oye — Le village de Noël LBS
 
-La carte représente une interprétation jouable de **Lomé Business School**, construite à partir de photographies prises sur place : façade R+1 crème et terre cuite, entrée LBS, bibliothèque, préau et grande salle. Les proportions sont adaptées au jeu et ne constituent pas un relevé architectural. Voir `docs/lbs-reference.md`.
+L’accueil est désormais un village événementiel de mini-jeux inspiré du principe d’un portail saisonnier comme Santa Tracker. La simulation 3D de **Lomé Business School** reste accessible comme activité secondaire : façade R+1, bibliothèque, préau et grande salle. Les proportions sont adaptées au jeu et ne constituent pas un relevé architectural. Voir `docs/lbs-reference.md`.
 
 Le bouton **Voir toute l’école** affiche une vue d’ensemble. La navigation supérieure permet de visiter les quatre zones à mesure qu’elles sont débloquées par la mission.
 
@@ -10,12 +10,14 @@ Le joueur doit consulter le briefing, sélectionner des ouvrages dans la bibliot
 
 ## Mini-jeux
 
-Le bouton **Mini-jeux** ouvre la Campus Arcade :
+Le village propose quatre activités accessibles directement :
 
 - **Éclats de Noël** : puzzle match-3 en 20 déplacements, avec cascades, combos et objectif de score.
 - **Lomé Ride** : course moto originale en trois voies dans plusieurs quartiers de Lomé, avec circulation, nids-de-poule, pièces CFA, vies et difficulté progressive.
+- **Mémoire des fêtes** : jeu de mémoire de 16 cartes avec notation selon le nombre de coups.
+- **Pluie de cadeaux** : jeu d’adresse de 30 secondes avec panier, cadeaux, étoiles et charbon.
 
-Les deux jeux fonctionnent au clavier, à la souris et au tactile. Les victoires rapportent des tickets Oye conservés localement sur l’appareil. Lomé Ride a été conçu après étude du genre et du projet public Zem Rush, avec une implémentation et une direction artistique propres à Oye.
+Les quatre jeux fonctionnent au clavier, à la souris et au tactile. Les victoires rapportent des tickets Oye conservés localement sur l’appareil. Lomé Ride a été conçu après étude du genre et du projet public Zem Rush, avec une implémentation et une direction artistique propres à Oye.
 
 ## Personnage et commandes
 
