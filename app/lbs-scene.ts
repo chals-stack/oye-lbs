@@ -62,7 +62,14 @@ export function createLbsScene(scene:THREE.Scene){
   // PRÉAU — tiled blue base, open metal roof, trusses, banners and movable seating.
   const preau=group('preau');tiledFloor(preau,'#bfc5c4');box(preau,30,1.15,.4,'#275996',0,.57,-9.8);box(preau,.4,1.15,20,'#275996',-14.8,.57,0);box(preau,.4,1.15,20,'#275996',14.8,.57,0);box(preau,30,4.4,.25,'#eee9de',0,2.2,-10);
   for(const x of [-14,-7,0,7,14]){cylinder(preau,.1,5.3,mats.dark,x,2.65,-8.9);cylinder(preau,.1,5.3,mats.dark,x,2.65,8.5);const beam=box(preau,.13,.13,17.4,mats.dark,x,5.1,-.2);beam.rotation.z=0;}
-  const roofL=box(preau,30,.13,11,'#788286',0,6.15,-4.5);roofL.rotation.x=-.18;const roofR=box(preau,30,.13,11,'#788286',0,6.15,4.5);roofR.rotation.x=.18;
+  // The préau stays visibly covered from outside, while remaining readable as
+  // an open room from the gameplay camera. Depth writing is disabled so the
+  // structure and avatar never disappear behind a flat opaque slab.
+  const canopyMaterial=new THREE.MeshStandardMaterial({color:'#788286',roughness:.68,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false});
+  materials.set('preau-canopy',canopyMaterial);
+  const roofL=mesh(preau,new THREE.BoxGeometry(30,.13,11),canopyMaterial,0,6.15,-4.5);roofL.rotation.x=-.18;
+  const roofR=mesh(preau,new THREE.BoxGeometry(30,.13,11),canopyMaterial,0,6.15,4.5);roofR.rotation.x=.18;
+  roofL.renderOrder=3;roofR.renderOrder=3;
   for(const x of [-8,0,8])for(const z of [-1.5,3.5]){table(preau,x,z,4.3,1.6);chair(preau,x-1.35,z+1.2,Math.PI);chair(preau,x+1.35,z+1.2,Math.PI);chair(preau,x,z-1.2,0);}
   for(const x of [-9,-3,3,9])fluorescent(preau,x,-1,5.25);sign(preau,'LBS','VOUS MÉRITEZ LE MEILLEUR',10,1.5,0,3.2,-9.82,'#f4f0e6',mats.blue);questBeacon(preau,'preau',0,-7.8,'star');
   function centerpiece(x:number,z:number){const c=new THREE.Group();c.position.set(x,1,z);preau.add(c);cylinder(c,.18,.16,mats.gold,0,0,0);mesh(c,new THREE.OctahedronGeometry(.28,0),mat(mats.red,0,.45),0,.32,0);return c;}

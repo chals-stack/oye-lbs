@@ -18,7 +18,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  const marker=new THREE.Mesh(new THREE.RingGeometry(.27,.38,40),new THREE.MeshBasicMaterial({color:'#d9584e',side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.position.y=.02;marker.visible=false;scene.add(marker);
  const objective=new THREE.Group();const objectiveRing=new THREE.Mesh(new THREE.RingGeometry(.58,.72,48),new THREE.MeshBasicMaterial({color:'#f2ca87',side:THREE.DoubleSide,transparent:true,opacity:.9}));objectiveRing.rotation.x=-Math.PI/2;const objectiveBeam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.18,2.5,12,1,true),new THREE.MeshBasicMaterial({color:'#f2ca87',transparent:true,opacity:.22,side:THREE.DoubleSide}));objectiveBeam.position.y=1.25;objective.add(objectiveRing,objectiveBeam);scene.add(objective);
  const velocity=new THREE.Vector3(),desired=new THREE.Vector3(),follow=new THREE.Vector3();
- let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousColor='',frame=0,elapsed=0,lastPlan=0;
+ let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousColor='',frame=0,elapsed=0,lastPlan=0,cameraYaw=0;
  const pointer=new THREE.Vector2(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const currentStep=()=>MISSION_STEPS[Math.min(stepIndex,MISSION_STEPS.length-1)];
  const state=()=>{const step=currentStep();onState({zone,stepIndex,totalSteps:MISSION_STEPS.length,task:step?.title??'Mission accomplie',instruction:step?.instruction??'La veillée de Noël peut commencer.',action:step?.action??'',canInteract,completed:stepIndex>=MISSION_STEPS.length,unlocked:unlockedZones(stepIndex)});};
@@ -39,6 +39,8 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  const resize=()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
  function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,0,spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#bfc8c8':'#c8d7d8');scene.fog=new THREE.Fog(interior?'#bfc8c8':'#c8d7d8',interior?35:48,interior?75:95);syncObjective();state();return true;}
  function reset(){campus.resetTasks();stepIndex=0;canInteract=false;goToZone('facade');}
+ function rotateCamera(direction:number){cameraYaw+=direction*Math.PI/2;stop();}
+ function goToObjective(){const step=currentStep();if(!step)return;goToZone(step.zone);player.position.set(ZONE_LAYOUTS[step.zone].spawn.x,0,ZONE_LAYOUTS[step.zone].spawn.z);}
  reset();const clock=new THREE.Clock();
  function animate(){
   frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const prefs=input.preferences;
@@ -54,8 +56,13 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    if(stepIndex<MISSION_STEPS.length){const step=currentStep(),near=step.zone===zone&&Math.hypot(player.position.x-step.position.x,player.position.z-step.position.z)<1.65;if(near!==canInteract){canInteract=near;state();}}
   }
   campus.animate(elapsed,prefs.reduced);if(objective.visible){objectiveRing.rotation.z=elapsed*.65;objectiveBeam.material.opacity=.15+(prefs.reduced?0:Math.sin(elapsed*3)*.06);}ring.position.set(player.position.x,.02,player.position.z);follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-dt*7));
-  if(input.overview){camera.position.set(18,24,24);camera.lookAt(0,1,-1);}else{camera.position.set(follow.x+prefs.zoom*.23,prefs.zoom*.68,follow.z+prefs.zoom*.76);camera.lookAt(follow.x,1.55,follow.z-1.4);}camera.updateMatrixWorld();renderer.render(scene,camera);
+  if(input.overview){camera.position.set(18,24,24);camera.lookAt(0,1,-1);}else{
+   const indoor=zone!=='facade',preau=zone==='preau';
+   const distance=prefs.zoom*(preau?.58:indoor?.66:.8),height=preau?5.2:indoor?7.2:prefs.zoom*.68;
+   const baseX=preau?.1:.23,baseZ=preau?.58:.76,offset=new THREE.Vector3(distance*baseX,0,distance*baseZ).applyAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
+   camera.position.set(follow.x+offset.x,height,follow.z+offset.z);camera.lookAt(follow.x,preau?1.35:1.55,follow.z-(preau?.35:1.1));
+  }camera.updateMatrixWorld();renderer.render(scene,camera);
  }
  animate();
- return {reset,stop,interact,goToZone,dispose(){cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
+ return {reset,stop,interact,goToZone,goToObjective,rotateCamera,dispose(){cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
 }

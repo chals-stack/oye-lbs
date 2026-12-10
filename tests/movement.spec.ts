@@ -12,11 +12,8 @@ test('LBS: every photo-derived room objective is reachable',()=>{
     expect(start).toEqual(target);
   }
 });
-test('mission progression: every interaction point is reachable and rooms unlock in order',()=>{
-  expect(unlockedZones(0)).toEqual(['facade']);
-  expect(unlockedZones(1)).toEqual(['facade','library']);
-  expect(unlockedZones(4)).toEqual(['facade','library','preau']);
-  expect(unlockedZones(7)).toEqual(['facade','library','preau','hall']);
+test('mission progression: every interaction point is reachable while all floors stay explorable',()=>{
+  for(const step of [0,1,4,7]) expect(unlockedZones(step)).toEqual(['facade','library','preau','hall']);
   for(const id of ZONE_ORDER){
     const layout=ZONE_LAYOUTS[id];let start=layout.spawn;
     for(const step of MISSION_STEPS.filter(step=>step.zone===id)){

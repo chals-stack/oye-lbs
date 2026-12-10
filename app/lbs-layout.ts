@@ -16,7 +16,7 @@ export const ZONE_LAYOUTS:Record<ZoneId,ZoneLayout>={
     {x:0,z:-8.6,w:22,d:1.3},{x:-13.5,z:-2,w:1.3,d:12},{x:13.5,z:-2,w:1.3,d:12},
     {x:-4,z:0,w:5,d:2.2},{x:4,z:0,w:5,d:2.2},{x:0,z:-4.2,w:5,d:2.2},
   ]},
-  preau:{id:'preau',name:'Préau',kicker:'RDC · espace bleu',objective:'Allume l’étoile de Noël au fond du préau.',spawn:{x:0,z:8},target:{x:0,z:-7.8},obstacles:[...roomWalls,
+  preau:{id:'preau',name:'Préau',kicker:'RDC · espace bleu',objective:'Allume l’étoile de Noël au fond du préau.',spawn:{x:3.5,z:7.2},target:{x:0,z:-7.8},obstacles:[...roomWalls,
     {x:-8,z:-1.5,w:4.3,d:2.2},{x:0,z:-1.5,w:4.3,d:2.2},{x:8,z:-1.5,w:4.3,d:2.2},
     {x:-8,z:3.5,w:4.3,d:2.2},{x:0,z:3.5,w:4.3,d:2.2},{x:8,z:3.5,w:4.3,d:2.2},
   ]},
@@ -41,8 +41,9 @@ export const MISSION_STEPS:MissionStep[]=[
 ];
 
 export function unlockedZones(stepIndex:number){
-  const active=MISSION_STEPS[Math.min(stepIndex,MISSION_STEPS.length-1)]?.zone??'hall';
-  return ZONE_ORDER.slice(0,ZONE_ORDER.indexOf(active)+1);
+  // Exploration and mission progress are deliberately independent: players may
+  // visit every floor immediately, then return to the active objective.
+  return [...ZONE_ORDER];
 }
 export const LBS_SPAWN=ZONE_LAYOUTS.facade.spawn;
 export const LBS_GIFTS:Point[]=ZONE_ORDER.map(id=>ZONE_LAYOUTS[id].target);

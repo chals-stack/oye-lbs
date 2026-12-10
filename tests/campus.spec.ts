@@ -2,8 +2,6 @@ import {test,expect} from '@playwright/test';
 test('desktop: movement, switching mode, pause and persisted settings',async({page})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:/À toi de jouer/})).toBeVisible();
-  await page.getByRole('button',{name:/Campus 3D/}).click();
   await expect(page.locator('canvas')).toBeVisible();
   await page.getByRole('button',{name:'Paramètres'}).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -32,20 +30,25 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   expect((await page.locator('canvas').screenshot({mask:[page.getByRole('dialog')]})).equals(paused)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await page.reload();await page.getByRole('button',{name:/Campus 3D/}).click();await expect(page.locator('canvas')).toBeVisible();
+  await page.reload();await expect(page.locator('canvas')).toBeVisible();
   await page.getByRole('button',{name:'Paramètres'}).click();
   await expect(page.getByRole('radio',{name:/Curseur guidé/})).toBeChecked();
   await expect(page.getByRole('button',{name:'Vert sapin'})).toHaveAttribute('aria-pressed','true');
   await page.screenshot({path:'test-results/oye-settings-desktop.png'});
   await page.getByRole('button',{name:'Retour au campus'}).click();
   await page.screenshot({path:'test-results/oye-campus-desktop.png'});
-  await expect(page.getByRole('button',{name:/Bibliothèque — verrouillé/})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Bibliothèque'})).toBeEnabled();
+  await page.getByRole('button',{name:'Préau'}).click();
+  await expect(page.getByText('RDC · espace bleu')).toBeVisible();
+  await page.screenshot({path:'test-results/oye-preau-open.png'});
+  await page.getByRole('button',{name:'Grande salle'}).click();
+  await expect(page.getByText('R+1 · salle de conférence')).toBeVisible();
   await expect(page.getByText(/Mission · étape 1/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 test('mobile: usable settings and touch-to-move',async({browser})=>{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
- const page=await context.newPage();await page.goto('http://127.0.0.1:3012/');await page.getByRole('button',{name:/Campus 3D/}).tap();await expect(page.locator('canvas')).toBeVisible();
+ const page=await context.newPage();await page.goto('http://127.0.0.1:3012/');await expect(page.locator('canvas')).toBeVisible();
  await page.getByRole('button',{name:'Paramètres'}).tap();
  await page.getByRole('radio',{name:/Curseur guidé/}).check();
  await page.getByLabel('Réduire les animations').check();
@@ -57,7 +60,7 @@ test('mobile: usable settings and touch-to-move',async({browser})=>{
  await page.screenshot({path:'test-results/oye-campus-mobile.png'});await context.close();
 });
 test('village: four mini-games open and accept controls',async({page})=>{
- await page.goto('/');await expect(page.getByRole('heading',{name:/À toi de jouer/})).toBeVisible();
+ await page.goto('/');await page.getByRole('button',{name:/Mini-jeux/}).click();await expect(page.getByRole('heading',{name:/À toi de jouer/})).toBeVisible();
  await page.screenshot({path:'test-results/oye-arcade.png'});
  await page.getByRole('button',{name:/Éclats de Noël/}).click();
  await expect(page.getByRole('heading',{name:'Éclats de Noël'})).toBeVisible();
@@ -68,7 +71,7 @@ test('village: four mini-games open and accept controls',async({page})=>{
  await expect(page.getByRole('heading',{name:'Lomé Ride'})).toBeVisible();await page.getByRole('button',{name:'Démarrer la moto'}).click();
  await page.getByRole('button',{name:'Voie de droite'}).click();await page.waitForTimeout(400);await page.screenshot({path:'test-results/oye-lome-ride.png'});
  await page.getByRole('button',{name:'Arcade'}).click();
- await page.getByRole('button',{name:/Mémoire des fêtes/}).click();await expect(page.getByRole('heading',{name:'Mémoire des fêtes'})).toBeVisible();await expect(page.getByRole('button',{name:'Carte cachée'})).toHaveCount(16);await page.getByRole('button',{name:'Village'}).click();
- await page.getByRole('button',{name:/Pluie de cadeaux/}).click();await expect(page.getByRole('heading',{name:'Pluie de cadeaux'})).toBeVisible();await page.getByRole('button',{name:'Commencer'}).click();await page.getByRole('button',{name:'Déplacer le panier à droite'}).click();await page.getByRole('button',{name:'Village'}).click();
- await page.getByRole('button',{name:/Campus 3D/}).click();await expect(page.locator('canvas')).toBeVisible();
+ await page.getByRole('button',{name:/Mémoire des fêtes/}).click();await expect(page.getByRole('heading',{name:'Mémoire des fêtes'})).toBeVisible();await expect(page.getByRole('button',{name:'Carte cachée'})).toHaveCount(16);await page.getByRole('button',{name:'← Village',exact:true}).click();
+ await page.getByRole('button',{name:/Pluie de cadeaux/}).click();await expect(page.getByRole('heading',{name:'Pluie de cadeaux'})).toBeVisible();await page.getByRole('button',{name:'Commencer'}).click();await page.getByRole('button',{name:'Déplacer le panier à droite'}).click();await page.getByRole('button',{name:'← Village',exact:true}).click();
+ await page.getByRole('button',{name:'Fermer ×'}).click();await expect(page.locator('canvas')).toBeVisible();
 });

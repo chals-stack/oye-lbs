@@ -1,16 +1,16 @@
-# oye — Le village de Noël LBS
+# oye — Le campus de Noël LBS
 
-L’accueil est désormais un village événementiel de mini-jeux inspiré du principe d’un portail saisonnier comme Santa Tracker. La simulation 3D de **Lomé Business School** reste accessible comme activité secondaire : façade R+1, bibliothèque, préau et grande salle. Les proportions sont adaptées au jeu et ne constituent pas un relevé architectural. Voir `docs/lbs-reference.md`.
+L’expérience démarre dans la simulation 3D de **Lomé Business School** : façade, bibliothèque, préau et grande salle au R+1. Le portail de mini-jeux reste accessible à tout moment depuis le campus. Les proportions sont adaptées au jeu et ne constituent pas un relevé architectural. Voir `docs/lbs-reference.md`.
 
-Le bouton **Voir toute l’école** affiche une vue d’ensemble. La navigation supérieure permet de visiter les quatre zones à mesure qu’elles sont débloquées par la mission.
+Le bouton **Voir toute l’école** affiche une vue d’ensemble. La navigation supérieure sépare clairement le RDC du R+1 et permet de visiter immédiatement les quatre zones, indépendamment de la progression de la mission. Les commandes **Caméra** font pivoter la vue et **Me guider vers l’objectif** ramène vers l’étape active.
 
 Prototype solo 3D : déplacement au clavier (ZQSD, WASD, flèches), à la souris ou au tactile, collisions avec le bâtiment et le mobilier, et mission de préparation de la veillée en 11 étapes.
 
-Le joueur doit consulter le briefing, sélectionner des ouvrages dans la bibliothèque, préparer les tables du préau puis mettre en service la grande salle. Les actions se déclenchent volontairement avec `E`, `Entrée` ou le bouton contextuel tactile. Elles ont un effet visible sur le décor : livres déplacés, centres de table installés, guirlande allumée, alimentation, projection et son activés. Les salles se débloquent dans l’ordre de la mission.
+Le joueur doit consulter le briefing, sélectionner des ouvrages dans la bibliothèque, préparer les tables du préau puis mettre en service la grande salle. Les actions se déclenchent volontairement avec `E`, `Entrée` ou le bouton contextuel tactile. Elles ont un effet visible sur le décor : livres déplacés, centres de table installés, guirlande allumée, alimentation, projection et son activés. Le préau est traité comme une pièce ouverte : caméra abaissée, arrivée dégagée et toiture translucide pour préserver la visibilité.
 
 ## Mini-jeux
 
-Le village propose quatre activités accessibles directement :
+Le portail propose quatre activités accessibles depuis le bouton **Mini-jeux** :
 
 - **Éclats de Noël** : puzzle match-3 en 20 déplacements, avec cascades, combos et objectif de score.
 - **Lomé Ride** : course moto originale en trois voies dans plusieurs quartiers de Lomé, avec circulation, nids-de-poule, pièces CFA, vies et difficulté progressive.
