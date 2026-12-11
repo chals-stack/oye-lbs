@@ -40,7 +40,13 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,0,spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#bfc8c8':'#c8d7d8');scene.fog=new THREE.Fog(interior?'#bfc8c8':'#c8d7d8',interior?35:48,interior?75:95);syncObjective();state();return true;}
  function reset(){campus.resetTasks();stepIndex=0;canInteract=false;goToZone('facade');}
  function rotateCamera(direction:number){cameraYaw+=direction*Math.PI/2;stop();}
- function goToObjective(){const step=currentStep();if(!step)return;goToZone(step.zone);player.position.set(ZONE_LAYOUTS[step.zone].spawn.x,0,ZONE_LAYOUTS[step.zone].spawn.z);}
+ function goToObjective(){
+  if(stepIndex>=MISSION_STEPS.length)return;
+  input.overview=false;
+  const step=currentStep();
+  if(zone!==step.zone)goToZone(step.zone);else stop();
+  route=findRoute(player.position,step.position,ZONE_LAYOUTS[zone].obstacles);
+ }
  reset();const clock=new THREE.Clock();
  function animate(){
   frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const prefs=input.preferences;
@@ -48,6 +54,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   if(input.paused)stop();else{
    if(held&&elapsed-lastPlan>.12){plan();lastPlan=elapsed;}desired.set(0,0,0);const speed=prefs.running||input.keys.has('shift')?7.1:4.5;
    if(prefs.mode==='keys'){const k=input.keys,h=Number(k.has('d')||k.has('arrowright'))-Number(k.has('a')||k.has('q')||k.has('arrowleft')),v=Number(k.has('s')||k.has('arrowdown'))-Number(k.has('w')||k.has('z')||k.has('arrowup'));desired.set(h*.96+v*.28,0,-h*.28+v*.96).normalize().multiplyScalar(speed);}
+   if(desired.lengthSq())route=[];
    else if(route.length){let target=route[0],distance=Math.hypot(target.x-player.position.x,target.z-player.position.z);if(distance<.18){route.shift();if(!route.length){velocity.set(0,0,0);marker.visible=false;}else{target=route[0];distance=Math.hypot(target.x-player.position.x,target.z-player.position.z);}}if(route.length)desired.set(target.x-player.position.x,0,target.z-player.position.z).normalize().multiplyScalar(Math.min(speed,distance*(route.length===1?5:9)));}
    velocity.lerp(desired,1-Math.exp(-dt*(desired.lengthSq()?11:17)));const before=player.position.clone(),obstacles=ZONE_LAYOUTS[zone].obstacles,nx=player.position.x+velocity.x*dt,nz=player.position.z+velocity.z*dt;
    if(isWalkable(nx,player.position.z,obstacles))player.position.x=nx;else velocity.x=0;if(isWalkable(player.position.x,nz,obstacles))player.position.z=nz;else velocity.z=0;

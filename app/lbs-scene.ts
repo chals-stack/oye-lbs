@@ -46,6 +46,20 @@ export function createLbsScene(scene:THREE.Scene){
   // Christmas tree and entrance quest.
   box(facade,.34,1,.34,'#6d5038',12.5,.5,5);for(let i=0;i<4;i++)mesh(facade,new THREE.ConeGeometry(1.8-i*.32,2.1,12),mat(i%2?'#35644a':'#27543e'),12.5,1.55+i*.75,5);questBeacon(facade,'facade',-9.8,-1.7,'seal');
   const briefingGlow=new THREE.PointLight('#f2ca87',0,5);briefingGlow.position.set(-9.8,1.7,-2.3);facade.add(briefingGlow);registerTask('briefing',()=>{briefingGlow.intensity=3;},()=>{briefingGlow.intensity=.35;});
+  const baubleGeometry=new THREE.SphereGeometry(.12,12,8);
+  const ornamentColors=['#ffd060','#cd294b','#7aedda'];
+  for(let i=0;i<32;i++){
+    const angle=i*2.4;
+    const height=1+i*.109;
+    const radius=1.83-(height-1)*.43;
+    mesh(facade,baubleGeometry,mat(ornamentColors[i%3],.25,.3),12.5+Math.cos(angle)*radius,height,5+Math.sin(angle)*radius);
+  }
+  mesh(facade,new THREE.OctahedronGeometry(.35),new THREE.MeshBasicMaterial({color:'#ffdb81'}),12.5,5.1,5);
+  for(const [x,z,color] of [[11.6,6,'#a33145'],[13.6,5.8,'#227569'],[12.6,6.4,'#a33145']] as const){
+    box(facade,.65,.52,.56,color,x,.26,z);
+    box(facade,.13,.54,.58,'#f5cd78',x,.27,z);
+    box(facade,.67,.54,.12,'#f5cd78',x,.27,z);
+  }
 
   // BIBLIOTHÈQUE — pale wood wall shelving, central tables and red/gold chairs.
   const library=group('library');roomShell(library,'#c7c5be');

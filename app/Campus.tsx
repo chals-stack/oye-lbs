@@ -2,7 +2,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {createGame,type Preferences,type GameInput,type GameState} from './game';
 import {ZONE_LAYOUTS,ZONE_ORDER,type ZoneId} from './lbs-layout';
-import Arcade from './minigames/Arcade';
+import Arcade, {type Game} from './minigames/Arcade';
+const activities = {
+ facade:{game:'ride',title:'Lomé Ride',icon:'🏍'},
+ library:{game:'memory',title:'Mémoire des fêtes',icon:'✦'},
+ preau:{game:'drop',title:'Pluie de cadeaux',icon:'🎁'},
+ hall:{game:'match',title:'Éclats de Noël',icon:'❄'},
+} as const;
 const defaults:Preferences={mode:'keys',running:false,color:'#ce4b48',reduced:false,zoom:22};
 const colors=[{value:'#ce4b48',name:'Rouge Noël'},{value:'#3d8074',name:'Vert sapin'},{value:'#537ba4',name:'Bleu glacier'}];
 export default function Campus({onExit}:{onExit?:()=>void}){
@@ -20,7 +26,10 @@ export default function Campus({onExit}:{onExit?:()=>void}){
  function update(patch:Partial<Preferences>){const next={...input.current.preferences,...patch};engine.current?.stop();input.current.preferences=next;setPreferences(next);try{localStorage.setItem('oye.preferences',JSON.stringify(next));}catch{/* Optional storage. */}}
  function openSettings(){engine.current?.stop();input.current.paused=true;setSettings(true);dialog.current?.showModal();}
  function closeSettings(){dialog.current?.close();input.current.paused=false;setSettings(false);settingsButton.current?.focus();}
- function openArcade(){engine.current?.stop();input.current.paused=true;setArcade(true);}
+ const [selectedGame,setSelectedGame]=useState<Game>('hub');
+ const activity=activities[gameState.zone];
+ function launch(game:Game){engine.current?.stop();input.current.paused=true;setSelectedGame(game);setArcade(true);}
+ function openArcade(){launch('hub');}
  function closeArcade(){input.current.paused=false;setArcade(false);}
  function rewardTickets(amount:number){setTickets(value=>{const next=value+amount;try{localStorage.setItem('oye.tickets',String(next));}catch{}return next;});}
  const directions=[['',''],['↑','arrowup'],['',''],['←','arrowleft'],['↓','arrowdown'],['→','arrowright']];
@@ -48,7 +57,8 @@ export default function Campus({onExit}:{onExit?:()=>void}){
    <button className="primary-button" onClick={closeSettings}>Retour au campus →</button><p className="saved-note">Tes préférences sont conservées sur cet appareil.</p>
   </dialog>
   {gameState.completed&&!settings&&<div className="completion"><section className="panel"><p className="text-4xl">✦</p><p className="eyebrow">Mission terminée</p><h2>La veillée peut commencer.</h2><p>Les livres sont prêts, le préau est décoré et la grande salle est opérationnelle.</p><button className="primary-button" onClick={()=>engine.current?.reset()}>Recommencer la mission</button></section></div>}
-  {arcade&&<Arcade tickets={tickets} onReward={rewardTickets} onClose={closeArcade}/>} 
+  {!arcade&&!settings&&!gameState.completed&&ready&&<button className="panel campus-activity" onClick={()=>launch(activity.game)}><span aria-hidden="true">{activity.icon}</span><span><small>Dans cet espace</small><strong>{activity.title}</strong></span><span aria-hidden="true">→</span></button>}
+  {arcade&&<Arcade tickets={tickets} onReward={rewardTickets} onClose={closeArcade} initialGame={selectedGame}/>}
   {error&&<div className="completion"><section className="panel"><h2>La 3D est indisponible</h2><p>Active l’accélération graphique de ton navigateur, puis recharge la page.</p></section></div>}
  </main>;
 }
