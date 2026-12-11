@@ -27,11 +27,30 @@ export default function Campus({onExit}:{onExit?:()=>void}){
  function openSettings(){engine.current?.stop();input.current.paused=true;setSettings(true);dialog.current?.showModal();}
  function closeSettings(){dialog.current?.close();input.current.paused=false;setSettings(false);settingsButton.current?.focus();}
  const [selectedGame,setSelectedGame]=useState<Game>('hub');
+ const [stamps,setStamps]=useState<Game[]>([]);
+ const stampsRef=useRef<Game[]>([]);
+ useEffect(()=>{
+  try{
+   const saved:unknown=JSON.parse(localStorage.getItem('oye.stamps')??'[]');
+   if(Array.isArray(saved)){
+    const restored=Object.values(activities).map(item=>item.game).filter(game=>saved.includes(game));
+    stampsRef.current=restored;
+    setStamps(restored);
+   }
+  }catch{/* Storage is optional. */}
+ },[]);
  const activity=activities[gameState.zone];
  function launch(game:Game){engine.current?.stop();input.current.paused=true;setSelectedGame(game);setArcade(true);}
  function openArcade(){launch('hub');}
  function closeArcade(){input.current.paused=false;setArcade(false);}
- function rewardTickets(amount:number){setTickets(value=>{const next=value+amount;try{localStorage.setItem('oye.tickets',String(next));}catch{}return next;});}
+ function rewardTickets(amount:number,game:Game){
+  if(!stampsRef.current.includes(game)){
+   stampsRef.current=[...stampsRef.current,game];
+   setStamps(stampsRef.current);
+   try{localStorage.setItem('oye.stamps',JSON.stringify(stampsRef.current));}catch{/* Storage is optional. */}
+  }
+  setTickets(value=>{const next=value+amount;try{localStorage.setItem('oye.tickets',String(next));}catch{}return next;});
+ }
  const directions=[['',''],['↑','arrowup'],['',''],['←','arrowleft'],['↓','arrowdown'],['→','arrowright']];
  function visit(zone:ZoneId){input.current.overview=false;setOverview(false);engine.current?.goToZone(zone);}
  return <main className="game relative">
@@ -57,8 +76,8 @@ export default function Campus({onExit}:{onExit?:()=>void}){
    <button className="primary-button" onClick={closeSettings}>Retour au campus →</button><p className="saved-note">Tes préférences sont conservées sur cet appareil.</p>
   </dialog>
   {gameState.completed&&!settings&&<div className="completion"><section className="panel"><p className="text-4xl">✦</p><p className="eyebrow">Mission terminée</p><h2>La veillée peut commencer.</h2><p>Les livres sont prêts, le préau est décoré et la grande salle est opérationnelle.</p><button className="primary-button" onClick={()=>engine.current?.reset()}>Recommencer la mission</button></section></div>}
-  {!arcade&&!settings&&!gameState.completed&&ready&&<button className="panel campus-activity" onClick={()=>launch(activity.game)}><span aria-hidden="true">{activity.icon}</span><span><small>Dans cet espace</small><strong>{activity.title}</strong></span><span aria-hidden="true">→</span></button>}
-  {arcade&&<Arcade tickets={tickets} onReward={rewardTickets} onClose={closeArcade} initialGame={selectedGame}/>}
+  {!arcade&&!settings&&!gameState.completed&&ready&&<button className="panel campus-activity" onClick={()=>launch(activity.game)}><span aria-hidden="true">{activity.icon}</span><span><small>{stamps.includes(activity.game)?'Tampon obtenu':'Défi du lieu'}</small><strong>{activity.title}</strong></span><span aria-hidden="true">→</span></button>}
+  {arcade&&<Arcade tickets={tickets} stamps={stamps} onReward={rewardTickets} onClose={closeArcade} initialGame={selectedGame}/>}
   {error&&<div className="completion"><section className="panel"><h2>La 3D est indisponible</h2><p>Active l’accélération graphique de ton navigateur, puis recharge la page.</p></section></div>}
  </main>;
 }
