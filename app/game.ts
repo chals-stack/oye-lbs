@@ -5,14 +5,15 @@ import {MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type ZoneId} from './lbs-layout
 import {findRoute,isWalkable,type Point} from './movement';
 
 export type Preferences={mode:'keys'|'pointer';running:boolean;color:string;reduced:boolean;zoom:number};
-export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean};
+export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean;covered?:boolean};
 export type GameState={zone:ZoneId;stepIndex:number;totalSteps:number;task:string;instruction:string;action:string;canInteract:boolean;completed:boolean;unlocked:ZoneId[]};
 
-export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void){
- const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void,mission?:{initialStep:number;onProgress:(step:number)=>void}){
+ const compactDisplay=window.matchMedia('(pointer: coarse)').matches;
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,compactDisplay?1.4:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  host.appendChild(renderer.domElement);const canvas=renderer.domElement;canvas.style.touchAction='none';
  const scene=new THREE.Scene();scene.background=new THREE.Color('#c8d7d8');scene.fog=new THREE.Fog('#c8d7d8',48,95);
- const camera=new THREE.PerspectiveCamera(48,1,.1,150);const sun=new THREE.DirectionalLight('#fff0d2',3);sun.position.set(10,20,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25});sun.shadow.normalBias=.04;scene.add(sun,new THREE.HemisphereLight('#edf7ff','#526564',2.2));
+ const camera=new THREE.PerspectiveCamera(48,1,.1,150);const sun=new THREE.DirectionalLight('#fff0d2',3);sun.position.set(10,20,8);sun.castShadow=true;sun.shadow.mapSize.setScalar(compactDisplay?1024:2048);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25});sun.shadow.normalBias=.04;scene.add(sun,new THREE.HemisphereLight('#edf7ff','#526564',2.2));
  const campus=createLbsScene(scene),avatar=createCharacter(),player=avatar.root;scene.add(player);
  const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.56,40),new THREE.MeshBasicMaterial({color:'#f2ca87',side:THREE.DoubleSide,transparent:true,opacity:.82}));ring.rotation.x=-Math.PI/2;ring.position.y=.015;scene.add(ring);
  const marker=new THREE.Mesh(new THREE.RingGeometry(.27,.38,40),new THREE.MeshBasicMaterial({color:'#d9584e',side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.position.y=.02;marker.visible=false;scene.add(marker);
@@ -23,22 +24,35 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  const currentStep=()=>MISSION_STEPS[Math.min(stepIndex,MISSION_STEPS.length-1)];
  const state=()=>{const step=currentStep();onState({zone,stepIndex,totalSteps:MISSION_STEPS.length,task:step?.title??'Mission accomplie',instruction:step?.instruction??'La veillée de Noël peut commencer.',action:step?.action??'',canInteract,completed:stepIndex>=MISSION_STEPS.length,unlocked:unlockedZones(stepIndex)});};
  function syncObjective(){const step=currentStep(),done=stepIndex>=MISSION_STEPS.length;objective.visible=!done&&step.zone===zone;if(!done)objective.position.set(step.position.x,.04,step.position.z);for(const id of Object.keys(campus.quests) as ZoneId[])campus.quests[id].visible=false;}
- function interact(){if(!canInteract||stepIndex>=MISSION_STEPS.length)return;campus.completeStep(currentStep().id);stepIndex++;canInteract=false;syncObjective();state();}
+ function interact(){if(input.paused||input.overview||!canInteract||stepIndex>=MISSION_STEPS.length)return;campus.completeStep(currentStep().id);stepIndex++;mission?.onProgress(stepIndex);canInteract=false;syncObjective();state();}
  function stop(){input.keys.clear();route=[];velocity.set(0,0,0);held=false;marker.visible=false;}
  function plan(){ray.setFromCamera(pointer,camera);if(!ray.ray.intersectPlane(plane,hit))return;route=findRoute(player.position,{x:hit.x,z:hit.z},ZONE_LAYOUTS[zone].obstacles);marker.position.set(hit.x,.02,hit.z);marker.visible=true;marker.material.color.set(route.length?'#cd5447':'#8d9699');}
  function updatePointer(e:PointerEvent){const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);}
- function pointerDown(e:PointerEvent){if(e.button!==0||input.paused||input.preferences.mode!=='pointer')return;updatePointer(e);held=true;pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);plan();}
+ function pointerDown(e:PointerEvent){if(e.button!==0||input.paused||input.overview||input.preferences.mode!=='pointer')return;updatePointer(e);held=true;pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);plan();}
  function pointerMove(e:PointerEvent){if(held&&pointerId===e.pointerId)updatePointer(e);}
  function pointerUp(){held=false;pointerId=null;}
  function pointerCancel(){stop();pointerId=null;}
  canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerCancel);canvas.addEventListener('lostpointercapture',pointerUp);
  const controls=new Set(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','z','q','shift']);
- function down(e:KeyboardEvent){if(input.paused)return;const key=e.key.toLowerCase();if(key==='escape'){stop();return;}if(key==='e'||key==='enter'){e.preventDefault();interact();return;}if(input.preferences.mode==='keys'&&controls.has(key)){e.preventDefault();input.keys.add(key);}}
+ function down(e:KeyboardEvent){
+  if(input.paused||input.overview||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+  const key=e.key.toLowerCase();
+  if(key==='escape'){stop();return;}
+  const target=e.target;
+  const editing=target instanceof HTMLElement&&target.closest('input,select,textarea,[contenteditable="true"]');
+  if(editing)return;
+  const interactive=target instanceof HTMLElement&&target.closest('button,a,summary');
+  if(key==='e'||(key==='enter'&&!interactive)){
+   if(!e.repeat&&canInteract){e.preventDefault();interact();}
+   return;
+  }
+  if(input.preferences.mode==='keys'&&controls.has(key)){e.preventDefault();input.keys.add(key);}
+ }
  function up(e:KeyboardEvent){input.keys.delete(e.key.toLowerCase());}
  const visibility=()=>{if(document.hidden)stop();};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',visibility);
  const resize=()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
  function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,0,spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#bfc8c8':'#c8d7d8');scene.fog=new THREE.Fog(interior?'#bfc8c8':'#c8d7d8',interior?35:48,interior?75:95);syncObjective();state();return true;}
- function reset(){campus.resetTasks();stepIndex=0;canInteract=false;goToZone('facade');}
+ function reset(){campus.resetTasks();stepIndex=0;mission?.onProgress(0);canInteract=false;goToZone('facade');}
  function rotateCamera(direction:number){cameraYaw+=direction*Math.PI/2;stop();}
  function goToObjective(){
   if(stepIndex>=MISSION_STEPS.length)return;
@@ -47,13 +61,22 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   if(zone!==step.zone)goToZone(step.zone);else stop();
   route=findRoute(player.position,step.position,ZONE_LAYOUTS[zone].obstacles);
  }
- reset();const clock=new THREE.Clock();
+ stepIndex=Math.min(MISSION_STEPS.length,Math.max(0,mission?.initialStep??0));
+ for(const step of MISSION_STEPS.slice(0,stepIndex))campus.completeStep(step.id);
+ goToZone(currentStep().zone);
+ const clock=new THREE.Clock(),upAxis=new THREE.Vector3(0,1,0),cameraOffset=new THREE.Vector3();
  function animate(){
-  frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const prefs=input.preferences;
+  frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+  if(input.covered||document.hidden||renderer.getContext().isContextLost())return;
+  elapsed+=dt;const prefs=input.preferences;
   if(lastMode!==prefs.mode){stop();lastMode=prefs.mode;}if(previousColor!==prefs.color){avatar.setColor(prefs.color);previousColor=prefs.color;}canvas.style.cursor=prefs.mode==='pointer'?'crosshair':'default';
-  if(input.paused)stop();else{
+  if(input.paused||input.overview)stop();else{
    if(held&&elapsed-lastPlan>.12){plan();lastPlan=elapsed;}desired.set(0,0,0);const speed=prefs.running||input.keys.has('shift')?7.1:4.5;
-   if(prefs.mode==='keys'){const k=input.keys,h=Number(k.has('d')||k.has('arrowright'))-Number(k.has('a')||k.has('q')||k.has('arrowleft')),v=Number(k.has('s')||k.has('arrowdown'))-Number(k.has('w')||k.has('z')||k.has('arrowup'));desired.set(h*.96+v*.28,0,-h*.28+v*.96).normalize().multiplyScalar(speed);}
+   if(prefs.mode==='keys'){
+    const k=input.keys,h=Number(k.has('d')||k.has('arrowright'))-Number(k.has('a')||k.has('q')||k.has('arrowleft')),v=Number(k.has('s')||k.has('arrowdown'))-Number(k.has('w')||k.has('z')||k.has('arrowup'));
+    const [rightX,,rightZ]=camera.matrixWorld.elements;
+    desired.set(h*rightX-v*rightZ,0,h*rightZ+v*rightX).normalize().multiplyScalar(speed);
+   }
    if(desired.lengthSq())route=[];
    else if(route.length){let target=route[0],distance=Math.hypot(target.x-player.position.x,target.z-player.position.z);if(distance<.18){route.shift();if(!route.length){velocity.set(0,0,0);marker.visible=false;}else{target=route[0];distance=Math.hypot(target.x-player.position.x,target.z-player.position.z);}}if(route.length)desired.set(target.x-player.position.x,0,target.z-player.position.z).normalize().multiplyScalar(Math.min(speed,distance*(route.length===1?5:9)));}
    velocity.lerp(desired,1-Math.exp(-dt*(desired.lengthSq()?11:17)));const before=player.position.clone(),obstacles=ZONE_LAYOUTS[zone].obstacles,nx=player.position.x+velocity.x*dt,nz=player.position.z+velocity.z*dt;
@@ -66,8 +89,9 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   if(input.overview){camera.position.set(18,24,24);camera.lookAt(0,1,-1);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
    const distance=prefs.zoom*(preau?.58:indoor?.66:.8),height=preau?5.2:indoor?7.2:prefs.zoom*.68;
-   const baseX=preau?.1:.23,baseZ=preau?.58:.76,offset=new THREE.Vector3(distance*baseX,0,distance*baseZ).applyAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
-   camera.position.set(follow.x+offset.x,height,follow.z+offset.z);camera.lookAt(follow.x,preau?1.35:1.55,follow.z-(preau?.35:1.1));
+   const baseX=preau?.1:.23,baseZ=preau?.58:.76;
+   cameraOffset.set(distance*baseX,0,distance*baseZ).applyAxisAngle(upAxis,cameraYaw);
+   camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);camera.lookAt(follow.x,preau?1.35:1.55,follow.z-(preau?.35:1.1));
   }camera.updateMatrixWorld();renderer.render(scene,camera);
  }
  animate();

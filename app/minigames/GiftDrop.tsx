@@ -2,23 +2,87 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 
 type Drop={id:number;x:number;y:number;speed:number;kind:'gift'|'star'|'coal';spin:number};
-type Game={phase:'ready'|'playing'|'over';basket:number;drops:Drop[];score:number;time:number;spawn:number;rewarded:boolean};
+type Game={phase:'ready'|'playing'|'paused'|'over';basket:number;drops:Drop[];score:number;time:number;spawn:number;rewarded:boolean;nextId:number};
+const BASKET_WIDTH=.18;
 
 export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(score:number)=>void}){
- const canvas=useRef<HTMLCanvasElement>(null),game=useRef<Game>({phase:'ready',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false});
- const [phase,setPhase]=useState<'ready'|'playing'|'over'>('ready'),[score,setScore]=useState(0),[time,setTime]=useState(30);
+ const canvas=useRef<HTMLCanvasElement>(null),game=useRef<Game>({phase:'ready',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false,nextId:1});
+ const [phase,setPhase]=useState<Game['phase']>('ready'),[score,setScore]=useState(0),[time,setTime]=useState(30);
+ const reward=useRef(onReward);
+ useEffect(()=>{reward.current=onReward;},[onReward]);
  const sync=useCallback(()=>{setPhase(game.current.phase);setScore(game.current.score);setTime(Math.max(0,Math.ceil(game.current.time)));},[]);
- const start=useCallback(()=>{game.current={phase:'playing',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false};sync();},[sync]);
- const move=useCallback((direction:number)=>{game.current.basket=Math.max(.08,Math.min(.92,game.current.basket+direction*.09));},[]);
- useEffect(()=>{function key(e:KeyboardEvent){if(['arrowleft','q','a'].includes(e.key.toLowerCase()))move(-1);if(['arrowright','d'].includes(e.key.toLowerCase()))move(1);if(e.key==='Enter'&&game.current.phase!=='playing')start();}window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[move,start]);
- useEffect(()=>{const c=canvas.current!,ctx=c.getContext('2d')!;let frame=0,last=performance.now(),lastUi=0,nextId=1;const observer=new ResizeObserver(()=>{const box=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio,2);c.width=box.width*dpr;c.height=box.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);});observer.observe(c);
-  function update(dt:number){const g=game.current;if(g.phase!=='playing')return;g.time-=dt;g.spawn-=dt;if(g.spawn<=0){const r=Math.random(),kind=r<.68?'gift':r<.88?'star':'coal';g.drops.push({id:nextId++,x:.08+Math.random()*.84,y:-.08,speed:.22+Math.random()*.18,kind,spin:Math.random()*6});g.spawn=.24+Math.random()*.28;}for(const d of g.drops){d.y+=d.speed*dt;d.spin+=dt*2;if(d.y>.79&&d.y<.94&&Math.abs(d.x-g.basket)<.09){d.y=2;if(d.kind==='gift')g.score+=1;if(d.kind==='star')g.score+=3;if(d.kind==='coal')g.score=Math.max(0,g.score-2);}}g.drops=g.drops.filter(d=>d.y<1.1);if(g.time<=0){g.phase='over';if(g.score>=12&&!g.rewarded){g.rewarded=true;onReward(g.score);}}}
+ const start=useCallback(()=>{game.current={phase:'playing',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false,nextId:1};sync();},[sync]);
+ const move=useCallback((direction:number)=>{
+  if(game.current.phase==='playing')game.current.basket=Math.max(.09,Math.min(.91,game.current.basket+direction*.09));
+ },[]);
+ const togglePause=useCallback(()=>{
+  if(game.current.phase==='playing')game.current.phase='paused';
+  else if(game.current.phase==='paused')game.current.phase='playing';
+  sync();
+ },[sync]);
+ useEffect(()=>{
+  function key(e:KeyboardEvent){
+   if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return;
+   if(['arrowleft','q','a'].includes(e.key.toLowerCase())){e.preventDefault();move(-1);}
+   if(['arrowright','d'].includes(e.key.toLowerCase())){e.preventDefault();move(1);}
+   if(e.code==='Space'&&!e.repeat&&e.target instanceof HTMLElement&&e.target.tagName!=='BUTTON'){e.preventDefault();togglePause();}
+  }
+  function pauseOnBackground(){if(document.hidden&&game.current.phase==='playing'){game.current.phase='paused';sync();}}
+  window.addEventListener('keydown',key);document.addEventListener('visibilitychange',pauseOnBackground);
+  return()=>{window.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',pauseOnBackground);};
+ },[move,togglePause,sync]);
+ useEffect(()=>{const c=canvas.current!,ctx=c.getContext('2d')!;let frame=0,last=performance.now(),lastUi=0;const observer=new ResizeObserver(()=>{const box=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio,2);c.width=box.width*dpr;c.height=box.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);});observer.observe(c);
+  function update(dt:number){
+   const g=game.current;
+   if(g.phase!=='playing')return;
+   g.time-=dt;
+   g.spawn-=dt;
+   if(g.spawn<=0){
+    const first=g.nextId<=3, roll=Math.random();
+    const kind=first||roll<.68?'gift':roll<.88?'star':'coal';
+    const x=first?[.5,.36,.64][g.nextId-1]:.09+Math.random()*.82;
+    g.drops.push({id:g.nextId++,x,y:-.05,speed:.27+Math.random()*.15,kind,spin:Math.random()*6});
+    g.spawn=first?.48:.31+Math.random()*.24;
+   }
+   for(const drop of g.drops){
+    const previousY=drop.y;
+    drop.y+=drop.speed*dt;
+    drop.spin+=dt*2;
+    if(previousY>=.87||drop.y<.87||Math.abs(drop.x-g.basket)>BASKET_WIDTH/2)continue;
+    drop.y=2;
+    g.score=Math.max(0,g.score+(drop.kind==='gift'?1:drop.kind==='star'?3:-2));
+   }
+   g.drops=g.drops.filter(drop=>drop.y<1.1);
+   if(g.time<=0){
+    g.phase='over';
+    if(g.score>=12&&!g.rewarded){g.rewarded=true;reward.current(g.score);}
+    sync();
+   }
+  }
   function draw(){const box=c.getBoundingClientRect(),w=box.width,h=box.height,g=game.current;const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#173d59');bg.addColorStop(1,'#1a6b69');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);ctx.fillStyle='#ffffff22';for(let i=0;i<38;i++){const x=(i*79%w),y=((i*137+performance.now()*.025*(i%3+1))%(h+20))-10;ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill();}
    ctx.fillStyle='#13302f';ctx.beginPath();ctx.moveTo(0,h*.83);for(let x=0;x<=w;x+=w/7)ctx.lineTo(x,h*(.72+(x/w%2)*.08));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
    for(const d of g.drops){const x=d.x*w,y=d.y*h,size=Math.max(22,w*.035);ctx.save();ctx.translate(x,y);ctx.rotate(d.spin*.15);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${size}px sans-serif`;ctx.fillText(d.kind==='gift'?'🎁':d.kind==='star'?'⭐':'⚫',0,0);ctx.restore();}
-   const bx=g.basket*w,by=h*.87,bw=Math.min(110,w*.18),bh=42;ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(bx-bw/2+5,by+8,bw,bh);ctx.fillStyle='#c94e40';ctx.beginPath();ctx.moveTo(bx-bw/2,by);ctx.lineTo(bx+bw/2,by);ctx.lineTo(bx+bw*.38,by+bh);ctx.lineTo(bx-bw*.38,by+bh);ctx.closePath();ctx.fill();ctx.strokeStyle='#f1c76d';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 14px sans-serif';ctx.textAlign='center';ctx.fillText('LBS',bx,by+27);
+   const bx=g.basket*w,by=h*.87,bw=w*BASKET_WIDTH,bh=42;ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(bx-bw/2+5,by+8,bw,bh);ctx.fillStyle='#c94e40';ctx.beginPath();ctx.moveTo(bx-bw/2,by);ctx.lineTo(bx+bw/2,by);ctx.lineTo(bx+bw*.38,by+bh);ctx.lineTo(bx-bw*.38,by+bh);ctx.closePath();ctx.fill();ctx.strokeStyle='#f1c76d';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 14px sans-serif';ctx.textAlign='center';ctx.fillText('LBS',bx,by+27);
   }
-  function loop(now:number){const dt=Math.min(.04,(now-last)/1000);last=now;update(dt);draw();if(now-lastUi>100){lastUi=now;sync();}frame=requestAnimationFrame(loop);}frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[onReward,sync]);
- function point(e:React.PointerEvent<HTMLCanvasElement>){const rect=e.currentTarget.getBoundingClientRect();game.current.basket=Math.max(.08,Math.min(.92,(e.clientX-rect.left)/rect.width));}
- return <section className="mini-game drop-game"><header className="mini-game-header"><button className="mini-back" onClick={onBack}>← Village</button><div><p className="eyebrow">Adresse · 30 secondes</p><h2>Pluie de cadeaux</h2></div><button className="mini-restart" onClick={start}>↻ Rejouer</button></header><div className="drop-stage"><canvas ref={canvas} aria-label="Attrape les cadeaux de Noël" onPointerDown={point} onPointerMove={e=>{if(e.buttons)point(e)}}/><div className="drop-hud"><span>Temps <strong>{time}s</strong></span><span>Collecte <strong>{score}</strong></span></div><div className="drop-controls"><button aria-label="Déplacer le panier à gauche" onPointerDown={()=>move(-1)}>←</button><button aria-label="Déplacer le panier à droite" onPointerDown={()=>move(1)}>→</button></div>{phase!=='playing'&&<div className="ride-overlay"><span className="mini-kicker">{phase==='over'?'Collecte terminée':'Atelier des lutins'}</span><h3>{phase==='over'?`${score} cadeaux`:'Sauve les cadeaux'}</h3><p>Attrape les cadeaux et les étoiles. Évite le charbon. Atteins 12 points pour gagner des tickets.</p><button onClick={start}>{phase==='over'?'Rejouer':'Commencer'}</button></div>}</div></section>;
+  function loop(now:number){const dt=Math.min(.04,(now-last)/1000);last=now;update(dt);draw();if(now-lastUi>100){lastUi=now;sync();}frame=requestAnimationFrame(loop);}frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[sync]);
+ function point(event:React.PointerEvent<HTMLCanvasElement>){
+  if(game.current.phase!=='playing')return;
+  const {left,width}=event.currentTarget.getBoundingClientRect();
+  game.current.basket=Math.max(.09,Math.min(.91,(event.clientX-left)/width));
+ }
+ return <section className="mini-game drop-game">
+  <header className="mini-game-header"><button className="mini-back" onClick={onBack}>← Village</button><div><p className="eyebrow">Adresse · 30 secondes</p><h2>Pluie de cadeaux</h2></div><button className="mini-restart" onClick={start}>↻ Rejouer</button></header>
+  <div className="drop-stage">
+   <canvas ref={canvas} aria-label="Attrape les cadeaux de Noël" onPointerDown={point} onPointerMove={event=>{if(event.pointerType==='mouse'||event.buttons)point(event);}}/>
+   <div className="drop-hud"><span>Temps <strong>{time}s</strong></span><span>Collecte <strong>{score}/12</strong></span></div>
+   <div className="drop-controls"><button aria-label="Déplacer le panier à gauche" onClick={()=>move(-1)}>←</button><button aria-label={phase==='paused'?'Reprendre la collecte':'Pause'} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label="Déplacer le panier à droite" onClick={()=>move(1)}>→</button></div>
+   {phase==='paused'&&<div className="ride-overlay"><h3>Pause</h3><button onClick={togglePause}>Reprendre</button></div>}
+   {(phase==='ready'||phase==='over')&&<div className="ride-overlay">
+    <span className="mini-kicker">{phase==='over'?'Collecte terminée':'Atelier des lutins'}</span>
+    <h3>{phase==='over'?`${score} points`:'Sauve les cadeaux'}</h3>
+    <p>{phase==='ready'?'Glisse sur le jeu ou utilise les flèches. Cadeau +1, étoile +3, charbon −2. Objectif 12 points.':score>=12?'Objectif atteint · +3 tickets Oye':`Encore ${12-score} point(s) pour gagner les tickets.`}</p>
+    <button onClick={start}>{phase==='over'?'Rejouer':'Commencer'}</button>
+   </div>}
+  </div>
+ </section>;
 }

@@ -1,4 +1,11 @@
 @import 'tailwindcss';
+.oye-launch{min-height:100dvh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 0,#2b4b51,#101f26 65%)}
+.oye-launch-panel{width:min(440px,100%);padding:clamp(20px,5vw,36px);border-radius:20px}
+.oye-launch-panel h1{font-size:clamp(1.5rem,5vw,2rem);font-weight:780;line-height:1.15}
+.oye-launch-panel p{margin-top:12px;color:#bed0d1}
+.oye-launch-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.oye-launch-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;border:1px solid #f2ca8755;border-radius:10px;color:#f2ca87;font-size:.9rem;font-weight:700}
+.oye-launch-links a:hover{background:#ffffff10}
 .game-header .arena-entry{color:#ebff92;border-color:#d4ef6f88;white-space:nowrap;font-weight:750}
 .arcade-passport{width:min(100%,1120px);margin:0 auto 18px;padding:12px 16px;color:#fff3dd;background:#ffffff0d;border:1px solid #ffffff24;border-radius:14px}
 .arcade-passport h3{font-weight:750;margin-bottom:8px}

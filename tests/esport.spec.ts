@@ -60,3 +60,33 @@ test('complete a sprint, persist it, then open the challenge on another device',
     await mobile.close();
   }
 });
+
+test('pass the grid to a second pilot and export one best local result per pseudo', async ({page}) => {
+  await page.goto('/esport');
+  await page.clock.install();
+  await page.getByLabel('Pseudo').fill('Mina');
+  await page.getByRole('button', {name: 'Prendre le départ'}).click();
+  await page.clock.runFor(55000);
+  await expect(page.getByRole('heading', {name: 'Arrivée'})).toBeVisible();
+  await page.getByRole('button', {name: 'Rejouer'}).click();
+  await page.clock.runFor(3200);
+  await page.keyboard.press('Space');
+  await page.clock.runFor(52000);
+  await expect(page.getByRole('heading', {name: 'Arrivée'})).toBeVisible();
+  await expect(page.locator('.arena-board li')).toHaveCount(1);
+  await page.getByRole('button', {name: 'Changer de pilote'}).click();
+  await expect(page.getByLabel('Pseudo')).toBeFocused();
+  await expect(page.getByLabel('Pseudo')).toHaveValue('');
+  await page.getByLabel('Pseudo').fill('Kossi');
+  await expect(page.getByRole('button', {name: 'Partager mon défi'})).toHaveCount(0);
+  await page.getByRole('button', {name: 'Prendre le départ'}).click();
+  await page.clock.runFor(55000);
+  await expect(page.locator('.arena-board li')).toHaveCount(2);
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', {name: 'Exporter le classement'}).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('oye-arena-classement.csv');
+  await page.reload();
+  await expect(page.getByLabel('Pseudo')).toHaveValue('Kossi');
+  await expect(page.locator('.arena-board li')).toHaveCount(2);
+});

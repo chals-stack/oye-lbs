@@ -1,0 +1,177 @@
+.campus { background: #14262e; }
+.missionToggle { display: none; }
+.celebration { z-index: 2; }
+.campus.fallbackCampus {
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  padding: 24px;
+  background: radial-gradient(ellipse at 20% 10%, #244e54, transparent 63%), #10212a;
+}
+.fallback {
+  width: min(100%, 650px);
+  padding: clamp(20px, 5vw, 40px);
+  border: 1px solid #f2ca8738;
+  border-radius: 22px;
+  background: #122a34;
+}
+.fallback h1 {
+  margin-bottom: 12px;
+  color: #fff3de;
+  font-size: clamp(29px, 6vw, 48px);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+.fallback p:not(:global(.eyebrow)) {
+  max-width: 44ch;
+  color: #bbced0;
+  line-height: 1.55;
+}
+.fallbackLinks, .fallbackGames {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.fallbackLinks a, .fallbackGames button, .retry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  border: 1px solid #ffffff25;
+  border-radius: 9px;
+  background: #ffffff0c;
+  font-size: 13px;
+  font-weight: 700;
+}
+.fallbackLinks a {
+  background: #f2ca87;
+  color: #15252c;
+}
+.fallbackLinks a:last-child {
+  background: #e5ff78;
+}
+.fallbackGames button:hover, .retry:hover { background: #ffffff1a; }
+.fallbackGames button span { color: #f2ca87; }
+.retry {
+  margin-top: 14px;
+  background: transparent;
+}
+
+@media(max-width: 720px) {
+  .campus :global(.game-header) {
+    top: max(10px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    align-items: stretch;
+  }
+  .campus :global(.header-actions)>* {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .campus :global(.zone-nav) {
+    top: max(68px, calc(env(safe-area-inset-top) + 58px));
+    left: 10px;
+    right: 10px;
+    transform: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    max-width: none;
+    padding: 4px;
+  }
+  .campus :global(.zone-nav button) {
+    justify-content: center;
+    min-height: 44px;
+    padding: 4px 2px;
+    white-space: normal;
+    font-size: clamp(9px, 2.7vw, 12px);
+    line-height: 1.15;
+  }
+  .campus :global(.floor-label), .campus :global(.zone-nav button span) { display: none; }
+  .campus :global(.mission) {
+    top: max(129px, calc(env(safe-area-inset-top) + 119px));
+    left: 10px;
+    width: min(240px, calc(100% - 20px));
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .campus :global(.mission h1) { font-size: 17px; }
+  .campus :global(.mission .eyebrow) { margin-bottom: 5px; }
+  .campus :global(.mission-route) { min-height: 37px; }
+  .missionToggle {
+    display: inline-block;
+    min-height: 32px;
+    margin-top: 4px;
+    color: #f4d290;
+    font-size: 10px;
+    text-decoration: underline;
+    pointer-events: auto;
+  }
+  .missionDetails { display: none; }
+  .missionExpanded { display: block; }
+  .campus :global(.player-card) { display: none; }
+  .campus :global(.camera-controls) {
+    top: auto;
+    right: 10px;
+    bottom: max(178px, calc(env(safe-area-inset-bottom) + 166px));
+    gap: 0;
+    padding: 0;
+  }
+  .campus :global(.camera-controls button) { width: 44px; height: 44px; }
+  .campus :global(.camera-controls > span) { display: none; }
+  .campus :global(.overview-button) {
+    top: auto;
+    bottom: max(178px, calc(env(safe-area-inset-bottom) + 166px));
+    right: 108px;
+    min-height: 44px;
+    font-size: 11px;
+  }
+  .campus :global(.direction-pad) {
+    bottom: max(67px, calc(env(safe-area-inset-bottom) + 55px));
+    right: 10px;
+    grid-template-columns: repeat(3, 48px);
+  }
+  .campus :global(.direction) { height: 48px; }
+  .campus :global(.pointer-label) { display: none; }
+  .campus :global(.game-help) {
+    left: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-width: calc(100% - 20px);
+    padding: 7px 9px;
+  }
+  .campus :global(.campus-activity) {
+    top: auto;
+    bottom: max(67px, calc(env(safe-area-inset-bottom) + 55px));
+    left: 10px;
+    right: auto;
+    max-width: calc(100% - 176px);
+    min-height: 47px;
+    gap: 5px;
+    padding: 6px;
+    font-size: 10px;
+  }
+  .campus :global(.campus-activity > span:first-child) { font-size: 16px; }
+  .campus :global(.action-button) {
+    left: 10px;
+    bottom: max(118px, calc(env(safe-area-inset-bottom) + 106px));
+    min-height: 44px;
+    max-width: calc(100% - 176px);
+    transform: none;
+    animation: none;
+  }
+  .campus :global(.action-button:hover) { transform: none; }
+  .campus :global(.action-button strong) { white-space: normal; }
+}
+@media(max-height: 540px) and (orientation: landscape) {
+  .campus :global(.mission) { top: 126px; max-width: 220px; }
+  .campus .missionExpanded { max-height: 95px; overflow: auto; pointer-events: auto; }
+  .campus :global(.overview-button) { display: none; }
+  .campus :global(.camera-controls) { bottom: 62px; top: auto; }
+  .campus :global(.direction-pad) { right: 112px; bottom: 13px; }
+  .campus :global(.game-help) { display: none; }
+}

@@ -1,0 +1,70 @@
+.arcade-hub .arcade-passport-help {
+  margin: 0 0 10px;
+  color: #bed3d2;
+  font-size: 12px;
+}
+
+.arcade-arena-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100%, 1120px);
+  min-height: 56px;
+  margin: 0 auto 18px;
+  padding: 10px 16px;
+  border: 1px solid #c9e67571;
+  border-radius: 12px;
+  background: #263c39;
+  color: #efffa7;
+}
+
+.arcade-arena-link:hover,
+.arcade-arena-link:focus-visible {
+  background: #354f45;
+}
+
+.arcade-arena-link small {
+  display: block;
+  color: #c7d9cc;
+  font-size: 12px;
+}
+
+.mini-result-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.mini-result-actions button + button {
+  background: #ffffff14;
+}
+
+.ride-stage canvas,
+.drop-stage canvas {
+  touch-action: none;
+}
+
+.drop-stage .drop-controls {
+  gap: clamp(10px, 6vw, 34px);
+}
+
+.mini-game button:focus-visible,
+.arcade-hub button:focus-visible {
+  outline: 2px solid #f2ca87;
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .match-brief .match-stats,
+  .memory-copy .memory-stats {
+    position: static;
+    margin-block: 8px 0;
+  }
+
+  .match-layout > div,
+  .memory-layout .memory-board {
+    align-self: center;
+  }
+}

@@ -10,14 +10,26 @@ Le joueur doit consulter le briefing, sélectionner des ouvrages dans la bibliot
 
 ## Mini-jeux
 
-Le portail propose quatre activités accessibles depuis le bouton **Mini-jeux** :
+Le portail propose quatre activités accessibles depuis le bouton **Mini-jeux** ou directement sur `/jeux`. Cette adresse fonctionne aussi lorsque la 3D est indisponible.
 
 - **Éclats de Noël** : puzzle match-3 en 20 déplacements, avec cascades, combos et objectif de score.
-- **Lomé Ride** : course moto originale en trois voies dans plusieurs quartiers de Lomé, avec circulation, nids-de-poule, pièces CFA, vies et difficulté progressive.
+- **Lomé Ride** : course moto de 35 secondes en trois voies dans plusieurs quartiers de Lomé, avec circulation, nids-de-poule et pièces CFA. Atteins l’arrivée avant de perdre tes trois vies.
 - **Mémoire des fêtes** : jeu de mémoire de 16 cartes avec notation selon le nombre de coups.
 - **Pluie de cadeaux** : jeu d’adresse de 30 secondes avec panier, cadeaux, étoiles et charbon.
 
 Les quatre jeux fonctionnent au clavier, à la souris et au tactile. Les victoires rapportent des tickets Oye conservés localement sur l’appareil. Lomé Ride a été conçu après étude du genre et du projet public Zem Rush, avec une implémentation et une direction artistique propres à Oye.
+
+## Oye Arena
+
+Sur `/esport`, tous les pilotes courent sur le même circuit. Le chrono classe les résultats et les collisions départagent les égalités. Pour un défi à distance, un pilote envoie le lien de son chrono et l’autre ouvre ce lien pour affronter son fantôme. Les résultats et la progression sont conservés dans le navigateur. Pour une compétition sur place, utilisez le même navigateur pour les différents pilotes.
+
+Pour animer un tournoi sur place :
+
+1. Ouvrez `/esport` sur le poste de jeu.
+2. Saisissez un pseudo distinct par participant. Après l’arrivée, choisissez **Changer de pilote**.
+3. Consultez le classement local. Il retient le meilleur chrono de chaque pseudo parmi les 50 meilleurs pilotes de ce poste. Exportez le classement en CSV à la fin de la session.
+
+Les appareils ont chacun leur tableau. Les liens de défi transportent le fantôme et le résultat d’une course pour une confrontation en différé.
 
 ## Personnage et commandes
 
@@ -54,4 +66,4 @@ Déployer sur Vercel en important le dépôt (preset Next.js), ou sur un héberg
 
 ## Périmètre
 
-Next.js App Router, React, TypeScript, Tailwind CSS 4 et Three.js. Géométrie procédurale sans ressources externes. Ce premier socle n’inclut pas encore de comptes, de sauvegarde ou de multijoueur.
+Next.js App Router, React, TypeScript, Tailwind CSS 4 et Three.js. Géométrie procédurale sans ressources externes. Les sauvegardes sont locales. Les défis de l’Arena se jouent en différé via un lien.

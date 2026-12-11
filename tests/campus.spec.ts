@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('desktop: movement, switching mode, pause and persisted settings',async({page})=>{
+  // Software WebGL can take several seconds per canvas capture on the test runner.
+  test.setTimeout(90000);
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
@@ -34,13 +36,10 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   await page.getByRole('button',{name:'Paramètres'}).click();
   await expect(page.getByRole('radio',{name:/Curseur guidé/})).toBeChecked();
   await expect(page.getByRole('button',{name:'Vert sapin'})).toHaveAttribute('aria-pressed','true');
-  await page.screenshot({path:'test-results/oye-settings-desktop.png'});
   await page.getByRole('button',{name:'Retour au campus'}).click();
-  await page.screenshot({path:'test-results/oye-campus-desktop.png'});
   await expect(page.getByRole('button',{name:'Bibliothèque'})).toBeEnabled();
   await page.getByRole('button',{name:'Préau'}).click();
   await expect(page.getByText('RDC · espace bleu')).toBeVisible();
-  await page.screenshot({path:'test-results/oye-preau-open.png'});
   await page.getByRole('button',{name:'Grande salle'}).click();
   await expect(page.getByText('R+1 · salle de conférence')).toBeVisible();
   await expect(page.getByText(/Mission · étape 1/)).toBeVisible();

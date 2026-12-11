@@ -1,0 +1,33 @@
+import {expect, test} from '@playwright/test';
+
+test('campus keeps the games and Arena available when WebGL is disabled', async ({page}) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, contextId: string, options?: unknown) {
+      if (contextId.startsWith('webgl') || contextId === 'experimental-webgl') return null;
+      return Reflect.apply(getContext, this, [contextId, options]);
+    } as typeof getContext;
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name: 'Le campus en mode léger'})).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Oye Arena'})).toHaveAttribute('href', '/esport');
+  await expect(page.getByRole('link', {name: 'Tous les mini-jeux'})).toHaveAttribute('href', '/jeux');
+  const memory = page.getByRole('button', {name: 'Mémoire des fêtes'});
+  await memory.click();
+  await expect(page.getByRole('heading', {name: 'Mémoire des fêtes'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Carte cachée'})).toHaveCount(16);
+  await page.keyboard.press('Escape');
+  await expect(memory).toBeFocused();
+});
+
+test('campus restores a completed mission checkpoint and handles context loss', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button', {name: /Me guider vers l’objectif/}).click();
+  await page.getByRole('button', {name: /Lire le briefing/}).click({timeout: 15000});
+  await expect(page.getByText(/Mission · étape 2/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'Rayon Finance'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Bibliothèque'})).toHaveAttribute('aria-current', 'page');
+  await page.locator('canvas').dispatchEvent('webglcontextlost');
+  await expect(page.getByRole('heading', {name: 'Le campus en mode léger'})).toBeVisible();
+});
