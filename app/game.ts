@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import {createCharacter} from './character';
+import {createCharacter,type HairStyle} from './character';
 import {createLbsScene} from './lbs-scene';
 import {MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type ZoneId} from './lbs-layout';
 import {findRoute,isWalkable,type Point} from './movement';
 
-export type Preferences={mode:'keys'|'pointer';running:boolean;color:string;reduced:boolean;zoom:number};
+export type Preferences={mode:'keys'|'pointer';running:boolean;color:string;skin:string;hair:HairStyle;reduced:boolean;zoom:number};
 export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean;covered?:boolean};
-export type GameState={zone:ZoneId;stepIndex:number;totalSteps:number;task:string;instruction:string;action:string;canInteract:boolean;completed:boolean;unlocked:ZoneId[];guiding:boolean};
+export type GameState={zone:ZoneId;stepIndex:number;totalSteps:number;task:string;instruction:string;action:string;canInteract:boolean;completed:boolean;unlocked:ZoneId[];guiding:boolean;dashReady:boolean};
 
 export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void,mission?:{initialStep:number;onProgress:(step:number)=>void}){
  const compactDisplay=window.matchMedia('(pointer: coarse)').matches;
@@ -26,10 +26,10 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   return crumb;
  });
  const velocity=new THREE.Vector3(),desired=new THREE.Vector3(),follow=new THREE.Vector3();
- let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],guiding=false,held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousColor='',frame=0,elapsed=0,lastPlan=0,cameraYaw=0;
+ let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],guiding=false,held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousAppearance='',frame=0,elapsed=0,lastPlan=0,cameraYaw=0,dashUntil=0,dashCooldown=0,dashReady=true;
  const pointer=new THREE.Vector2(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const currentStep=()=>MISSION_STEPS[Math.min(stepIndex,MISSION_STEPS.length-1)];
- const state=()=>{const step=currentStep();onState({zone,stepIndex,totalSteps:MISSION_STEPS.length,task:step?.title??'Mission accomplie',instruction:step?.instruction??'La veillée de Noël peut commencer.',action:step?.action??'',canInteract,completed:stepIndex>=MISSION_STEPS.length,unlocked:unlockedZones(stepIndex),guiding});};
+ const state=()=>{const step=currentStep();onState({zone,stepIndex,totalSteps:MISSION_STEPS.length,task:step?.title??'Mission accomplie',instruction:step?.instruction??'La veillée de Noël peut commencer.',action:step?.action??'',canInteract,completed:stepIndex>=MISSION_STEPS.length,unlocked:unlockedZones(stepIndex),guiding,dashReady});};
  function syncObjective(){const step=currentStep(),done=stepIndex>=MISSION_STEPS.length;objective.visible=!done&&step.zone===zone;if(!done)objective.position.set(step.position.x,.04,step.position.z);for(const id of Object.keys(campus.quests) as ZoneId[])campus.quests[id].visible=false;}
  function interact(){if(input.paused||input.overview||!canInteract||stepIndex>=MISSION_STEPS.length)return;clearRoute();campus.completeStep(currentStep().id);stepIndex++;mission?.onProgress(stepIndex);canInteract=false;syncObjective();state();}
  function clearRoute(){
@@ -38,6 +38,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   if(guiding){guiding=false;state();}
  }
  function stop(){input.keys.clear();clearRoute();velocity.set(0,0,0);held=false;}
+ function dash(){if(input.paused||input.overview||!dashReady)return;dashUntil=elapsed+.65;dashCooldown=elapsed+2.5;dashReady=false;state();}
  function plan(){ray.setFromCamera(pointer,camera);if(!ray.ray.intersectPlane(plane,hit))return;clearRoute();route=findRoute(player.position,{x:hit.x,z:hit.z},ZONE_LAYOUTS[zone].obstacles);marker.position.set(hit.x,.02,hit.z);marker.visible=true;marker.material.color.set(route.length?'#cd5447':'#8d9699');}
  function drawGuide(){
   let previous:Point=player.position,index=0;
@@ -68,6 +69,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   const target=e.target;
   const editing=target instanceof HTMLElement&&target.closest('input,select,textarea,[contenteditable="true"]');
   if(editing)return;
+  if(key===' '){e.preventDefault();if(!e.repeat)dash();return;}
   const interactive=target instanceof HTMLElement&&target.closest('button,a,summary');
   if(key==='e'||(key==='enter'&&!interactive)){
    if(!e.repeat&&canInteract){e.preventDefault();interact();}
@@ -99,9 +101,10 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
   if(input.covered||document.hidden||renderer.getContext().isContextLost())return;
   elapsed+=dt;const prefs=input.preferences;
-  if(lastMode!==prefs.mode){stop();lastMode=prefs.mode;}if(previousColor!==prefs.color){avatar.setColor(prefs.color);previousColor=prefs.color;}canvas.style.cursor=prefs.mode==='pointer'?'crosshair':'default';
+  if(lastMode!==prefs.mode){stop();lastMode=prefs.mode;}const appearance=`${prefs.color}|${prefs.skin}|${prefs.hair}`;if(previousAppearance!==appearance){avatar.setAppearance({coat:prefs.color,skin:prefs.skin,hair:prefs.hair});previousAppearance=appearance;}canvas.style.cursor=prefs.mode==='pointer'?'crosshair':'default';
+  if(!dashReady&&elapsed>=dashCooldown){dashReady=true;state();}
   if(input.paused||input.overview)stop();else{
-   if(held&&elapsed-lastPlan>.12){plan();lastPlan=elapsed;}desired.set(0,0,0);const speed=prefs.running||input.keys.has('shift')?7.1:4.5;
+   if(held&&elapsed-lastPlan>.12){plan();lastPlan=elapsed;}desired.set(0,0,0);const speed=elapsed<dashUntil?10.5:prefs.running||input.keys.has('shift')?7.1:4.5;
    if(prefs.mode==='keys'){
     const k=input.keys,h=Number(k.has('d')||k.has('arrowright'))-Number(k.has('a')||k.has('q')||k.has('arrowleft')),v=Number(k.has('s')||k.has('arrowdown'))-Number(k.has('w')||k.has('z')||k.has('arrowup'));
     const [rightX,,rightZ]=camera.matrixWorld.elements;
@@ -141,5 +144,5 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   }camera.updateMatrixWorld();renderer.render(scene,camera);
  }
  animate();
- return {reset,stop,interact,goToZone,goToObjective,rotateCamera,dispose(){cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
+ return {reset,stop,dash,interact,goToZone,goToObjective,rotateCamera,dispose(){cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
 }

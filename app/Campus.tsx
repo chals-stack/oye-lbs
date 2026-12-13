@@ -6,6 +6,7 @@ import {MISSION_STEPS,ZONE_LAYOUTS,ZONE_ORDER,type ZoneId} from './lbs-layout';
 import Arcade, {type Game} from './minigames/Arcade';
 import {useArcadeProgress} from './arcade-progress';
 import styles from './Campus.module.css';
+import {DEFAULT_APPEARANCE,HAIR_STYLES,SKIN_TONES} from './character';
 const activities = {
  facade:{game:'ride',title:'Lomé Ride',icon:'🏍'},
  library:{game:'memory',title:'Mémoire des fêtes',icon:'✦'},
@@ -18,7 +19,7 @@ const rooms = {
  preau: {icon:'✦', subtitle:'Espace ouvert et décorations'},
  hall: {icon:'▥', subtitle:'Projection et scène'},
 };
-const defaults:Preferences={mode:'keys',running:false,color:'#ce4b48',reduced:false,zoom:22};
+const defaults:Preferences={mode:'keys',running:false,color:DEFAULT_APPEARANCE.coat,skin:DEFAULT_APPEARANCE.skin,hair:DEFAULT_APPEARANCE.hair,reduced:false,zoom:22};
 const colors=[{value:'#ce4b48',name:'Rouge Noël'},{value:'#3d8074',name:'Vert sapin'},{value:'#537ba4',name:'Bleu glacier'}];
 const missionKey='oye.mission.v1';
 const orientationKey='oye.campus-orientation.v1';
@@ -27,7 +28,7 @@ export default function Campus({onExit}:{onExit?:()=>void}){
  const planDialog=useRef<HTMLDialogElement>(null),planButton=useRef<HTMLButtonElement>(null);
  const engine=useRef<ReturnType<typeof createGame>|null>(null);
  const input=useRef<GameInput>({keys:new Set(),preferences:defaults,paused:false});
- const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>({zone:'facade',stepIndex:0,totalSteps:MISSION_STEPS.length,task:'Prendre le briefing',instruction:'Consulte le panneau lumineux près de l’entrée LBS.',action:'Lire le briefing',canInteract:false,completed:false,unlocked:['facade'],guiding:false}),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
+ const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>({zone:'facade',stepIndex:0,totalSteps:MISSION_STEPS.length,task:'Prendre le briefing',instruction:'Consulte le panneau lumineux près de l’entrée LBS.',action:'Lire le briefing',canInteract:false,completed:false,unlocked:['facade'],guiding:false,dashReady:true}),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
  const {tickets,stamps,rewardTickets,bestScores}=useArcadeProgress();
  const [selectedGame,setSelectedGame]=useState<Game>('hub');
  const [planOpen,setPlanOpen]=useState(false);
@@ -39,7 +40,7 @@ export default function Campus({onExit}:{onExit?:()=>void}){
  useEffect(()=>{
   let prefs={...defaults,reduced:window.matchMedia('(prefers-reduced-motion: reduce)').matches};
   if(window.matchMedia('(pointer: coarse)').matches)prefs.mode='pointer';
-  try{const saved=JSON.parse(localStorage.getItem('oye.preferences')??'null');if(saved){prefs={mode:saved.mode==='pointer'?'pointer':'keys',running:saved.running===true,color:colors.some(c=>c.value===saved.color)?saved.color:defaults.color,reduced:typeof saved.reduced==='boolean'?saved.reduced:prefs.reduced,zoom:typeof saved.zoom==='number'&&Number.isFinite(saved.zoom)?Math.max(14,Math.min(24,saved.zoom)):22};}}catch{/* Storage is optional. */}
+  try{const saved=JSON.parse(localStorage.getItem('oye.preferences')??'null');if(saved){prefs={mode:saved.mode==='pointer'?'pointer':'keys',running:saved.running===true,color:colors.some(c=>c.value===saved.color)?saved.color:defaults.color,skin:SKIN_TONES.some(c=>c.value===saved.skin)?saved.skin:defaults.skin,hair:HAIR_STYLES.some(c=>c.value===saved.hair)?saved.hair:defaults.hair,reduced:typeof saved.reduced==='boolean'?saved.reduced:prefs.reduced,zoom:typeof saved.zoom==='number'&&Number.isFinite(saved.zoom)?Math.max(14,Math.min(24,saved.zoom)):22};}}catch{/* Storage is optional. */}
   let initialStep=0;
   try{
    const saved=Number(localStorage.getItem(missionKey));
@@ -179,11 +180,12 @@ export default function Campus({onExit}:{onExit?:()=>void}){
    <button aria-label="Masquer l’aide de départ" onClick={dismissOrientation}>×</button>
   </aside>}
   {overview&&<button className={`panel ${styles.exitOverview}`} onClick={()=>{input.current.overview=false;setOverview(false);}}>↘ Revenir au personnage</button>}
-  <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color}}>✦</span><div><strong>Explorateur d’hiver</strong><small>{preferences.running?'Petite course':'Balade tranquille'} · {preferences.mode==='pointer'?'Guidage souris':'Direction au clavier'}</small></div></div>
-  <footer className="panel game-help">{!ready?'Préparation du campus…':gameState.guiding?'Suis les points dorés · Échap pour interrompre':preferences.mode==='pointer'?'Touche le sol pour te déplacer · Approche la balise pour agir':'ZQSD / WASD / flèches · Maj pour courir · E pour agir'}</footer>
+  <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color,color:preferences.skin}}>●</span><div><strong>Ton avatar de Noël</strong><small>{HAIR_STYLES.find(h=>h.value===preferences.hair)?.name} · {preferences.mode==='pointer'?'Guidage souris':'Direction au clavier'}</small></div></div>
+  <footer className="panel game-help">{!ready?'Préparation du campus…':gameState.guiding?'Suis les points dorés · Échap pour interrompre':preferences.mode==='pointer'?'Touche le sol pour avancer · Élan pour accélérer':'ZQSD / flèches pour avancer · E pour agir · Espace pour l’élan'}</footer>
   {!settings&&!overview&&gameState.canInteract&&!gameState.completed&&<button className="action-button" onClick={()=>engine.current?.interact()}><span>E</span><strong>{gameState.action}</strong></button>}
   {!settings&&preferences.mode==='keys'&&<div className="direction-pad" aria-label="Commandes tactiles">{directions.map(([label,key],i)=>key?<button key={key} aria-label={key==='arrowup'?'Avancer':key==='arrowdown'?'Reculer':key==='arrowleft'?'Gauche':'Droite'} className="panel direction" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);input.current.keys.add(key)}} onPointerUp={()=>input.current.keys.delete(key)} onPointerCancel={()=>input.current.keys.delete(key)} onLostPointerCapture={()=>input.current.keys.delete(key)}>{label}</button>:<span key={i}/>)}</div>}
   {!settings&&preferences.mode==='pointer'&&<div className="panel pointer-label">◎ <span>Clique ou touche le sol</span></div>}
+  {!settings&&!overview&&ready&&<button className={styles.dashButton} disabled={!gameState.dashReady} onClick={()=>engine.current?.dash()} aria-label={gameState.dashReady?'Élan rapide':'Élan en recharge'}>⚡ <span>{gameState.dashReady?'Élan':'Recharge'}</span></button>}
   <dialog ref={planDialog} className={styles.planDialog} aria-labelledby="plan-title" onCancel={event=>{event.preventDefault();closePlan();}}>
    <header className={styles.planHeader}>
     <div><p className="eyebrow">Lomé Business School</p><h2 id="plan-title">Plan du campus</h2></div>
@@ -207,7 +209,10 @@ export default function Campus({onExit}:{onExit?:()=>void}){
    <div className="dialog-heading"><div><p className="eyebrow">À ta façon</p><h2 id="settings-title">Ton aventure, tes réglages.</h2></div><button onClick={closeSettings} className="close-button" aria-label="Fermer les paramètres">×</button></div>
    <fieldset><legend>Comment veux-tu te déplacer ?</legend><div className="control-options">{([{value:'keys',icon:'↗',name:'Directions',description:'Clavier et flèches tactiles'},{value:'pointer',icon:'◎',name:'Curseur guidé',description:'Clic ou toucher sur le sol'}] as const).map(option=><label className={'control-option '+(preferences.mode===option.value?'selected':'')} key={option.value}><input type="radio" name="control-mode" value={option.value} checked={preferences.mode===option.value} onChange={()=>update({mode:option.value})}/><span className="option-icon">{option.icon}</span><strong>{option.name}</strong><small>{option.description}</small></label>)}</div></fieldset>
    <p className="settings-tip">{preferences.mode==='pointer'?'Un clic indique une destination. Maintiens le clic pour guider en continu ; les bâtiments sont contournés automatiquement. Sur mobile, utilise ton doigt.':'Les directions suivent l’écran. Maintiens Maj pour courir ; les boutons à l’écran fonctionnent aussi au toucher.'}</p>
-   <fieldset><legend>La couleur de ton manteau</legend><div className="swatches">{colors.map(color=><button key={color.value} aria-label={color.name} aria-pressed={preferences.color===color.value} onClick={()=>update({color:color.value})} style={{background:color.value}}>{preferences.color===color.value?'✓':''}</button>)}</div></fieldset>
+   <fieldset><legend>Ton avatar de Noël</legend><div className={styles.avatarPreview} aria-label={`Aperçu : carnation ${SKIN_TONES.find(t=>t.value===preferences.skin)?.name}, coiffure ${HAIR_STYLES.find(h=>h.value===preferences.hair)?.name}`}><span className={styles.previewHat} style={{background:preferences.color}}/><span className={styles.previewHair} data-hair={preferences.hair}/><span className={styles.previewFace} style={{background:preferences.skin}}><i/><i/></span><span className={styles.previewCoat} style={{background:preferences.color}}/></div></fieldset>
+   <fieldset><legend>Carnation</legend><div className="swatches">{SKIN_TONES.map(tone=><button key={tone.value} aria-label={tone.name} aria-pressed={preferences.skin===tone.value} onClick={()=>update({skin:tone.value})} style={{background:tone.value}}>{preferences.skin===tone.value?'✓':''}</button>)}</div></fieldset>
+   <fieldset><legend>Coiffure</legend><div className={styles.hairOptions}>{HAIR_STYLES.map(hair=><button key={hair.value} aria-pressed={preferences.hair===hair.value} onClick={()=>update({hair:hair.value})}>{hair.name}</button>)}</div></fieldset>
+   <fieldset><legend>Couleur de la tenue et du bonnet</legend><div className="swatches">{colors.map(color=><button key={color.value} aria-label={color.name} aria-pressed={preferences.color===color.value} onClick={()=>update({color:color.value})} style={{background:color.value}}>{preferences.color===color.value?'✓':''}</button>)}</div></fieldset>
    <label className="setting-row"><span>Courir par défaut<small>Un pas plus rapide, avec les deux modes</small></span><input type="checkbox" checked={preferences.running} onChange={e=>update({running:e.target.checked})}/></label>
    <label className="setting-row"><span>Réduire les animations<small>Personnage et caméra plus stables</small></span><input type="checkbox" checked={preferences.reduced} onChange={e=>update({reduced:e.target.checked})}/></label>
    <label className="zoom-setting">Distance de caméra<input aria-label="Distance de caméra" type="range" min="14" max="24" step="1" value={preferences.zoom} onChange={e=>update({zoom:Number(e.target.value)})}/><span>Proche <span>Vue d’ensemble</span></span></label>

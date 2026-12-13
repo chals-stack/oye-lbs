@@ -4,11 +4,16 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   test.setTimeout(90000);
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible({timeout:15000});
+  await page.getByRole('button',{name:'Élan rapide'}).click();
+  await expect(page.getByRole('button',{name:'Élan en recharge'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Élan rapide'})).toBeEnabled({timeout:5000});
   await page.getByRole('button',{name:'Paramètres'}).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByLabel('Réduire les animations').check();
   await page.getByRole('button',{name:'Vert sapin'}).click();
+  await page.getByRole('button',{name:'Ébène'}).click();
+  await page.getByRole('button',{name:'Tresses'}).click();
   await page.getByRole('button',{name:'Retour au campus'}).click();
   await page.waitForTimeout(400);
   const before=await page.locator('canvas').screenshot();
@@ -36,6 +41,8 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   await page.getByRole('button',{name:'Paramètres'}).click();
   await expect(page.getByRole('radio',{name:/Curseur guidé/})).toBeChecked();
   await expect(page.getByRole('button',{name:'Vert sapin'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Ébène'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Tresses'})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'Retour au campus'}).click();
   await expect(page.getByRole('button',{name:'Bibliothèque'})).toBeEnabled();
   await page.getByRole('button',{name:'Préau'}).click();
