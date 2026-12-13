@@ -111,13 +111,21 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  goToZone(currentStep().zone);
  const clock=new THREE.Clock(),upAxis=new THREE.Vector3(0,1,0),cameraOffset=new THREE.Vector3();
  function animate(){
-  frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+  frame=requestAnimationFrame(animate);
+  // Slow software WebGL can take well over 40ms a frame. Catch up in fixed
+  // steps so a guided walk still arrives in about real time, without one
+  // huge step skipping a doorway.
+  const frameDt=Math.min(clock.getDelta(),.5);
   if(input.covered||document.hidden||renderer.getContext().isContextLost())return;
-  elapsed+=dt;const prefs=input.preferences;const now=performance.now();
+  const steps=Math.max(1,Math.round(frameDt/.05));
+  const dt=frameDt/steps;
+  elapsed+=frameDt;const prefs=input.preferences;const now=performance.now();
   if(lastMode!==prefs.mode){stop();lastMode=prefs.mode;}const appearance=`${prefs.color}|${prefs.skin}|${prefs.hair}|${prefs.accessory}`;if(previousAppearance!==appearance){avatar.setAppearance({coat:prefs.color,skin:prefs.skin,hair:prefs.hair,accessory:prefs.accessory});previousAppearance=appearance;}canvas.style.cursor=prefs.mode==='pointer'?'crosshair':'default';
   if(!dashReady&&isDashReady(now,dashReadyAt)){dashReady=true;state();}
   if(input.paused||input.overview)stop();else{
-   if(held&&elapsed-lastPlan>.12){plan();lastPlan=elapsed;}desired.set(0,0,0);const dashing=now<dashUntil;const speed=dashing?10.5:prefs.running||input.keys.has('shift')?7.1:4.5;
+   const dashing=now<dashUntil;const speed=dashing?10.5:prefs.running||input.keys.has('shift')?7.1:4.5;
+   for(let step=0;step<steps;step++){
+   if(held&&elapsed-lastPlan>.12){plan();lastPlan=elapsed;}desired.set(0,0,0);
    if(prefs.mode==='keys'){
     const k=input.keys,h=Number(k.has('d')||k.has('arrowright'))-Number(k.has('a')||k.has('q')||k.has('arrowleft')),v=Number(k.has('s')||k.has('arrowdown'))-Number(k.has('w')||k.has('z')||k.has('arrowup'));
     const [rightX,,rightZ]=camera.matrixWorld.elements;
@@ -146,10 +154,11 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    if(moving>.05){const angle=Math.atan2(actualX,actualZ),delta=Math.atan2(Math.sin(angle-player.rotation.y),Math.cos(angle-player.rotation.y));player.rotation.y+=delta*(1-Math.exp(-dt*14));}
    avatar.animate(dt,moving,elapsed,prefs.reduced,input.emote??null,dashing);
    if(stepIndex<MISSION_STEPS.length){const step=currentStep(),near=step.zone===zone&&Math.hypot(player.position.x-step.position.x,player.position.z-step.position.z)<1.65;if(near!==canInteract){canInteract=near;state();}}
+   }
   }
   drawGuide();
   for(const id of Object.keys(giftObjects) as ZoneId[])if(giftObjects[id].visible)giftObjects[id].rotation.y=prefs.reduced?0:elapsed*.8;
-  campus.animate(elapsed,prefs.reduced);if(objective.visible){objectiveRing.rotation.z=elapsed*.65;objectiveBeam.material.opacity=.15+(prefs.reduced?0:Math.sin(elapsed*3)*.06);}ring.position.set(player.position.x,.02,player.position.z);follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-dt*7));
+  campus.animate(elapsed,prefs.reduced);if(objective.visible){objectiveRing.rotation.z=elapsed*.65;objectiveBeam.material.opacity=.15+(prefs.reduced?0:Math.sin(elapsed*3)*.06);}ring.position.set(player.position.x,.02,player.position.z);follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
   if(input.overview){camera.position.set(18,24,24);camera.lookAt(0,1,-1);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
    const distance=prefs.zoom*(preau?.58:indoor?.66:.8),height=preau?5.2:indoor?7.2:prefs.zoom*.68;
