@@ -37,15 +37,17 @@ Avatar d’hiver articulé : bonnet, écharpe, sac à dos, marche et course anim
 
 Ouvrir **Paramètres** pour choisir **Directions** (clavier / boutons tactiles) ou **Curseur guidé**. Dans ce dernier mode, cliquer ou toucher le sol pour rejoindre une destination ; maintenir le clic pour guider en continu. Le personnage contourne les bâtiments. Échap annule le trajet. Un repère gris indique une destination inaccessible.
 
-Les paramètres permettent aussi de choisir la couleur du manteau, de courir par défaut, de régler la caméra et de réduire les animations. Ils sont mémorisés localement, sans compte. Le jeu se met en pause pendant les réglages et s’arrête en cas de perte de focus.
+Les paramètres permettent aussi de choisir la couleur du manteau, la coiffure, un accessoire, de courir par défaut, de régler la caméra, de couper le son et de réduire les animations. Les tickets gagnés dans les mini-jeux débloquent des tenues et des accessoires dans la boutique des paramètres. Le personnage peut saluer ou danser. Les préférences, la musique et les effets sont mémorisés localement, sans compte. Le jeu se met en pause pendant les réglages et s’arrête en cas de perte de focus.
+
+L’interface est disponible en français et en anglais. La langue suit le navigateur, puis le choix du joueur (boutons FR / EN), conservé sur l’appareil. Les adresses `?lang=fr` et `?lang=en` fixent la langue partagée, y compris pour l’aperçu des liens.
 
 ## Vérifications
 
-Après `npm run build`, lancer `npx playwright test`. La configuration utilise Microsoft Edge installé localement et un serveur de test sur le port 3012. Pour une autre machine, adapter `channel` dans `playwright.config.ts` ou installer Chromium avec Playwright. Les tests couvrent les trajets, le clavier, la souris, le tactile et la persistance des paramètres.
+Après `npm run build`, lancer `npx playwright test`. La configuration utilise Chromium (logiciel SwiftShader) et un serveur de test sur le port 3012. Installer le navigateur avec `npx playwright install chromium`. Les tests couvrent les trajets, le clavier, la souris, le tactile, les deux langues et la persistance des paramètres. `npm run lint` et `npm run typecheck` complètent la vérification. Le workflow GitHub Actions enchaîne typecheck, lint, build et Playwright.
 
 ## Démarrage
 
-Node.js 22 LTS recommandé.
+Node.js 20.9 ou plus récent. Vercel exécute Node.js 26.x ; Node.js 22 LTS convient en local.
 
 ```sh
 npm install
@@ -63,6 +65,8 @@ npm start
 ```
 
 Déployer sur Vercel en important le dépôt (preset Next.js), ou sur un hébergement Node.js avec les commandes ci-dessus. Aucune variable d’environnement requise.
+
+Le site publie un favicon, une icône Apple, un manifeste installable, `robots.txt`, `sitemap.xml` et une image Open Graph 1200×630 par langue (`/og/fr`, `/og/en`) pour les aperçus WhatsApp. L’adresse canonique est https://oye-lbs.vercel.app.
 
 ## Périmètre
 

@@ -1,20 +1,24 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {useI18n} from '../i18n/provider';
+import {formatNumber} from '../i18n/locale';
+import {play} from '../audio';
 
 type Phase='ready'|'playing'|'paused'|'over';
 type RoadObject={id:number;lane:number;y:number;type:'car'|'pothole'|'coin';color:string;hit?:boolean};
 type Run={lane:number;target:number;objects:RoadObject[];time:number;score:number;lives:number;spawn:number;speed:number;phase:Phase;rewarded:boolean};
-const districts=['Boulevard de la Marina','Grand Marché','Place de l’Indépendance','Déckon','Boulevard du 13 Janvier'];
 const carColors=['#d9574f','#e6c269','#397b70','#e9e4d8','#516982'];
 const FINISH_SECONDS=35;
 const SCORE_TARGET=1800;
 
 export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(score:number)=>void}){
+ const {t,locale}=useI18n();
+ const districts=useRef(t.ride.districts);
  const canvas=useRef<HTMLCanvasElement>(null),run=useRef<Run>({lane:1,target:1,objects:[],time:0,score:0,lives:3,spawn:0,speed:.38,phase:'ready',rewarded:false}),touchX=useRef(0);
- const [phase,setPhase]=useState<Phase>('ready'),[score,setScore]=useState(0),[lives,setLives]=useState(3),[district,setDistrict]=useState(districts[0]),[seconds,setSeconds]=useState(FINISH_SECONDS);
+ const [phase,setPhase]=useState<Phase>('ready'),[score,setScore]=useState(0),[lives,setLives]=useState(3),[district,setDistrict]=useState(t.ride.districts[0]),[seconds,setSeconds]=useState(FINISH_SECONDS);
  const reward=useRef(onReward);
- useEffect(()=>{reward.current=onReward;},[onReward]);
- const sync=useCallback(()=>{const g=run.current;setPhase(g.phase);setScore(Math.floor(g.score));setLives(g.lives);setDistrict(districts[Math.floor(g.time/7)%districts.length]);setSeconds(Math.max(0,Math.ceil(FINISH_SECONDS-g.time)));},[]);
+ useEffect(()=>{reward.current=onReward; districts.current=t.ride.districts;},[onReward,t]);
+ const sync=useCallback(()=>{const g=run.current;setPhase(g.phase);setScore(Math.floor(g.score));setLives(g.lives);setDistrict(districts.current[Math.floor(g.time/7)%districts.current.length]);setSeconds(Math.max(0,Math.ceil(FINISH_SECONDS-g.time)));},[]);
  const start=useCallback(()=>{run.current={lane:1,target:1,objects:[],time:0,score:0,lives:3,spawn:0,speed:.38,phase:'playing',rewarded:false};sync();},[sync]);
  const steer=useCallback((direction:number)=>{const g=run.current;if(g.phase==='ready'||g.phase==='over'){start();return;}if(g.phase!=='playing')return;g.target=Math.max(0,Math.min(2,g.target+direction));},[start]);
  const togglePause=useCallback(()=>{const g=run.current;if(g.phase==='playing')g.phase='paused';else if(g.phase==='paused')g.phase='playing';sync();},[sync]);
@@ -53,8 +57,9 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
     object.y+=dt*g.speed;
     if(object.hit||object.y<=.77||object.y>=.91||Math.abs(g.lane-object.lane)>=.42)continue;
     object.hit=true;
-    if(object.type==='coin')g.score+=300;
+    if(object.type==='coin'){g.score+=300;play('gift');}
     else{
+     play('hit');
      g.lives--;
      if(g.lives===0)break;
     }
@@ -64,30 +69,31 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
     g.phase='over';
     if(g.time===FINISH_SECONDS&&g.lives>0&&g.score>=SCORE_TARGET&&!g.rewarded){
      g.rewarded=true;
+     play('win');
      reward.current(Math.floor(g.score));
     }
     sync();
    }
   }
   function building(x:number,y:number,w:number,h:number,color:string){ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(x+5,y+5,w,h);ctx.fillStyle=color;ctx.fillRect(x,y,w,h);ctx.fillStyle='#f0d794';for(let wy=y+12;wy<y+h-5;wy+=18)for(let wx=x+8;wx<x+w-5;wx+=16)ctx.fillRect(wx,wy,6,7);}
-  function draw(){const box=c.getBoundingClientRect(),w=box.width,h=box.height,g=run.current,zone=Math.min(districts.length-1,Math.floor(g.time/7));const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#92c8d4');sky.addColorStop(1,'#e8c79e');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  function draw(){const box=c.getBoundingClientRect(),w=box.width,h=box.height,g=run.current,zone=Math.min(districts.current.length-1,Math.floor(g.time/7));const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#92c8d4');sky.addColorStop(1,'#e8c79e');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
    if(zone===0){ctx.fillStyle='#2b8daf';ctx.fillRect(0,h*.42,w*.22,h*.58);ctx.strokeStyle='#d8f3f8';for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(0,h*(.52+i*.1));ctx.lineTo(w*.18,h*(.49+i*.1));ctx.stroke();}}
    for(let i=0;i<7;i++){const side=i%2,x=side?w*.78+(i%3)*w*.07:(i%3)*w*.07,y=h*.18+(i%3)*h*.09;building(x,y,w*.075,h*.22+(i%2)*h*.12,['#b96a4e','#d5b889','#747e85'][i%3]);}
    const road=ctx.createLinearGradient(0,0,0,h);road.addColorStop(0,'#4b4a47');road.addColorStop(1,'#252827');ctx.fillStyle=road;ctx.beginPath();ctx.moveTo(w*.32,0);ctx.lineTo(w*.68,0);ctx.lineTo(w*.88,h);ctx.lineTo(w*.12,h);ctx.closePath();ctx.fill();ctx.strokeStyle='#f3e9ce';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(w*.32,0);ctx.lineTo(w*.12,h);ctx.moveTo(w*.68,0);ctx.lineTo(w*.88,h);ctx.stroke();
    ctx.setLineDash([22,24]);ctx.lineWidth=2;for(let lane=1;lane<3;lane++){ctx.beginPath();ctx.moveTo(roadX(lane-.5,0,w),0);ctx.lineTo(roadX(lane-.5,1,w),h);ctx.stroke();}ctx.setLineDash([]);
    for(const o of [...g.objects].sort((a,b)=>a.y-b.y)){const x=roadX(o.lane,o.y,w),y=o.y*h,scale=.35+o.y*.8;if(o.type==='coin'){ctx.fillStyle='#f2c85c';ctx.beginPath();ctx.arc(x,y,15*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#7e5a16';ctx.font=`${14*scale}px sans-serif`;ctx.textAlign='center';ctx.fillText('₣',x,y+5*scale);}else if(o.type==='pothole'){ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(x,y,25*scale,11*scale,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#716b61';ctx.stroke();}else{ctx.fillStyle=o.color;ctx.fillRect(x-18*scale,y-30*scale,36*scale,60*scale);ctx.fillStyle='#18252c';ctx.fillRect(x-13*scale,y-20*scale,26*scale,17*scale);ctx.fillStyle='#ffce75';ctx.fillRect(x-13*scale,y+21*scale,7*scale,4*scale);ctx.fillRect(x+6*scale,y+21*scale,7*scale,4*scale);}}
    const bx=roadX(g.lane,.88,w),by=h*.84;ctx.save();ctx.translate(bx,by);ctx.rotate((g.target-g.lane)*-.28);ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(5,25,26,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d64e43';ctx.fillRect(-11,-25,22,50);ctx.fillStyle='#171b1c';ctx.fillRect(-8,-31,16,15);ctx.fillRect(-7,20,14,22);ctx.fillStyle='#f1c55d';ctx.beginPath();ctx.arc(0,-28,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e8e8de';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-22,-18);ctx.lineTo(22,-18);ctx.stroke();ctx.restore();
-   const grad=ctx.createLinearGradient(0,0,0,70);grad.addColorStop(0,'rgba(10,22,26,.88)');grad.addColorStop(1,'rgba(10,22,26,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,w,75);ctx.fillStyle='#fff';ctx.font='800 20px sans-serif';ctx.textAlign='center';ctx.fillText(district,w/2,30);ctx.font='700 14px sans-serif';ctx.fillStyle='#f2c66d';ctx.fillText(`${Math.floor(g.score)} pts  ·  ${'●'.repeat(g.lives)}${'○'.repeat(3-g.lives)}`,w/2,53);
+   const grad=ctx.createLinearGradient(0,0,0,70);grad.addColorStop(0,'rgba(10,22,26,.88)');grad.addColorStop(1,'rgba(10,22,26,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,w,75);ctx.fillStyle='#fff';ctx.font='800 20px sans-serif';ctx.textAlign='center';ctx.fillText(districts.current[zone] ?? '',w/2,30);ctx.font='700 14px sans-serif';ctx.fillStyle='#f2c66d';ctx.fillText(`${Math.floor(g.score)} pts  ·  ${'●'.repeat(g.lives)}${'○'.repeat(3-g.lives)}`,w/2,53);
   }
   function loop(now:number){const dt=Math.min(.035,(now-last)/1000);last=now;update(dt);draw();if(now-lastUi>120){lastUi=now;sync();}frame=requestAnimationFrame(loop);}frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[sync]);
- return <section className="mini-game ride-game"><header className="mini-game-header"><button className="mini-back" onClick={onBack}>← Arcade</button><div><p className="eyebrow">Course moto · Lomé</p><h2>Lomé Ride</h2></div><button className="mini-restart" onClick={start}>↻ Rejouer</button></header><div className="ride-stage"><canvas ref={canvas} aria-label="Course à moto dans les rues de Lomé" onPointerDown={e=>{touchX.current=e.clientX}} onPointerUp={e=>{const delta=e.clientX-touchX.current;if(Math.abs(delta)>24)steer(delta>0?1:-1);}}/>
+ return <section className="mini-game ride-game"><header className="mini-game-header"><button className="mini-back" onClick={onBack}>{t.arcade.back}</button><div><p className="eyebrow">{t.ride.eyebrow}</p><h2>{t.games.ride.title}</h2></div><button className="mini-restart" onClick={start}>{t.arcade.replay}</button></header><div className="ride-stage"><canvas ref={canvas} aria-label={t.ride.canvas} onPointerDown={e=>{touchX.current=e.clientX}} onPointerUp={e=>{const delta=e.clientX-touchX.current;if(Math.abs(delta)>24)steer(delta>0?1:-1);}}/>
   {(phase==='ready'||phase==='over')&&<div className="ride-overlay">
-    <span className="mini-kicker">{phase==='ready'?'35 secondes':lives?'Ligne d’arrivée':'Plus de vies'}</span>
-    <h3>{phase==='over'?`${score.toLocaleString('fr-FR')} points`:'Traverse Lomé'}</h3>
-    <p>{phase==='ready'?'Change de voie avec les flèches, les boutons ou un glissement. Évite les obstacles jusqu’à l’arrivée.':lives?'Mission réussie · +4 tickets Oye':'Évite le trafic et rejoins l’arrivée pour gagner 4 tickets Oye.'}</p>
-    <button onClick={start}>{phase==='over'?'Repartir':'Démarrer la moto'}</button>
+    <span className="mini-kicker">{phase==='ready'?t.ride.ready:lives?t.ride.finish:t.ride.noLives}</span>
+    <h3>{phase==='over'?t.ride.points(formatNumber(locale, score)):t.ride.title}</h3>
+    <p>{phase==='ready'?t.ride.help:lives?t.ride.won:t.ride.lost}</p>
+    <button onClick={start}>{phase==='over'?t.ride.again:t.ride.start}</button>
   </div>}
-  {phase==='paused'&&<div className="ride-overlay"><h3>Pause</h3><button onClick={togglePause}>Reprendre</button></div>}
-  <div className="ride-hud"><span>{district}</span><strong>{score} pts · {seconds}s</strong><span aria-label={`${lives} vies`}>{'●'.repeat(lives)}{'○'.repeat(3-lives)}</span></div>
-  <div className="ride-controls"><button aria-label="Voie de gauche" onClick={()=>steer(-1)}>←</button><button aria-label={phase==='paused'?'Reprendre la course':'Pause'} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label="Voie de droite" onClick={()=>steer(1)}>→</button></div></div></section>;
+  {phase==='paused'&&<div className="ride-overlay"><h3>{t.ride.pause}</h3><button onClick={togglePause}>{t.ride.resume}</button></div>}
+  <div className="ride-hud"><span>{district}</span><strong>{score} pts · {seconds}s</strong><span aria-label={t.ride.lives(lives)}>{'●'.repeat(lives)}{'○'.repeat(3-lives)}</span></div>
+  <div className="ride-controls"><button aria-label={t.ride.left} onClick={()=>steer(-1)}>←</button><button aria-label={phase==='paused'?t.ride.resumeRace:t.ride.pause} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label={t.ride.right} onClick={()=>steer(1)}>→</button></div></div></section>;
 }

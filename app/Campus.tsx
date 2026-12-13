@@ -1,36 +1,38 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
 import {useEffect,useRef,useState} from 'react';
 import {createGame,type Preferences,type GameInput,type GameState} from './game';
-import {MISSION_STEPS,ZONE_LAYOUTS,ZONE_ORDER,type ZoneId} from './lbs-layout';
+import {MISSION_STEPS,ZONE_ORDER,type MissionId,type ZoneId} from './lbs-layout';
 import Arcade, {type Game} from './minigames/Arcade';
 import {useArcadeProgress} from './arcade-progress';
 import styles from './Campus.module.css';
-import {DEFAULT_APPEARANCE,HAIR_STYLES,SKIN_TONES} from './character';
+import {DEFAULT_APPEARANCE,HAIR_STYLES,SKIN_TONES,type Emote} from './character';
+import {useI18n,LanguageSwitcher} from './i18n/provider';
+import {ACCESSORIES,COATS,useWardrobe} from './wardrobe';
+import {play,setMuted,unlockAudio} from './audio';
+
 const activities = {
- facade:{game:'ride',title:'Lomé Ride',icon:'🏍'},
- library:{game:'memory',title:'Mémoire des fêtes',icon:'✦'},
- preau:{game:'drop',title:'Pluie de cadeaux',icon:'🎁'},
- hall:{game:'match',title:'Éclats de Noël',icon:'❄'},
-} as const;
-const rooms = {
- facade: {icon:'⌂', subtitle:'Entrée principale'},
- library: {icon:'▤', subtitle:'Rayons et tables de lecture'},
- preau: {icon:'✦', subtitle:'Espace ouvert et décorations'},
- hall: {icon:'▥', subtitle:'Projection et scène'},
+ facade:{game:'ride' as const,icon:'🏍'},
+ library:{game:'memory' as const,icon:'✦'},
+ preau:{game:'drop' as const,icon:'🎁'},
+ hall:{game:'match' as const,icon:'❄'},
 };
-const defaults:Preferences={mode:'keys',running:false,color:DEFAULT_APPEARANCE.coat,skin:DEFAULT_APPEARANCE.skin,hair:DEFAULT_APPEARANCE.hair,reduced:false,zoom:22};
-const colors=[{value:'#ce4b48',name:'Rouge Noël'},{value:'#3d8074',name:'Vert sapin'},{value:'#537ba4',name:'Bleu glacier'}];
+const defaults:Preferences={mode:'keys',running:false,color:DEFAULT_APPEARANCE.coat,skin:DEFAULT_APPEARANCE.skin,hair:DEFAULT_APPEARANCE.hair,accessory:'none',reduced:false,zoom:22,muted:false};
 const missionKey='oye.mission.v1';
 const giftsKey='oye.campus-gifts.v1';
 const orientationKey='oye.campus-orientation.v1';
-export default function Campus({onExit}:{onExit?:()=>void}){
+const emptyState:GameState={zone:'facade',stepIndex:0,totalSteps:MISSION_STEPS.length,stepId:'briefing',canInteract:false,completed:false,unlocked:['facade'],guiding:false,dashReady:true,gifts:0,giftHere:true};
+
+export default function Campus(){
+ const {t}=useI18n();
  const mount=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null),settingsButton=useRef<HTMLButtonElement>(null);
  const planDialog=useRef<HTMLDialogElement>(null),planButton=useRef<HTMLButtonElement>(null);
  const engine=useRef<ReturnType<typeof createGame>|null>(null);
- const input=useRef<GameInput>({keys:new Set(),preferences:defaults,paused:false});
- const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>({zone:'facade',stepIndex:0,totalSteps:MISSION_STEPS.length,task:'Prendre le briefing',instruction:'Consulte le panneau lumineux près de l’entrée LBS.',action:'Lire le briefing',canInteract:false,completed:false,unlocked:['facade'],guiding:false,dashReady:true,gifts:0,giftHere:true}),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
- const {tickets,stamps,rewardTickets,bestScores}=useArcadeProgress();
+ const input=useRef<GameInput>({keys:new Set(),preferences:defaults,paused:false,emote:null});
+ const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>(emptyState),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
+ const {tickets,stamps,rewardTickets,spendTickets,bestScores}=useArcadeProgress();
+ const {own,unlocked}=useWardrobe();
  const [selectedGame,setSelectedGame]=useState<Game>('hub');
  const [planOpen,setPlanOpen]=useState(false);
  const [orientationHint,setOrientationHint]=useState(false);
@@ -38,10 +40,20 @@ export default function Campus({onExit}:{onExit?:()=>void}){
  const [celebrationDismissed,setCelebrationDismissed]=useState(false);
  const arcadeRegion=useRef<HTMLDivElement>(null);
  const arcadeTrigger=useRef<HTMLElement|null>(null);
+ const emoteTimer=useRef(0);
  useEffect(()=>{
   let prefs={...defaults,reduced:window.matchMedia('(prefers-reduced-motion: reduce)').matches};
   if(window.matchMedia('(pointer: coarse)').matches)prefs.mode='pointer';
-  try{const saved=JSON.parse(localStorage.getItem('oye.preferences')??'null');if(saved){prefs={mode:saved.mode==='pointer'?'pointer':'keys',running:saved.running===true,color:colors.some(c=>c.value===saved.color)?saved.color:defaults.color,skin:SKIN_TONES.some(c=>c.value===saved.skin)?saved.skin:defaults.skin,hair:HAIR_STYLES.some(c=>c.value===saved.hair)?saved.hair:defaults.hair,reduced:typeof saved.reduced==='boolean'?saved.reduced:prefs.reduced,zoom:typeof saved.zoom==='number'&&Number.isFinite(saved.zoom)?Math.max(14,Math.min(24,saved.zoom)):22};}}catch{/* Storage is optional. */}
+  try{const saved=JSON.parse(localStorage.getItem('oye.preferences')??'null');if(saved){prefs={
+   mode:saved.mode==='pointer'?'pointer':'keys',running:saved.running===true,
+   color:COATS.some(c=>c.value===saved.color)?saved.color:defaults.color,
+   skin:SKIN_TONES.some(c=>c.value===saved.skin)?saved.skin:defaults.skin,
+   hair:HAIR_STYLES.some(c=>c.value===saved.hair)?saved.hair:defaults.hair,
+   accessory:ACCESSORIES.some(c=>c.id===saved.accessory)?saved.accessory:'none',
+   reduced:typeof saved.reduced==='boolean'?saved.reduced:prefs.reduced,
+   zoom:typeof saved.zoom==='number'&&Number.isFinite(saved.zoom)?Math.max(14,Math.min(24,saved.zoom)):22,
+   muted:saved.muted===true,
+  };}}catch{/* Storage is optional. */}
   let initialStep=0;
   let collected:ZoneId[]=[];
   try{const saved=JSON.parse(localStorage.getItem(giftsKey)??'[]');if(Array.isArray(saved))collected=ZONE_ORDER.filter(id=>saved.includes(id));}catch{/* Storage is optional. */}
@@ -49,10 +61,15 @@ export default function Campus({onExit}:{onExit?:()=>void}){
    const saved=Number(localStorage.getItem(missionKey));
    if(Number.isInteger(saved)&&saved>=0&&saved<=MISSION_STEPS.length)initialStep=saved;
   }catch{/* Storage is optional. */}
-  try{setOrientationHint(initialStep===0&&!localStorage.getItem(orientationKey));}catch{setOrientationHint(initialStep===0);}
+  let showHint=initialStep===0;
+  try{showHint=initialStep===0&&!localStorage.getItem(orientationKey);}catch{/* Storage is optional. */}
   input.current.preferences=prefs;
-  setPreferences(prefs);
-  if(initialStep===MISSION_STEPS.length)setCelebrationDismissed(true);
+  function boot(){
+   setPreferences(prefs);
+   setOrientationHint(showHint);
+   if(initialStep===MISSION_STEPS.length)setCelebrationDismissed(true);
+  }
+  boot();
   const host=mount.current!;
   function loseContext(){
    input.current.covered=true;
@@ -65,18 +82,24 @@ export default function Campus({onExit}:{onExit?:()=>void}){
   try{
    engine.current=createGame(host,input.current,setGameState,{initialStep,collected,onGift(zones){try{localStorage.setItem(giftsKey,JSON.stringify(zones));}catch{/* Storage is optional. */}},onProgress(step){
     try{localStorage.setItem(missionKey,String(step));}catch{/* Storage is optional. */}
-   }});
-   setReady(true);
+   },onCue(cue){play(cue==='interact'?'tap':cue);}});
+   function markReady(){setReady(true);}
+   markReady();
   }catch{
    host.replaceChildren();
    loseContext();
   }
+  const unlock=()=>unlockAudio(!input.current.preferences.muted);
+  window.addEventListener('pointerdown',unlock,{once:true});
   return()=>{
+   window.removeEventListener('pointerdown',unlock);
+   window.clearTimeout(emoteTimer.current);
    host.removeEventListener('webglcontextlost',loseContext,true);
    engine.current?.dispose();
    engine.current=null;
   };
  },[]);
+ useEffect(()=>{setMuted(preferences.muted);},[preferences.muted]);
  useEffect(()=>{
   if(arcade)arcadeRegion.current?.focus();
   else if(arcadeTrigger.current){
@@ -88,7 +111,8 @@ export default function Campus({onExit}:{onExit?:()=>void}){
  function openSettings(){engine.current?.stop();input.current.paused=true;setSettings(true);dialog.current?.showModal();}
  function closeSettings(){dialog.current?.close();input.current.paused=false;setSettings(false);settingsButton.current?.focus();}
  const activity=activities[gameState.zone];
- const objective=MISSION_STEPS[gameState.stepIndex];
+ const stepCopy=gameState.stepId?t.mission.steps[gameState.stepId]:null;
+ const objective=MISSION_STEPS[gameState.stepIndex] as typeof MISSION_STEPS[number]|undefined;
  function launch(game:Game){
   arcadeTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
   engine.current?.stop();
@@ -97,9 +121,8 @@ export default function Campus({onExit}:{onExit?:()=>void}){
   setSelectedGame(game);
   setArcade(true);
  }
- function openArcade(){launch('hub');}
  function closeArcade(){input.current.paused=error;input.current.covered=error;setArcade(false);}
- const directions=[['',''],['↑','arrowup'],['',''],['←','arrowleft'],['↓','arrowdown'],['→','arrowright']];
+ const directions=[['',''],['↑','arrowup'],['',''],['←','arrowleft'],['↓','arrowdown'],['→','arrowright']] as const;
  function visit(zone:ZoneId){input.current.overview=false;setOverview(false);engine.current?.goToZone(zone);}
  function dismissOrientation(){
   setOrientationHint(false);
@@ -131,101 +154,135 @@ export default function Campus({onExit}:{onExit?:()=>void}){
   input.current.overview=!overview;
   setOverview(!overview);
  }
+ function triggerEmote(kind:Exclude<Emote,null>){
+  input.current.emote=kind;
+  window.clearTimeout(emoteTimer.current);
+  emoteTimer.current=window.setTimeout(()=>{input.current.emote=null;},1600);
+ }
+ function selectCoat(coat:typeof COATS[number]){
+  if(!unlocked(coat.id,coat.cost)){
+   if(tickets<coat.cost||!spendTickets(coat.cost))return;
+   own(coat.id);
+   play('buy');
+  }
+  update({color:coat.value});
+ }
+ function selectAccessory(item:typeof ACCESSORIES[number]){
+  if(!unlocked(item.id,item.cost)){
+   if(tickets<item.cost||!spendTickets(item.cost))return;
+   own(item.id);
+   play('buy');
+  }
+  update({accessory:item.id});
+ }
  function roomCard(id:ZoneId){
-  const current=gameState.zone===id,isObjective=objective?.zone===id;
+  const zone=t.zones[id];
+  const current=gameState.zone===id,isObjective=objective?.zone===id&&!gameState.completed;
   return <button key={id} className={styles.planRoom} data-current={current} data-room={id}
-   aria-label={`Visiter ${ZONE_LAYOUTS[id].name}`} aria-current={current?'location':undefined}
+   aria-label={t.campus.visit(zone.name)} aria-current={current?'location':undefined}
    onClick={()=>{closePlan();if(!current)visit(id);}}>
-   <span className={styles.roomIcon} aria-hidden="true">{rooms[id].icon}</span>
-   <strong>{ZONE_LAYOUTS[id].name}</strong>
-   <small>{rooms[id].subtitle}</small>
-   <span className={styles.roomState}>{current?'Tu es ici':isObjective?'Objectif de mission':'Visiter →'}</span>
+   <span className={styles.roomIcon} aria-hidden="true">{id==='facade'?'⌂':id==='library'?'▤':id==='preau'?'✦':'▥'}</span>
+   <strong>{zone.name}</strong>
+   <small>{zone.subtitle}</small>
+   <span className={styles.roomState}>{current?t.campus.youAreHere:isObjective?t.campus.missionTarget:t.campus.visitHint}</span>
   </button>;
  }
+ const hairName=t.avatar.hair[preferences.hair];
+ const skinName=t.avatar.skin[SKIN_TONES.find(tone=>tone.value===preferences.skin)?.id ?? 'mahogany'];
  return <main className={`game relative ${styles.campus} ${error?styles.fallbackCampus:''}`}>
-  <div ref={mount} hidden={error} className="absolute inset-0" aria-label="Campus de Noël en 3D"/>
+  <div ref={mount} hidden={error} className="absolute inset-0" aria-label={t.campus.scene}/>
   <div inert={arcade} aria-hidden={arcade || undefined}>
   {error ? <section className={styles.fallback}>
-   <p className="eyebrow">Oye · Lomé Business School</p>
-   <h1>Le campus en mode léger</h1>
-   <p>La vue 3D est indisponible sur cet appareil. Choisis un mini-jeu ou lance le sprint e-sport.</p>
+   <p className="eyebrow">{t.campus.fallbackEyebrow}</p>
+   <h1>{t.campus.fallbackTitle}</h1>
+   <p>{t.campus.fallbackBody}</p>
    <div className={styles.fallbackLinks}>
-    <Link href="/jeux">Tous les mini-jeux</Link>
-    <Link href="/esport">Oye Arena</Link>
+    <Link href="/jeux">{t.campus.allGames}</Link>
+    <Link href="/esport">{t.campus.arena}</Link>
    </div>
-   <div className={styles.fallbackGames} aria-label="Jeux du campus">
-    {Object.values(activities).map(item=><button key={item.game} onClick={()=>launch(item.game)}>
-     <span aria-hidden="true">{item.icon}</span>{item.title}
-    </button>)}
+   <div className={styles.fallbackGames} aria-label={t.campus.gameList}>
+    {ZONE_ORDER.map(id=>{const item=activities[id];const game=t.games[item.game];return <button key={item.game} onClick={()=>launch(item.game)}>
+     <span aria-hidden="true">{item.icon}</span>{game.title}
+    </button>;})}
    </div>
-   <button className={styles.retry} onClick={()=>window.location.reload()}>Réessayer la 3D</button>
+   <button className={styles.retry} onClick={()=>window.location.reload()}>{t.campus.retry3d}</button>
   </section> : <>
-  <header className="game-header"><div className="panel brand"><span className="text-4xl font-black tracking-tighter">oye<span className="text-red-400">.</span></span><span className="brand-subtitle">LBS · Lomé</span></div><div className="header-actions"><Link href="/esport" className="panel arcade-button arena-entry">E-sport</Link>{onExit&&<button aria-label="Retour au village" onClick={onExit} className="panel arcade-button">← <span>Village</span></button>}<button aria-label={`Mini-jeux, ${tickets} tickets`} onClick={openArcade} className="panel arcade-button">▦ <span>Mini-jeux</span><small>{tickets}</small></button><button aria-label="Paramètres" ref={settingsButton} onClick={openSettings} className="panel settings-button" aria-haspopup="dialog" aria-expanded={settings}>⚙ <span>Paramètres</span></button></div></header>
+  <header className="game-header"><div className="panel brand"><Image className="brand-mark" src="/brand/oye-logo.png" alt="" width={40} height={40}/><span className="text-4xl font-black tracking-tighter">oye<span className="text-red-400">.</span></span><span className="brand-subtitle">{t.campus.brand}</span></div><div className="header-actions"><LanguageSwitcher/><button className="panel settings-button" aria-pressed={preferences.muted} aria-label={preferences.muted?t.sound.unmute:t.sound.mute} onClick={()=>update({muted:!preferences.muted})}>{preferences.muted?'🔇':'🔊'}</button><Link href="/esport" className="panel arcade-button arena-entry">{t.campus.esport}</Link><button aria-label={t.campus.gamesAria(tickets)} onClick={()=>launch('hub')} className="panel arcade-button">▦ <span>{t.campus.games}</span><small>{tickets}</small></button><button aria-label={t.campus.settings} ref={settingsButton} onClick={openSettings} className="panel settings-button" aria-haspopup="dialog" aria-expanded={settings}>⚙ <span>{t.campus.settings}</span></button></div></header>
   <section className="panel mission">
-   <p className="eyebrow">{gameState.completed?'Mission terminée':`Mission · étape ${gameState.stepIndex+1} / ${gameState.totalSteps}`}</p>
-   <h1>{gameState.completed?'La veillée est prête':gameState.task}</h1>
-   <button className={styles.missionToggle} aria-expanded={missionExpanded} aria-controls="campus-mission-details" onClick={()=>setMissionExpanded(!missionExpanded)}>{missionExpanded?'Masquer les détails':'Détails de mission'}</button>
+   <p className="eyebrow">{gameState.completed?t.mission.doneEyebrow:t.mission.stepEyebrow(gameState.stepIndex+1,gameState.totalSteps)}</p>
+   <h1>{gameState.completed?t.mission.doneTitle:stepCopy?.title}</h1>
+   <p className={styles.giftLine}>{t.campus.gifts(gameState.gifts)}</p>
+   <button className={styles.missionToggle} aria-expanded={missionExpanded} aria-controls="campus-mission-details" onClick={()=>setMissionExpanded(!missionExpanded)}>{missionExpanded?t.mission.hideDetails:t.mission.showDetails}</button>
    <div id="campus-mission-details" className={missionExpanded?styles.missionExpanded:styles.missionDetails}>
-    {!gameState.completed&&<p className="mission-description">{gameState.instruction}</p>}
-    <div className="mission-zone"><span>{ZONE_LAYOUTS[gameState.zone].kicker}</span><strong>{ZONE_LAYOUTS[gameState.zone].name}</strong></div>
-    <div className="mission-count"><span>Préparation de la veillée</span><span>{Math.round(gameState.stepIndex/gameState.totalSteps*100)}%</span></div>
+    {!gameState.completed&&stepCopy&&<p className="mission-description">{stepCopy.instruction}</p>}
+    <div className="mission-zone"><span>{t.zones[gameState.zone].kicker}</span><strong>{t.zones[gameState.zone].name}</strong></div>
+    <div className="mission-count"><span>{t.mission.preparing}</span><span>{Math.round(gameState.stepIndex/gameState.totalSteps*100)}%</span></div>
     <div className="progress-track"><div style={{width:gameState.stepIndex/gameState.totalSteps*100+'%'}}/></div>
+    <p className={styles.giftHint}>{gameState.gifts===4?t.campus.giftsAll:gameState.giftHere?t.campus.giftsHere:t.campus.giftsElsewhere}</p>
    </div>
+   {orientationHint&&ready&&!settings&&<aside className={styles.orientationHint} aria-label={t.campus.hintAria}>
+    <p>{t.campus.hint}</p>
+    <button aria-label={t.campus.dismissHint} onClick={dismissOrientation}>×</button>
+   </aside>}
    {gameState.completed
-    ? <button className="mission-route" onClick={()=>{setCelebrationDismissed(false);engine.current?.reset();}}>Recommencer la mission</button>
-    : <button className="mission-route" onClick={guide}>{gameState.guiding?'Annuler le guidage':'Me guider vers l’objectif →'}</button>}
+    ? <button className="mission-route" onClick={()=>{setCelebrationDismissed(false);engine.current?.reset();}}>{t.mission.restart}</button>
+    : <button className="mission-route" onClick={guide}>{gameState.guiding?t.mission.cancelGuide:t.mission.guide}</button>}
   </section>
-  <nav className="panel zone-nav" aria-label="Niveaux et espaces de l’école"><div className="floor-label"><span>NIVEAU 0</span><strong>RDC · espaces ouverts</strong></div>{ZONE_ORDER.slice(0,3).map((id,index)=><button key={id} aria-label={ZONE_LAYOUTS[id].name} aria-current={gameState.zone===id?'page':undefined} onClick={()=>visit(id)}><span>{index+1}</span>{ZONE_LAYOUTS[id].name}</button>)}<div className="floor-label upper"><span>NIVEAU 1</span><strong>R+1</strong></div><button aria-label={ZONE_LAYOUTS.hall.name} aria-current={gameState.zone==='hall'?'page':undefined} onClick={()=>visit('hall')}><span>↑</span>{ZONE_LAYOUTS.hall.name}</button></nav>
-  <div className="panel camera-controls" aria-label="Contrôles de caméra"><button aria-label="Tourner la caméra à gauche" onClick={()=>engine.current?.rotateCamera(-1)}>↶</button><span>Caméra</span><button aria-label="Tourner la caméra à droite" onClick={()=>engine.current?.rotateCamera(1)}>↷</button></div>
-  <button ref={planButton} className="panel overview-button" aria-haspopup="dialog" aria-expanded={planOpen} onClick={openPlan}>◇ Plan du campus</button>
-  {orientationHint&&ready&&!settings&&<aside className={`panel ${styles.orientationHint}`} aria-label="Aide de départ">
-   <p>Choisis un lieu dans le plan ou suis la balise dorée de ta mission.</p>
-   <button aria-label="Masquer l’aide de départ" onClick={dismissOrientation}>×</button>
-  </aside>}
-  {overview&&<button className={`panel ${styles.exitOverview}`} onClick={()=>{input.current.overview=false;setOverview(false);}}>↘ Revenir au personnage</button>}
-  <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color,color:preferences.skin}}>●</span><div><strong>Ton avatar de Noël</strong><small>{HAIR_STYLES.find(h=>h.value===preferences.hair)?.name} · {preferences.mode==='pointer'?'Guidage souris':'Direction au clavier'}</small></div></div>
-  <div className={styles.giftHud} aria-live="polite"><strong>🎁 {gameState.gifts} / 4</strong><span>{gameState.gifts===4?'Tous les cadeaux du campus sont trouvés !':gameState.giftHere?'Un cadeau est caché dans cet espace':'Explore les autres espaces pour trouver les cadeaux'}</span></div>
-  <footer className="panel game-help">{!ready?'Préparation du campus…':gameState.guiding?'Suis les points dorés · Échap pour interrompre':preferences.mode==='pointer'?'Touche le sol pour avancer · Élan pour accélérer':'ZQSD / flèches pour avancer · E pour agir · Espace pour l’élan'}</footer>
-  {!settings&&!overview&&gameState.canInteract&&!gameState.completed&&<button className="action-button" onClick={()=>engine.current?.interact()}><span>E</span><strong>{gameState.action}</strong></button>}
-  {!settings&&preferences.mode==='keys'&&<div className="direction-pad" aria-label="Commandes tactiles">{directions.map(([label,key],i)=>key?<button key={key} aria-label={key==='arrowup'?'Avancer':key==='arrowdown'?'Reculer':key==='arrowleft'?'Gauche':'Droite'} className="panel direction" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);input.current.keys.add(key)}} onPointerUp={()=>input.current.keys.delete(key)} onPointerCancel={()=>input.current.keys.delete(key)} onLostPointerCapture={()=>input.current.keys.delete(key)}>{label}</button>:<span key={i}/>)}</div>}
-  {!settings&&preferences.mode==='pointer'&&<div className="panel pointer-label">◎ <span>Clique ou touche le sol</span></div>}
-  {!settings&&!overview&&ready&&<button className={styles.dashButton} disabled={!gameState.dashReady} onClick={()=>engine.current?.dash()} aria-label={gameState.dashReady?'Élan rapide':'Élan en recharge'}>⚡ <span>{gameState.dashReady?'Élan':'Recharge'}</span></button>}
+  <nav className="panel zone-nav" aria-label={t.campus.zonesAria}><div className="floor-label"><span>{t.floors.ground}</span><strong>{t.floors.groundName}</strong></div>{ZONE_ORDER.slice(0,3).map((id,index)=><button key={id} aria-label={t.zones[id].name} aria-current={gameState.zone===id?'page':undefined} onClick={()=>visit(id)}><span>{index+1}</span>{t.zones[id].name}</button>)}<div className="floor-label upper"><span>{t.floors.upper}</span><strong>{t.floors.upperName}</strong></div><button aria-label={t.zones.hall.name} aria-current={gameState.zone==='hall'?'page':undefined} onClick={()=>visit('hall')}><span>↑</span>{t.zones.hall.name}</button></nav>
+  <div className="panel camera-controls" aria-label={t.campus.camera}><button aria-label={t.campus.cameraLeft} onClick={()=>engine.current?.rotateCamera(-1)}>↶</button><span>{t.campus.camera}</span><button aria-label={t.campus.cameraRight} onClick={()=>engine.current?.rotateCamera(1)}>↷</button></div>
+  <button ref={planButton} className="panel overview-button" aria-haspopup="dialog" aria-expanded={planOpen} onClick={openPlan}>{t.campus.plan}</button>
+  {overview&&<button className={`panel ${styles.exitOverview}`} onClick={()=>{input.current.overview=false;setOverview(false);}}>{t.campus.backToCharacter}</button>}
+  <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color,color:preferences.skin}}>●</span><div><strong>{t.campus.avatarTitle}</strong><small>{t.campus.avatarMeta(hairName,preferences.mode==='pointer')}</small></div></div>
+  <div className={styles.emotes}>{(['wave','dance'] as const).map(kind=><button key={kind} className="panel" onClick={()=>triggerEmote(kind)}>{kind==='wave'?'👋': '💃'} <span>{kind==='wave'?t.campus.wave:t.campus.dance}</span></button>)}</div>
+  <footer className="panel game-help">{!ready?t.campus.loading:gameState.guiding?t.campus.helpGuide:preferences.mode==='pointer'?t.campus.helpPointer:t.campus.helpKeys}</footer>
+  {!settings&&!overview&&gameState.canInteract&&!gameState.completed&&stepCopy&&<button className="action-button" onClick={()=>engine.current?.interact()}><span>E</span><strong>{stepCopy.action}</strong></button>}
+  {!settings&&preferences.mode==='keys'&&<div className="direction-pad" aria-label={t.campus.touchPad}>{directions.map(([label,key],i)=>key?<button key={key} aria-label={key==='arrowup'?t.campus.forward:key==='arrowdown'?t.campus.back:key==='arrowleft'?t.campus.left:t.campus.right} className="panel direction" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);input.current.keys.add(key)}} onPointerUp={()=>input.current.keys.delete(key)} onPointerCancel={()=>input.current.keys.delete(key)} onLostPointerCapture={()=>input.current.keys.delete(key)}>{label}</button>:<span key={i}/>)}</div>}
+  {!settings&&preferences.mode==='pointer'&&<div className="panel pointer-label">◎ <span>{t.campus.pointerHint}</span></div>}
+  {!settings&&!overview&&ready&&<button className={styles.dashButton} disabled={!gameState.dashReady} onClick={()=>engine.current?.dash()} aria-label={gameState.dashReady?t.campus.dash:t.campus.dashCooling}>⚡ <span>{gameState.dashReady?t.campus.dashLabel:t.campus.dashWait}</span></button>}
   <dialog ref={planDialog} className={styles.planDialog} aria-labelledby="plan-title" onCancel={event=>{event.preventDefault();closePlan();}}>
    <header className={styles.planHeader}>
-    <div><p className="eyebrow">Lomé Business School</p><h2 id="plan-title">Plan du campus</h2></div>
-    <button className="close-button" aria-label="Fermer le plan" onClick={closePlan}>×</button>
+    <div><p className="eyebrow">{t.campus.fallbackEyebrow}</p><h2 id="plan-title">{t.campus.planTitle}</h2></div>
+    <button className="close-button" aria-label={t.campus.closePlan} onClick={closePlan}>×</button>
    </header>
    <div className={styles.planFloor}>
-    <h3>Rez-de-chaussée</h3>
+    <h3>{t.campus.groundFloor}</h3>
     <div className={styles.planRooms}>{ZONE_ORDER.slice(0,3).map(roomCard)}</div>
    </div>
    <div className={styles.planFloor}>
-    <h3>Premier étage</h3>
+    <h3>{t.campus.upperFloor}</h3>
     <div className={styles.planRooms}>{roomCard('hall')}</div>
    </div>
-   {objective&&<div className={styles.planObjective}>
-    <div><small>Objectif · {ZONE_LAYOUTS[objective.zone].name}</small><strong>{objective.title}</strong></div>
-    <button onClick={()=>{closePlan();guide();}}>Rejoindre l’objectif</button>
+   {objective&&!gameState.completed&&<div className={styles.planObjective}>
+    <div><small>{t.campus.objective(t.zones[objective.zone].name)}</small><strong>{t.mission.steps[objective.id as MissionId].title}</strong></div>
+    <button onClick={()=>{closePlan();guide();}}>{t.campus.joinObjective}</button>
    </div>}
-   <button className={styles.planPreview} onClick={previewZone}>{overview?'Revenir au personnage':'Vue d’ensemble de cette zone'}</button>
+   <button className={styles.planPreview} onClick={previewZone}>{overview?t.campus.leaveOverview:t.campus.showOverview}</button>
   </dialog>
   <dialog ref={dialog} className="settings-dialog" onCancel={e=>{e.preventDefault();closeSettings();}} aria-labelledby="settings-title">
-   <div className="dialog-heading"><div><p className="eyebrow">À ta façon</p><h2 id="settings-title">Ton aventure, tes réglages.</h2></div><button onClick={closeSettings} className="close-button" aria-label="Fermer les paramètres">×</button></div>
-   <fieldset><legend>Comment veux-tu te déplacer ?</legend><div className="control-options">{([{value:'keys',icon:'↗',name:'Directions',description:'Clavier et flèches tactiles'},{value:'pointer',icon:'◎',name:'Curseur guidé',description:'Clic ou toucher sur le sol'}] as const).map(option=><label className={'control-option '+(preferences.mode===option.value?'selected':'')} key={option.value}><input type="radio" name="control-mode" value={option.value} checked={preferences.mode===option.value} onChange={()=>update({mode:option.value})}/><span className="option-icon">{option.icon}</span><strong>{option.name}</strong><small>{option.description}</small></label>)}</div></fieldset>
-   <p className="settings-tip">{preferences.mode==='pointer'?'Un clic indique une destination. Maintiens le clic pour guider en continu ; les bâtiments sont contournés automatiquement. Sur mobile, utilise ton doigt.':'Les directions suivent l’écran. Maintiens Maj pour courir ; les boutons à l’écran fonctionnent aussi au toucher.'}</p>
-   <fieldset><legend>Ton avatar de Noël</legend><div className={styles.avatarPreview} aria-label={`Aperçu : carnation ${SKIN_TONES.find(t=>t.value===preferences.skin)?.name}, coiffure ${HAIR_STYLES.find(h=>h.value===preferences.hair)?.name}`}><span className={styles.previewHat} style={{background:preferences.color}}/><span className={styles.previewHair} data-hair={preferences.hair}/><span className={styles.previewFace} style={{background:preferences.skin}}><i/><i/></span><span className={styles.previewCoat} style={{background:preferences.color}}/></div></fieldset>
-   <fieldset><legend>Carnation</legend><div className="swatches">{SKIN_TONES.map(tone=><button key={tone.value} aria-label={tone.name} aria-pressed={preferences.skin===tone.value} onClick={()=>update({skin:tone.value})} style={{background:tone.value}}>{preferences.skin===tone.value?'✓':''}</button>)}</div></fieldset>
-   <fieldset><legend>Coiffure</legend><div className={styles.hairOptions}>{HAIR_STYLES.map(hair=><button key={hair.value} aria-pressed={preferences.hair===hair.value} onClick={()=>update({hair:hair.value})}>{hair.name}</button>)}</div></fieldset>
-   <fieldset><legend>Couleur de la tenue et du bonnet</legend><div className="swatches">{colors.map(color=><button key={color.value} aria-label={color.name} aria-pressed={preferences.color===color.value} onClick={()=>update({color:color.value})} style={{background:color.value}}>{preferences.color===color.value?'✓':''}</button>)}</div></fieldset>
-   <label className="setting-row"><span>Courir par défaut<small>Un pas plus rapide, avec les deux modes</small></span><input type="checkbox" checked={preferences.running} onChange={e=>update({running:e.target.checked})}/></label>
-   <label className="setting-row"><span>Réduire les animations<small>Personnage et caméra plus stables</small></span><input type="checkbox" checked={preferences.reduced} onChange={e=>update({reduced:e.target.checked})}/></label>
-   <label className="zoom-setting">Distance de caméra<input aria-label="Distance de caméra" type="range" min="14" max="24" step="1" value={preferences.zoom} onChange={e=>update({zoom:Number(e.target.value)})}/><span>Proche <span>Vue d’ensemble</span></span></label>
-   <button className="primary-button" onClick={closeSettings}>Retour au campus →</button><p className="saved-note">Tes préférences sont conservées sur cet appareil.</p>
+   <div className="dialog-heading"><div><p className="eyebrow">{t.campus.settingsEyebrow}</p><h2 id="settings-title">{t.campus.settingsTitle}</h2></div><button onClick={closeSettings} className="close-button" aria-label={t.campus.closeSettings}>×</button></div>
+   <LanguageSwitcher/>
+   <fieldset><legend>{t.campus.moveLegend}</legend><div className="control-options">{([{value:'keys' as const,icon:'↗',name:t.campus.keysName,description:t.campus.keysDescription},{value:'pointer' as const,icon:'◎',name:t.campus.pointerName,description:t.campus.pointerDescription}]).map(option=><label className={'control-option '+(preferences.mode===option.value?'selected':'')} key={option.value}><input type="radio" name="control-mode" value={option.value} checked={preferences.mode===option.value} onChange={()=>update({mode:option.value})}/><span className="option-icon">{option.icon}</span><strong>{option.name}</strong><small>{option.description}</small></label>)}</div></fieldset>
+   <p className="settings-tip">{preferences.mode==='pointer'?t.campus.tipPointer:t.campus.tipKeys}</p>
+   <fieldset><legend>{t.campus.avatarTitle}</legend><div className={styles.avatarPreview} aria-label={t.campus.preview(skinName,hairName)}><span className={styles.previewHat} style={{background:preferences.color}}/><span className={styles.previewHair} data-hair={preferences.hair}/><span className={styles.previewFace} style={{background:preferences.skin}}><i/><i/></span><span className={styles.previewCoat} style={{background:preferences.color}}/></div></fieldset>
+   <fieldset><legend>{t.campus.skinLegend}</legend><div className="swatches">{SKIN_TONES.map(tone=><button key={tone.value} aria-label={t.avatar.skin[tone.id]} aria-pressed={preferences.skin===tone.value} onClick={()=>update({skin:tone.value})} style={{background:tone.value}}>{preferences.skin===tone.value?'✓':''}</button>)}</div></fieldset>
+   <fieldset><legend>{t.campus.hairLegend}</legend><div className={styles.hairOptions}>{HAIR_STYLES.map(hair=><button key={hair.value} aria-pressed={preferences.hair===hair.value} onClick={()=>update({hair:hair.value})}>{t.avatar.hair[hair.id]}</button>)}</div></fieldset>
+   <fieldset><legend>{t.campus.coatLegend}</legend><div className="swatches">{COATS.map(coat=>{const ownedCoat=unlocked(coat.id,coat.cost);const name=t.avatar.coat[coat.id];return <button key={coat.id} aria-label={ownedCoat?name:t.campus.unlock(name,coat.cost)} aria-pressed={preferences.color===coat.value} disabled={!ownedCoat&&tickets<coat.cost} onClick={()=>selectCoat(coat)} style={{background:coat.value}}>{preferences.color===coat.value?'✓':ownedCoat?'':coat.cost}</button>;})}</div></fieldset>
+   <fieldset><legend>{t.campus.accessoryLegend}</legend><div className={styles.hairOptions}>{ACCESSORIES.map(item=>{const ownedItem=unlocked(item.id,item.cost);const name=t.avatar.accessory[item.id];return <button key={item.id} aria-label={ownedItem?t.campus.equip(name):t.campus.unlock(name,item.cost)} aria-pressed={preferences.accessory===item.id} disabled={!ownedItem&&tickets<item.cost} onClick={()=>selectAccessory(item)}>{name}{item.cost&&!ownedItem?` · ${item.cost}`:''}</button>;})}</div></fieldset>
+   <section className={styles.shop} aria-label={t.campus.shopTitle}>
+    <h3>{t.campus.shopTitle}</h3>
+    <p>{t.campus.shopHelp}</p>
+    <p><strong>{t.campus.shopBalance(tickets)}</strong></p>
+   </section>
+   <label className="setting-row"><span>{t.campus.runDefault}<small>{t.campus.runHint}</small></span><input type="checkbox" checked={preferences.running} onChange={e=>update({running:e.target.checked})}/></label>
+   <label className="setting-row"><span>{t.campus.reduceMotion}<small>{t.campus.reduceHint}</small></span><input type="checkbox" checked={preferences.reduced} onChange={e=>update({reduced:e.target.checked})}/></label>
+   <label className="setting-row"><span>{preferences.muted?t.sound.unmute:t.sound.mute}</span><input type="checkbox" checked={preferences.muted} onChange={e=>update({muted:e.target.checked})}/></label>
+   <label className="zoom-setting">{t.campus.zoom}<input aria-label={t.campus.zoom} type="range" min="14" max="24" step="1" value={preferences.zoom} onChange={e=>update({zoom:Number(e.target.value)})}/><span>{t.campus.zoomNear} <span>{t.campus.zoomFar}</span></span></label>
+   <button className="primary-button" onClick={closeSettings}>{t.campus.backToCampus}</button><p className="saved-note">{t.campus.saved}</p>
   </dialog>
-  {!settings&&ready&&<button className="panel campus-activity" onClick={()=>launch(activity.game)}><span aria-hidden="true">{activity.icon}</span><span><small>{stamps.includes(activity.game)?'Tampon obtenu':'Défi du lieu'}</small><strong>{activity.title}</strong></span><span aria-hidden="true">→</span></button>}
-  {gameState.completed&&!settings&&!celebrationDismissed&&<div className={`completion ${styles.celebration}`}><section className="panel"><p className="text-4xl">✦</p><h2>La veillée peut commencer.</h2><p>Les livres sont prêts, le préau est décoré et la grande salle est opérationnelle.</p><button className="primary-button" onClick={()=>setCelebrationDismissed(true)}>Continuer à explorer</button></section></div>}
+  {!settings&&ready&&<button className="panel campus-activity" onClick={()=>launch(activity.game)}><span aria-hidden="true">{activity.icon}</span><span><small>{stamps.includes(activity.game)?t.campus.stamp:t.campus.placeChallenge}</small><strong>{t.games[activity.game].title}</strong></span><span aria-hidden="true">→</span></button>}
+  {gameState.completed&&!settings&&!celebrationDismissed&&<div className={`completion ${styles.celebration}`}><section className="panel"><p className="text-4xl">✦</p><h2>{t.mission.celebrationTitle}</h2><p>{t.mission.celebrationBody}</p><button className="primary-button" onClick={()=>setCelebrationDismissed(true)}>{t.mission.continue}</button></section></div>}
   </>}
   </div>
-  {arcade&&<div ref={arcadeRegion} tabIndex={-1} role="region" aria-label="Arcade du campus" onKeyDown={event=>{if(event.key==='Escape')closeArcade();}}><Arcade tickets={tickets} stamps={stamps} bestScores={bestScores} onReward={rewardTickets} onClose={closeArcade} initialGame={selectedGame}/></div>}
+  {arcade&&<div ref={arcadeRegion} tabIndex={-1} role="region" aria-label={t.arcade.region} onKeyDown={event=>{if(event.key==='Escape')closeArcade();}}><Arcade tickets={tickets} stamps={stamps} bestScores={bestScores} onReward={rewardTickets} onClose={closeArcade} initialGame={selectedGame}/></div>}
  </main>;
 }

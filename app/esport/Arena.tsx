@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import {useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {LanguageSwitcher, useI18n} from '../i18n/provider';
 import {cleanName, compareResults, pilotKey, readResult, resultRanks, type Result} from './results';
 import {
   ATTEMPTS, MAX_PILOTS, MAX_TOURNAMENTS, TOURNAMENT_KEY, eventName, readTournaments,
@@ -26,7 +27,7 @@ function addResult(board: Result[], entry: Result) {
   return [...sameSource, ...board.filter(item => item.shared !== entry.shared)].sort(compareResults);
 }
 
-function exportResults(results: Result[], tournament?: Tournament) {
+function exportResults(results: Result[], labels: {rank: string; name: string; time: string; hits: string; source: string; event: string; shared: string; local: string}, tournament?: Tournament) {
   const csvCell = (value: string) => {
     // Treat a pseudo beginning with a formula character as text in spreadsheets.
     const safe = /^[=+@-]/.test(value) ? "'" + value : value;
@@ -35,9 +36,9 @@ function exportResults(results: Result[], tournament?: Tournament) {
   const ranks = resultRanks(results);
   const rows = results.map((entry, index) => [
     ranks[index], csvCell(entry.name), formatTime(entry.ticks), entry.hits,
-    tournament ? csvCell(tournament.name) : entry.shared ? 'Défi reçu' : 'Local',
+    tournament ? csvCell(tournament.name) : entry.shared ? labels.shared : labels.local,
   ].join(';'));
-  const file = new Blob([`\uFEFFRang;Pseudo;Chrono;Collisions;${tournament ? 'Tournoi' : 'Source'}\r\n` + rows.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const file = new Blob([`\uFEFF${labels.rank};${labels.name};${labels.time};${labels.hits};${tournament ? labels.event : labels.source}\r\n` + rows.join('\r\n')], {type: 'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
@@ -49,6 +50,7 @@ function exportResults(results: Result[], tournament?: Tournament) {
 }
 
 export default function Arena() {
+  const {t} = useI18n();
   const engine = useRef(newRun());
   const inputs = useRef<Input[]>([]);
   const queue = useRef<Command[]>([]);
@@ -86,41 +88,48 @@ export default function Arena() {
     : listing === 'all' ? board : board.filter(entry => !entry.shared);
   const ranks = resultRanks(ranking);
   const target = (inTournament ? null : rival) ?? best;
-  const ghost = useRef<ReturnType<typeof replay>>(null);
+  const [ghostRun, setGhostRun] = useState<ReturnType<typeof replay> | null>(null);
+  const hydrated = useRef(false);
+  const persistTournaments = useRef<(events: Tournament[]) => void>(() => {});
   const active = phase === 'countdown' || phase === 'racing';
 
   useEffect(() => {
-    let restored: Result[] = [];
-    try {
-      const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}');
-      if (typeof data.name === 'string') setName(cleanName(data.name));
-      if (Array.isArray(data.board)) {
-        for (const item of data.board.slice(0, MAX_RESULTS_PER_SOURCE * 2)) {
-          const entry = readResult(item, item?.shared === true);
-          if (entry) restored = addResult(restored, entry);
+    if (hydrated.current) return;
+    hydrated.current = true;
+    function restore() {
+      let restored: Result[] = [];
+      try {
+        const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}');
+        if (typeof data.name === 'string') setName(cleanName(data.name));
+        if (Array.isArray(data.board)) {
+          for (const item of data.board.slice(0, MAX_RESULTS_PER_SOURCE * 2)) {
+            const entry = readResult(item, item?.shared === true);
+            if (entry) restored = addResult(restored, entry);
+          }
         }
+        const legacyBest = readResult(data.best, false);
+        if (legacyBest) restored = addResult(restored, legacyBest);
+      } catch {/* Play remains available without storage. */}
+      try {
+        const saved = readTournaments(localStorage.getItem(TOURNAMENT_KEY));
+        tournamentState.current = saved;
+        setTournaments(saved);
+        setSelectedTournament(saved.find(event => !event.closed)?.id ?? saved[0]?.id ?? '');
+      } catch {/* Invalid session data does not prevent practice. */}
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      if (hash.has('defi')) {
+        const opponent = hash.get('defi') === '1' && readResult({name: hash.get('pilote'), code: hash.get('trace')}, true);
+        if (opponent) {
+          setRival(opponent);
+          setListing('all');
+          restored = addResult(restored, opponent);
+        } else setNotice(t.arena.invalidLink);
       }
-      const legacyBest = readResult(data.best, false);
-      if (legacyBest) restored = addResult(restored, legacyBest);
-    } catch {/* Play remains available without storage. */}
-    try {
-      const saved = readTournaments(localStorage.getItem(TOURNAMENT_KEY));
-      tournamentState.current = saved;
-      setTournaments(saved);
-      setSelectedTournament(saved.find(event => !event.closed)?.id ?? saved[0]?.id ?? '');
-    } catch {/* Invalid session data does not prevent practice. */}
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    if (hash.has('defi')) {
-      const opponent = hash.get('defi') === '1' && readResult({name: hash.get('pilote'), code: hash.get('trace')}, true);
-      if (opponent) {
-        setRival(opponent);
-        setListing('all');
-        restored = addResult(restored, opponent);
-      } else setNotice('Ce lien de défi est invalide.');
+      setBoard(restored);
+      setLoaded(true);
     }
-    setBoard(restored);
-    setLoaded(true);
-  }, []);
+    restore();
+  }, [t]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -141,15 +150,17 @@ export default function Arena() {
     setPhase(next);
   }
 
-  function saveTournaments(events: Tournament[]) {
+  const saveTournaments = useCallback((events: Tournament[]) => {
     tournamentState.current = events;
     setTournaments(events);
     try {
       localStorage.setItem(TOURNAMENT_KEY, JSON.stringify(events));
     } catch {
-      setTournamentNotice('Impossible de sauvegarder le tournoi dans ce navigateur. Garde cet onglet ouvert et exporte les résultats.');
+      setTournamentNotice(t.arena.saveFailed);
     }
-  }
+  }, [t]);
+
+  useEffect(() => { persistTournaments.current = saveTournaments; }, [saveTournaments]);
 
   function selectMode(next: typeof mode) {
     if (active || mode === next) return;
@@ -202,7 +213,7 @@ export default function Arena() {
     inputs.current = [];
     queue.current = [];
     clock.current = performance.now() + 3000;
-    ghost.current = target ? replay(target.code) : null;
+    setGhostRun(target ? replay(target.code) : null);
     setView(newRun());
     setResult(null);
     setNotice('');
@@ -279,7 +290,7 @@ export default function Arena() {
           setResult(completed);
           if (session) {
             const updated = tournamentState.current.map(event => event.id === session.id ? recordAttempt(event, completed) : event);
-            saveTournaments(updated);
+            persistTournaments.current(updated);
           } else setBoard(previous => addResult(previous, completed));
           changePhase('finished');
           return;
@@ -300,13 +311,13 @@ export default function Arena() {
     setShareUrl(url.href);
     try {
       await navigator.clipboard.writeText(url.href);
-      setNotice('Lien de défi copié.');
+      setNotice(t.arena.copied);
     } catch {
-      setNotice('Sélectionne le lien pour le copier.');
+      setNotice(t.arena.copyManually);
     }
   }
 
-  const ghostFrame = ghost.current?.frames[Math.min(view.tick, ghost.current.frames.length - 1)];
+  const ghostFrame = ghostRun?.frames[Math.min(view.tick, (ghostRun?.frames.length ?? 1) - 1)];
   const ghostDistance = ghostFrame ? ghostFrame.position - view.position : 0;
   const progress = view.position / FINISH * 100;
   const upcomingGates = gates.filter(gate => gate.at >= view.position && gate.at - view.position < 2400);
@@ -315,44 +326,46 @@ export default function Arena() {
   const tournamentFull = !!tournament && !pilot && tournament.pilots.length >= MAX_PILOTS;
   const blockedTournamentStart = inTournament && (!tournament || tournament.closed || !eventPilot.trim()
     || !remainingAttempts || tournamentFull || confirmClose);
+  const csvLabels = {rank: t.arena.csvRank, name: t.arena.csvName, time: t.arena.csvTime, hits: t.arena.csvHits, source: t.arena.csvSource, event: t.arena.csvEvent, shared: t.arena.csvShared, local: t.arena.csvLocal};
   return <main className="arena">
     <header className="arena-header">
-      <Link href="/" className="arena-home">← Campus Oye</Link>
-      <p>LBS · Lomé</p>
+      <Link href="/" className="arena-home">{t.arena.home}</Link>
+      <LanguageSwitcher/>
+      <p>{t.arena.place}</p>
     </header>
     <div className="arena-content">
       <section className="arena-main">
-        <p className="arena-label">OYE ARENA / CONTRE-LA-MONTRE</p>
-        <h1>Sprint de Lomé</h1>
-        <div className="arena-actions arena-mode" aria-label="Mode de jeu">
-          <button className="arena-secondary" disabled={active} aria-pressed={!inTournament} onClick={() => selectMode('practice')}>Course libre</button>
-          <button className="arena-secondary" disabled={active} aria-pressed={inTournament} onClick={() => selectMode('tournament')}>Tournoi local</button>
+        <p className="arena-label">{t.arena.kicker}</p>
+        <h1>{t.arena.title}</h1>
+        <div className="arena-actions arena-mode" aria-label={t.arena.mode}>
+          <button className="arena-secondary" disabled={active} aria-pressed={!inTournament} onClick={() => selectMode('practice')}>{t.arena.practice}</button>
+          <button className="arena-secondary" disabled={active} aria-pressed={inTournament} onClick={() => selectMode('tournament')}>{t.arena.tournament}</button>
         </div>
-        {inTournament && !active && <section className="arena-panel arena-event" aria-label="Organiser un tournoi">
+        {inTournament && !active && <section className="arena-panel arena-event" aria-label={t.arena.organize}>
           <div className="arena-event-setup">
             <form onSubmit={event => {event.preventDefault();createTournament();}}>
-              <label>Nom du tournoi<input value={draftEvent} maxLength={40} disabled={active || tournaments.length >= MAX_TOURNAMENTS} onChange={event => setDraftEvent(event.target.value)} placeholder="Coupe Oye LBS"/></label>
-              <button className="arena-secondary" disabled={!loaded || active || !eventName(draftEvent) || tournaments.length >= MAX_TOURNAMENTS}>Créer le tournoi</button>
+              <label>{t.arena.eventName}<input value={draftEvent} maxLength={40} disabled={active || tournaments.length >= MAX_TOURNAMENTS} onChange={event => setDraftEvent(event.target.value)} placeholder={t.arena.eventPlaceholder}/></label>
+              <button className="arena-secondary" disabled={!loaded || active || !eventName(draftEvent) || tournaments.length >= MAX_TOURNAMENTS}>{t.arena.create}</button>
             </form>
-            {tournaments.length > 0 && <label>Tournoi<select value={selectedTournament} disabled={active} onChange={event => {
+            {tournaments.length > 0 && <label>{t.arena.eventSelect}<select value={selectedTournament} disabled={active} onChange={event => {
               setSelectedTournament(event.target.value);
               setEventPilot('');
               setView(newRun());
               setResult(null);
               setConfirmClose(false);
               changePhase('ready');
-            }}>{tournaments.map(event => <option key={event.id} value={event.id}>{event.name}{event.closed ? ' (clos)' : ''}</option>)}</select></label>}
+            }}>{tournaments.map(event => <option key={event.id} value={event.id}>{event.name}{event.closed ? t.arena.closedSuffix : ''}</option>)}</select></label>}
           </div>
-          <p>Jouez dans le même onglet. Chaque pilote utilise un pseudo distinct et dispose de {ATTEMPTS} départs, abandons compris. Le meilleur chrono compte.</p>
-          {tournaments.length >= MAX_TOURNAMENTS && <p>Limite de {MAX_TOURNAMENTS} tournois atteinte sur cet appareil. Les résultats restent consultables et exportables.</p>}
+          <p>{t.arena.sameTab(ATTEMPTS)}</p>
+          {tournaments.length >= MAX_TOURNAMENTS && <p>{t.arena.eventLimit(MAX_TOURNAMENTS)}</p>}
           {tournamentNotice && <p role="status">{tournamentNotice}</p>}
         </section>}
         <div className="arena-hud">
-          <div><small>CHRONO</small><strong>{formatTime(view.tick)}</strong></div>
-          <div><small>SECTEUR</small><strong>{SECTORS[Math.min(view.splits.length, SECTORS.length - 1)]}</strong></div>
-          <div><small>BOOST</small><strong>{view.boost > 0 ? 'ACTIF' : `${view.energy}/2`}</strong></div>
+          <div><small>{t.arena.chrono}</small><strong>{formatTime(view.tick)}</strong></div>
+          <div><small>{t.arena.sector}</small><strong>{SECTORS[Math.min(view.splits.length, SECTORS.length - 1)]}</strong></div>
+          <div><small>{t.arena.boost}</small><strong>{view.boost > 0 ? t.arena.boostOn : `${view.energy}/2`}</strong></div>
         </div>
-        <div className="arena-stage" aria-label="Circuit du sprint">
+        <div className="arena-stage" aria-label={t.arena.track}>
           <div className="arena-city" aria-hidden="true"/>
           <div className="arena-road" aria-hidden="true"/>
           <div className="arena-world" aria-hidden="true">
@@ -372,73 +385,72 @@ export default function Arena() {
           </div>
           {phase === 'racing' && <div className="arena-race-status">
             <span>{Math.ceil(distanceToFinish / 10)} m</span>
-            {ghostFrame && <span className="arena-ghost-gap">{Math.abs(ghostDistance) < 10 ? 'Au coude à coude'
-              : `${Math.round(Math.abs(ghostDistance) / 10)} m ${ghostDistance > 0 ? 'derrière' : 'devant'} le fantôme`}</span>}
-            {view.slow > 0 && <span className="arena-hit">Collision</span>}
+            {ghostFrame && <span className="arena-ghost-gap">{Math.abs(ghostDistance) < 10 ? t.arena.sideBySide
+              : t.arena.gap(Math.round(Math.abs(ghostDistance) / 10), ghostDistance > 0)}</span>}
+            {view.slow > 0 && <span className="arena-hit">{t.arena.hit}</span>}
           </div>}
           {phase !== 'racing' && <div className="arena-overlay">
             {phase === 'countdown' ? <strong className="arena-count">{countdown}</strong>
               : <>
-                <h2>{phase === 'finished' ? 'Arrivée' : phase === 'interrupted' ? 'Course interrompue'
-                  : tournament?.closed ? 'Tournoi clos' : tournament ? tournament.name
-                  : inTournament ? 'Tournoi local' : rival ? `Défi de ${rival.name}` : 'Sur la grille'}</h2>
-                <p>{phase === 'finished' && result ? `${formatTime(result.ticks)} · ${result.hits} collision(s)`
-                  : phase === 'interrupted' ? 'Un chrono est enregistré à la ligne d’arrivée.'
-                  : tournament?.closed ? 'Consulte le classement final.'
-                  : inTournament && !tournament ? 'Crée un tournoi pour prendre le départ.'
-                  : !inTournament && rival ? `Temps à battre · ${formatTime(rival.ticks)}` : '1,8 km · 3 secteurs · 12 passages'}</p>
-                {phase === 'finished' && duel !== null && <p>{duel < 0 ? 'Défi remporté' : duel === 0 ? 'Égalité' : 'Défi à rejouer'}</p>}
+                <h2>{phase === 'finished' ? t.arena.arrival : phase === 'interrupted' ? t.arena.interrupted
+                  : tournament?.closed ? t.arena.closed : tournament ? tournament.name
+                  : inTournament ? t.arena.tournament : rival ? t.arena.challengeOf(rival.name) : t.arena.onGrid}</h2>
+                <p>{phase === 'finished' && result ? `${formatTime(result.ticks)} · ${t.arena.collisions(result.hits)}`
+                  : phase === 'interrupted' ? t.arena.finishNote
+                  : tournament?.closed ? t.arena.seeFinal
+                  : inTournament && !tournament ? t.arena.createFirst
+                  : !inTournament && rival ? t.arena.targetTime(formatTime(rival.ticks)) : t.arena.blurb}</p>
+                {phase === 'finished' && duel !== null && <p>{duel < 0 ? t.arena.duelWin : duel === 0 ? t.arena.duelTie : t.arena.duelLose}</p>}
                 {(phase === 'ready' || phase === 'interrupted') && (!inTournament || tournament && !tournament.closed) &&
-                  <label>Pseudo <input ref={pilotInput} autoComplete="nickname" value={gridName} maxLength={20} onChange={event => {
+                  <label>{t.arena.nickname} <input ref={pilotInput} autoComplete="nickname" value={gridName} maxLength={20} onChange={event => {
                     if (inTournament) setEventPilot(event.target.value);
                     else setName(event.target.value);
                     setShareUrl('');
-                  }} placeholder="Pilote"/></label>}
-                {tournament && !tournament.closed && <p role="status">{tournamentFull ? `Ce tournoi a atteint ${MAX_PILOTS} pilotes.`
-                  : remainingAttempts ? `${remainingAttempts}/${ATTEMPTS} départ(s) disponible(s)` : 'Les deux départs ont été utilisés.'}</p>}
+                  }} placeholder={t.arena.nicknamePlaceholder}/></label>}
+                {tournament && !tournament.closed && <p role="status">{tournamentFull ? t.arena.pilotCap(MAX_PILOTS)
+                  : remainingAttempts ? t.arena.attemptsLeft(remainingAttempts, ATTEMPTS) : t.arena.attemptsUsed}</p>}
                 <div className="arena-actions">
-                  {(!inTournament || tournament && !tournament.closed) && <button className="arena-primary" disabled={!loaded || blockedTournamentStart} onClick={start}>{phase === 'finished' ? 'Rejouer' : 'Prendre le départ'}</button>}
-                  {phase === 'finished' && <button className="arena-secondary" onClick={nextPilot}>Changer de pilote</button>}
+                  {(!inTournament || tournament && !tournament.closed) && <button className="arena-primary" disabled={!loaded || blockedTournamentStart} onClick={start}>{phase === 'finished' ? t.arena.again : t.arena.start}</button>}
+                  {phase === 'finished' && <button className="arena-secondary" onClick={nextPilot}>{t.arena.nextPilot}</button>}
                 </div>
               </>}
           </div>}
         </div>
-        <progress aria-label="Progression du sprint" className="arena-progress" value={progress} max={100}/>
-        <div className="arena-controls" aria-label="Commandes du sprint">
-          <button disabled={phase !== 'racing'} onClick={() => command(1)} aria-label="Voie de gauche">←</button>
-          <button disabled={phase !== 'racing' || !view.energy || !!view.boost} onClick={() => command(3)}>✦ Boost</button>
-          <button disabled={phase !== 'racing'} onClick={() => command(2)} aria-label="Voie de droite">→</button>
+        <progress aria-label={t.arena.progress} className="arena-progress" value={progress} max={100}/>
+        <div className="arena-controls" aria-label={t.arena.controls}>
+          <button disabled={phase !== 'racing'} onClick={() => command(1)} aria-label={t.arena.laneLeft}>←</button>
+          <button disabled={phase !== 'racing' || !view.energy || !!view.boost} onClick={() => command(3)}>{t.arena.boostButton}</button>
+          <button disabled={phase !== 'racing'} onClick={() => command(2)} aria-label={t.arena.laneRight}>→</button>
         </div>
-        <p className="arena-help">Flèches ou boutons pour changer de voie. Passe sur les étoiles pour recharger, puis appuie sur Espace ou Boost. Une barrière te ralentit.</p>
+        <p className="arena-help">{t.arena.help}</p>
       </section>
       <aside className="arena-sidebar">
         <section className="arena-panel">
-          <h2>{inTournament ? 'Record du pilote' : 'Record personnel'}</h2>
+          <h2>{inTournament ? t.arena.pilotRecord : t.arena.personalRecord}</h2>
           <strong className="arena-record">{best ? formatTime(best.ticks) : '—'}</strong>
-          {best && !inTournament && <button className="arena-primary" onClick={() => share(best)}>Partager mon défi</button>}
-          {shareUrl && <input className="arena-share" aria-label="Lien du défi" readOnly value={shareUrl} onFocus={event => event.target.select()}/>}
+          {best && !inTournament && <button className="arena-primary" onClick={() => share(best)}>{t.arena.share}</button>}
+          {shareUrl && <input className="arena-share" aria-label={t.arena.shareLink} readOnly value={shareUrl} onFocus={event => event.target.select()}/>}
           {notice && <p role="status">{notice}</p>}
           {view.splits.length > 0 && <ul className="arena-splits">{view.splits.map((tick, index) =>
             <li key={tick}><span>{SECTORS[index]}</span><b>{formatTime(tick - (view.splits[index - 1] ?? 0))}</b></li>)}</ul>}
         </section>
         <section className="arena-panel">
-          <h2>{tournament?.closed ? 'Podium final' : 'Classement'}</h2>
-          <p>{inTournament ? 'Seuls les chronos de ce tournoi sont affichés. À chrono et collisions égaux, les pilotes sont ex æquo.'
-            : 'Les 50 meilleurs pilotes sur cet appareil et jusqu’à 50 défis reçus. À chrono égal, le moins de collisions départage.'}</p>
-          {!inTournament && <div className="arena-actions arena-ranking-actions" aria-label="Filtrer le classement">
-            <button className="arena-secondary" aria-pressed={listing === 'local'} onClick={() => setListing('local')}>Sur place</button>
-            <button className="arena-secondary" aria-pressed={listing === 'all'} onClick={() => setListing('all')}>Avec les défis reçus</button>
+          <h2>{tournament?.closed ? t.arena.podium : t.arena.ranking}</h2>
+          <p>{inTournament ? t.arena.tournamentOnly : t.arena.rankingHelp}</p>
+          {!inTournament && <div className="arena-actions arena-ranking-actions" aria-label={t.arena.filter}>
+            <button className="arena-secondary" aria-pressed={listing === 'local'} onClick={() => setListing('local')}>{t.arena.localOnly}</button>
+            <button className="arena-secondary" aria-pressed={listing === 'all'} onClick={() => setListing('all')}>{t.arena.withChallenges}</button>
           </div>}
           {ranking.length ? <><ol className="arena-board">{ranking.map((entry, rank) =>
-            <li key={resultKey(entry)}><span>{ranks[rank]}</span><div><b>{entry.name}</b><small>{tournament ? 'Tournoi local' : entry.shared ? 'Défi reçu' : 'Course locale'} · {entry.hits} collision(s)</small></div><time>{formatTime(entry.ticks)}</time></li>)}</ol>
-            <button className="arena-secondary arena-export" onClick={() => exportResults(ranking, tournament)}>Exporter le classement</button></>
-            : <p className="arena-empty-board">Termine ton premier sprint pour inscrire un chrono.</p>}
+            <li key={resultKey(entry)}><span>{ranks[rank]}</span><div><b>{entry.name}</b><small>{tournament ? t.arena.sourceTournament : entry.shared ? t.arena.sourceShared : t.arena.sourceLocal} · {t.arena.collisions(entry.hits)}</small></div><time>{formatTime(entry.ticks)}</time></li>)}</ol>
+            <button className="arena-secondary arena-export" onClick={() => exportResults(ranking, csvLabels, tournament)}>{t.arena.export}</button></>
+            : <p className="arena-empty-board">{t.arena.empty}</p>}
           {tournament && !tournament.closed && <div className="arena-actions arena-ranking-actions">
             {confirmClose ? <>
-              <p>Le classement de ce tournoi deviendra définitif.</p>
-              <button className="arena-secondary" onClick={() => setConfirmClose(false)}>Annuler</button>
-              <button className="arena-primary" disabled={active} onClick={closeTournament}>Confirmer la clôture</button>
-            </> : <button className="arena-secondary" disabled={active} onClick={() => setConfirmClose(true)}>Clore le tournoi</button>}
+              <p>{t.arena.closeWarning}</p>
+              <button className="arena-secondary" onClick={() => setConfirmClose(false)}>{t.arena.cancel}</button>
+              <button className="arena-primary" disabled={active} onClick={closeTournament}>{t.arena.confirmClose}</button>
+            </> : <button className="arena-secondary" disabled={active} onClick={() => setConfirmClose(true)}>{t.arena.closeEvent}</button>}
           </div>}
         </section>
       </aside>

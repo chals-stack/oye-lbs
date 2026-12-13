@@ -1,7 +1,23 @@
-import type { Metadata } from 'next';
+import type {Viewport} from 'next';
+import {buildMetadata} from './i18n/metadata';
+import {I18nProvider} from './i18n/provider';
+import {getRequestLocale} from './i18n/server';
 import './globals.css';
-export const metadata: Metadata = {
-  title: 'Oye — Campus de Noël LBS',
-  description: 'Explore Lomé Business School en 3D, joue aux quatre défis du campus et défie tes amis dans Oye Arena.',
+
+export const generateMetadata = () => buildMetadata('home');
+
+export const viewport: Viewport = {
+  themeColor: '#142b32',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
-export default function Layout({children}:{children:React.ReactNode}) { return <html lang="fr"><body>{children}</body></html>; }
+
+export default async function Layout({children}: {children: React.ReactNode}) {
+  const locale = await getRequestLocale();
+  return <html lang={locale}>
+    <body>
+      <I18nProvider locale={locale}>{children}</I18nProvider>
+    </body>
+  </html>;
+}

@@ -27,7 +27,7 @@ test('a shared game opens directly and back returns to the arcade with the saved
   });
   await page.goto('/jeux?jeu=memory');
   await expect(page.getByRole('heading', {name: 'Mémoire des fêtes'})).toBeVisible();
-  await page.getByRole('button', {name: '← Village', exact: true}).click();
+  await page.getByRole('button', {name: '← Arcade', exact: true}).click();
   await expect(page.getByRole('heading', {name: /À toi de jouer/})).toBeVisible();
   await expect(page).toHaveURL(/\/jeux$/);
   await expect(page.getByRole('button', {name: /Mémoire des fêtes/})).toContainText(/Record · 2\s?250 pts/);

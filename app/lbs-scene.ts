@@ -26,7 +26,7 @@ export function createLbsScene(scene:THREE.Scene){
     const ring=mesh(q,new THREE.TorusGeometry(.46,.07,8,28),mat(mats.gold,0,.35),0,0,0);ring.rotation.x=Math.PI/2;
     if(kind==='book'){box(q,.52,.68,.14,mats.gold,0,0,0);box(q,.05,.68,.16,mats.red,-.23,0,0);}
     else if(kind==='mic'){cylinder(q,.1,.72,mats.dark,0,0,0);const head=mesh(q,new THREE.SphereGeometry(.18,12,10),mat(mats.gold,1,.3),0,.43,0);head.castShadow=true;}
-    else {const shape=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.2:.48;const px=Math.cos(a)*r,py=Math.sin(a)*r;i?shape.lineTo(px,py):shape.moveTo(px,py);}shape.closePath();mesh(q,new THREE.ExtrudeGeometry(shape,{depth:.09,bevelEnabled:false}),mat(kind==='seal'?mats.blue:mats.gold,0,.35),0,0,0);}
+    else {const shape=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.2:.48;const px=Math.cos(a)*r,py=Math.sin(a)*r;if(i)shape.lineTo(px,py);else shape.moveTo(px,py);}shape.closePath();mesh(q,new THREE.ExtrudeGeometry(shape,{depth:.09,bevelEnabled:false}),mat(kind==='seal'?mats.blue:mats.gold,0,.35),0,0,0);}
     return q;
   }
   function registerTask(id:string,complete:()=>void,reset:()=>void){taskVisuals.set(id,{complete,reset});reset();}

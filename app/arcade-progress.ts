@@ -88,5 +88,22 @@ export function useArcadeProgress() {
     setProgress(next);
   }, []);
 
-  return {...progress, rewardTickets};
+  const spendTickets = useCallback((amount: number) => {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return false;
+    let previous = current.current;
+    if (!storageFailed.current) {
+      try { previous = loadProgress(); } catch { /* Use the current balance if storage is unavailable. */ }
+    }
+    if (previous.tickets < amount) return false;
+    const next = {...previous, tickets: previous.tickets - amount};
+    current.current = next;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({version: 1, ...next}));
+      storageFailed.current = false;
+    } catch { storageFailed.current = true; }
+    setProgress(next);
+    return true;
+  }, []);
+
+  return {...progress, rewardTickets, spendTickets};
 }

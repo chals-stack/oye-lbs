@@ -5,6 +5,7 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible({timeout:15000});
+  await page.screenshot({path:'test-results/oye-campus-desktop-fr.png'});
   await page.getByRole('button',{name:'Élan rapide'}).click();
   await expect(page.getByRole('button',{name:'Élan en recharge'})).toBeDisabled();
   await expect(page.getByRole('button',{name:'Élan rapide'})).toBeEnabled({timeout:5000});
@@ -77,7 +78,7 @@ test('village: four mini-games open and accept controls',async({page})=>{
  await expect(page.getByRole('heading',{name:'Lomé Ride'})).toBeVisible();await page.getByRole('button',{name:'Démarrer la moto'}).click();
  await page.getByRole('button',{name:'Voie de droite'}).click();await page.waitForTimeout(400);await page.screenshot({path:'test-results/oye-lome-ride.png'});
  await page.getByRole('button',{name:'Arcade'}).click();
- await page.getByRole('button',{name:/Mémoire des fêtes/}).click();await expect(page.getByRole('heading',{name:'Mémoire des fêtes'})).toBeVisible();await expect(page.getByRole('button',{name:'Carte cachée'})).toHaveCount(16);await page.getByRole('button',{name:'← Village',exact:true}).click();
- await page.getByRole('button',{name:/Pluie de cadeaux/}).click();await expect(page.getByRole('heading',{name:'Pluie de cadeaux'})).toBeVisible();await page.getByRole('button',{name:'Commencer'}).click();await page.getByRole('button',{name:'Déplacer le panier à droite'}).click();await page.getByRole('button',{name:'← Village',exact:true}).click();
+ await page.getByRole('button',{name:/Mémoire des fêtes/}).click();await expect(page.getByRole('heading',{name:'Mémoire des fêtes'})).toBeVisible();await expect(page.getByRole('button',{name:'Carte cachée'})).toHaveCount(16);await page.getByRole('button',{name:'← Arcade',exact:true}).click();
+ await page.getByRole('button',{name:/Pluie de cadeaux/}).click();await expect(page.getByRole('heading',{name:'Pluie de cadeaux'})).toBeVisible();await page.getByRole('button',{name:'Commencer'}).click();await page.getByRole('button',{name:'Déplacer le panier à droite'}).click();await page.getByRole('button',{name:'← Arcade',exact:true}).click();
  await page.getByRole('button',{name:'Fermer ×'}).click();await expect(page.locator('canvas')).toBeVisible();
 });

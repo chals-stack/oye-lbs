@@ -3,31 +3,31 @@
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
-import GiftDrop from './GiftDrop';
-import LomeRide from './LomeRide';
 import './arcade-launch.css';
+import {useI18n} from '../i18n/provider';
+import {formatNumber} from '../i18n/locale';
+import {play} from '../audio';
 
 export type Game = 'hub' | 'match' | 'ride' | 'memory' | 'drop';
 type Activity = Exclude<Game, 'hub'>;
 
-const gameLoading = () => <p role="status" className="p-6">Chargement du jeu…</p>;
-const MatchThree = dynamic(() => import('./MatchThree'), {ssr: false, loading: gameLoading});
-const MemoryGame = dynamic(() => import('./MemoryGame'), {ssr: false, loading: gameLoading});
+function GameLoading() {
+  const {t} = useI18n();
+  return <p role="status" className="p-6">{t.arcade.loading}</p>;
+}
+const MatchThree = dynamic(() => import('./MatchThree'), {ssr: false, loading: () => <GameLoading/>});
+const MemoryGame = dynamic(() => import('./MemoryGame'), {ssr: false, loading: () => <GameLoading/>});
+const LomeRide = dynamic(() => import('./LomeRide'), {ssr: false, loading: () => <GameLoading/>});
+const GiftDrop = dynamic(() => import('./GiftDrop'), {ssr: false, loading: () => <GameLoading/>});
 
-const games = [
-  {id: 'match', title: 'Éclats de Noël', detail: 'Puzzle · 20 coups', goal: 'Atteins 2 400 points en alignant les décorations.', action: 'Lancer le puzzle', tickets: 3, GameView: MatchThree},
-  {id: 'ride', title: 'Lomé Ride', detail: 'Course · 35 secondes', goal: 'Franchis l’arrivée avec au moins une vie.', action: 'Démarrer la course', tickets: 4, GameView: LomeRide},
-  {id: 'memory', title: 'Mémoire des fêtes', detail: 'Mémoire · 8 paires', goal: 'Retrouve les huit paires en le moins de coups possible.', action: 'Retourner les cartes', tickets: 2, GameView: MemoryGame},
-  {id: 'drop', title: 'Pluie de cadeaux', detail: 'Adresse · 30 secondes', goal: 'Attrape les cadeaux pour atteindre 12 points.', action: 'Lancer la collecte', tickets: 3, GameView: GiftDrop},
-] as const;
+const gameViews = {match: MatchThree, ride: LomeRide, memory: MemoryGame, drop: GiftDrop} as const;
 const art: Record<Activity, ReactNode> = {
   match: <div className="game-card-art"><i>✦</i><i>◆</i><i>●</i><i>▲</i><i>❄</i></div>,
   ride: <div className="ride-card-art"><span>LOMÉ</span><div>🏍</div></div>,
   memory: <div className="memory-card-art"><i>🎄</i><i>?</i><i>⭐</i><i>?</i></div>,
   drop: <div className="drop-card-art"><span>🎁</span><i>⭐</i><b>LBS</b></div>,
 };
-const points = new Intl.NumberFormat('fr-FR');
-const passport = [['ride', 'Parvis'], ['memory', 'Bibliothèque'], ['drop', 'Préau'], ['match', 'Grande salle']] as const;
+const order = ['match', 'ride', 'memory', 'drop'] as const;
 
 type ArcadeProps = {
   tickets: number;
@@ -42,12 +42,14 @@ type ArcadeProps = {
 export default function Arcade({
   tickets, onReward, onClose, standalone = false, initialGame = 'hub', stamps = [], bestScores = {},
 }: ArcadeProps) {
+  const {t, locale} = useI18n();
   const [game, setGame] = useState<Game>(initialGame);
   const [toast, setToast] = useState('');
   const overlay = useRef<HTMLDivElement>(null);
   const originGame = useRef<Activity | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
-  const selected = games.find(activity => activity.id === game);
+  const selected = game === 'hub' ? null : game;
+  const GameView = selected ? gameViews[selected] : null;
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   useEffect(() => {
@@ -89,59 +91,62 @@ export default function Arcade({
     setGame('hub');
   }
 
-  function reward(activity: typeof games[number], score: number) {
-    const previous = bestScores[activity.id];
-    const notes = [`+${activity.tickets} tickets`];
-    if (!stamps.includes(activity.id)) notes.push('Tampon obtenu');
-    if (previous === undefined || score > previous) notes.push('Nouveau record');
-    onReward(activity.tickets, activity.id, score);
+  function reward(activity: Activity, score: number) {
+    const copy = t.games[activity];
+    const previous = bestScores[activity];
+    const notes = [t.arcade.ticketsEarned(copy.tickets)];
+    if (!stamps.includes(activity)) notes.push(t.campus.stamp);
+    if (previous === undefined || score > previous) notes.push(t.arcade.newRecord);
+    onReward(copy.tickets, activity, score);
+    play('win');
     setToast(notes.join(' · '));
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(''), 3200);
   }
 
   return <div className="arcade-overlay" ref={overlay}>
-    {selected ? <>
-      <selected.GameView onBack={back} onReward={score => reward(selected, score)} bestScore={bestScores[selected.id]}/>
+    {selected && GameView ? <>
+      <GameView onBack={back} onReward={score => reward(selected, score)} bestScore={bestScores[selected]}/>
       {toast && <div className="arcade-toast" role="status">{toast}</div>}
     </> : <section className={'arcade-hub ' + (standalone ? 'standalone' : '')}>
       <header className="arcade-header">
-        <div><p className="eyebrow">oye · Noël à LBS</p><h2 tabIndex={-1}>À toi de jouer.</h2></div>
+        <div><p className="eyebrow">{t.arcade.eyebrow}</p><h2 tabIndex={-1}>{t.arcade.title}</h2></div>
         <div className="arcade-actions">
-          <span className="ticket-count">✦ {points.format(tickets)} tickets</span>
-          <button onClick={onClose}>{standalone ? 'Campus 3D →' : 'Fermer ×'}</button>
+          <span className="ticket-count">✦ {t.arcade.tickets(formatNumber(locale, tickets))}</span>
+          <button onClick={onClose}>{standalone ? t.arcade.toCampus : t.arcade.close}</button>
         </div>
       </header>
-      <section className="arcade-passport" aria-label="Carnet des défis">
-        <h3>{stamps.length === 4 ? 'Carnet complété' : `Carnet des défis · ${stamps.length}/4`}</h3>
-        {stamps.length < 4 && <p className="arcade-passport-help">Réussis les quatre activités pour compléter le carnet.</p>}
-        <ul>{passport.map(([id, label]) =>
-          <li key={id} data-earned={stamps.includes(id)}>{stamps.includes(id) ? '✓' : '○'} {label}</li>
+      <section className="arcade-passport" aria-label={t.arcade.passportAria}>
+        <h3>{stamps.length === 4 ? t.arcade.passportDone : t.arcade.passport(stamps.length)}</h3>
+        {stamps.length < 4 && <p className="arcade-passport-help">{t.arcade.passportHelp}</p>}
+        <ul>{order.map(id =>
+          <li key={id} data-earned={stamps.includes(id)}>{stamps.includes(id) ? '✓' : '○'} {t.arcade.places[id]}</li>
         )}</ul>
       </section>
       <Link href="/esport" className="arcade-arena-link">
-        <span><strong>Oye Arena</strong><small>Sprint chronométré et défis entre amis</small></span><span aria-hidden="true">↗</span>
+        <span><strong>{t.arcade.arenaTitle}</strong><small>{t.arcade.arenaDetail}</small></span><span aria-hidden="true">↗</span>
       </Link>
       <div className="game-cards village-grid">
-        {games.map(activity => {
-          const best = bestScores[activity.id];
-          return <button key={activity.id} className={`game-card ${activity.id}-card`} data-arcade-game={activity.id} onClick={() => {
-            originGame.current = activity.id;
-            setGame(activity.id);
+        {order.map(id => {
+          const copy = t.games[id];
+          const best = bestScores[id];
+          return <button key={id} className={`game-card ${id}-card`} data-arcade-game={id} onClick={() => {
+            originGame.current = id;
+            setGame(id);
           }}>
-            <div className="arcade-card-art" aria-hidden="true">{art[activity.id]}</div>
+            <div className="arcade-card-art" aria-hidden="true">{art[id]}</div>
             <div>
-              <span>{activity.detail}</span><h3>{activity.title}</h3><p>{activity.goal}</p>
+              <span>{copy.detail}</span><h3>{copy.title}</h3><p>{copy.goal}</p>
               <div className="arcade-card-progress">
-                <span>{stamps.includes(activity.id) ? '✓ Tampon obtenu' : `+${activity.tickets} tickets si tu réussis`}</span>
-                {best !== undefined && <span>Record · {points.format(best)} pts</span>}
+                <span>{stamps.includes(id) ? t.arcade.stamp : t.arcade.reward(copy.tickets)}</span>
+                {best !== undefined && <span>{t.arcade.record(formatNumber(locale, best))}</span>}
               </div>
-              <strong>{activity.action} →</strong>
+              <strong>{copy.action} →</strong>
             </div>
           </button>;
         })}
       </div>
-      <footer className="arcade-footer"><span>Clavier, souris et tactile</span><span>Progression enregistrée sur cet appareil</span></footer>
+      <footer className="arcade-footer"><span>{t.arcade.footerControls}</span><span>{t.arcade.footerSave}</span></footer>
     </section>}
   </div>;
 }

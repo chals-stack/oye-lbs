@@ -1,14 +1,18 @@
 import * as THREE from 'three';
-import {createCharacter,type HairStyle} from './character';
+import {createCharacter,type Accessory,type Emote,type HairStyle} from './character';
 import {createLbsScene} from './lbs-scene';
-import {MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type ZoneId} from './lbs-layout';
+import {MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type MissionId,type ZoneId} from './lbs-layout';
 import {findRoute,isWalkable,type Point} from './movement';
 
-export type Preferences={mode:'keys'|'pointer';running:boolean;color:string;skin:string;hair:HairStyle;reduced:boolean;zoom:number};
-export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean;covered?:boolean};
-export type GameState={zone:ZoneId;stepIndex:number;totalSteps:number;task:string;instruction:string;action:string;canInteract:boolean;completed:boolean;unlocked:ZoneId[];guiding:boolean;dashReady:boolean;gifts:number;giftHere:boolean};
+export type Preferences={mode:'keys'|'pointer';running:boolean;color:string;skin:string;hair:HairStyle;accessory:Accessory;reduced:boolean;zoom:number;muted:boolean};
+export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean;covered?:boolean;emote?:Emote};
+export type GameState={zone:ZoneId;stepIndex:number;totalSteps:number;stepId:MissionId|null;canInteract:boolean;completed:boolean;unlocked:ZoneId[];guiding:boolean;dashReady:boolean;gifts:number;giftHere:boolean};
+export const DASH_MS=650;
+export const DASH_COOLDOWN_MS=2500;
+export function beginDash(now:number){return {until:now+DASH_MS,readyAt:now+DASH_COOLDOWN_MS};}
+export function isDashReady(now:number,readyAt:number){return now>=readyAt;}
 
-export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void,mission?:{initialStep:number;onProgress:(step:number)=>void;collected?:ZoneId[];onGift?:(zones:ZoneId[])=>void}){
+export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void,mission?:{initialStep:number;onProgress:(step:number)=>void;collected?:ZoneId[];onGift?:(zones:ZoneId[])=>void;onCue?:(cue:'dash'|'interact'|'gift')=>void}){
  const compactDisplay=window.matchMedia('(pointer: coarse)').matches;
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,compactDisplay?1.4:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  host.appendChild(renderer.domElement);const canvas=renderer.domElement;canvas.style.touchAction='none';
@@ -35,19 +39,19 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   return crumb;
  });
  const velocity=new THREE.Vector3(),desired=new THREE.Vector3(),follow=new THREE.Vector3();
- let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],guiding=false,held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousAppearance='',frame=0,elapsed=0,lastPlan=0,cameraYaw=0,dashUntil=0,dashCooldown=0,dashReady=true;
+ let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],guiding=false,held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousAppearance='',frame=0,elapsed=0,lastPlan=0,cameraYaw=0,dashUntil=0,dashReadyAt=0,dashReady=true,dashTimer=0;
  const pointer=new THREE.Vector2(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const currentStep=()=>MISSION_STEPS[Math.min(stepIndex,MISSION_STEPS.length-1)];
- const state=()=>{const step=currentStep();onState({zone,stepIndex,totalSteps:MISSION_STEPS.length,task:step?.title??'Mission accomplie',instruction:step?.instruction??'La veillée de Noël peut commencer.',action:step?.action??'',canInteract,completed:stepIndex>=MISSION_STEPS.length,unlocked:unlockedZones(stepIndex),guiding,dashReady,gifts:collected.size,giftHere:!collected.has(zone)});};
+ const state=()=>{const done=stepIndex>=MISSION_STEPS.length;onState({zone,stepIndex,totalSteps:MISSION_STEPS.length,stepId:done?null:currentStep().id,canInteract,completed:done,unlocked:unlockedZones(stepIndex),guiding,dashReady,gifts:collected.size,giftHere:!collected.has(zone)});};
  function syncObjective(){const step=currentStep(),done=stepIndex>=MISSION_STEPS.length;objective.visible=!done&&step.zone===zone;if(!done)objective.position.set(step.position.x,.04,step.position.z);for(const id of Object.keys(campus.quests) as ZoneId[])campus.quests[id].visible=false;}
- function interact(){if(input.paused||input.overview||!canInteract||stepIndex>=MISSION_STEPS.length)return;clearRoute();campus.completeStep(currentStep().id);stepIndex++;mission?.onProgress(stepIndex);canInteract=false;syncObjective();state();}
+ function interact(){if(input.paused||input.overview||!canInteract||stepIndex>=MISSION_STEPS.length)return;clearRoute();campus.completeStep(currentStep().id);stepIndex++;mission?.onProgress(stepIndex);mission?.onCue?.('interact');canInteract=false;syncObjective();state();}
  function clearRoute(){
   route=[];
   marker.visible=false;
   if(guiding){guiding=false;state();}
  }
  function stop(){input.keys.clear();clearRoute();velocity.set(0,0,0);held=false;}
- function dash(){if(input.paused||input.overview||!dashReady)return;dashUntil=elapsed+.65;dashCooldown=elapsed+2.5;dashReady=false;state();}
+ function dash(){if(input.paused||input.overview||!dashReady)return;const now=performance.now();const timing=beginDash(now);dashUntil=timing.until;dashReadyAt=timing.readyAt;dashReady=false;state();mission?.onCue?.('dash');window.clearTimeout(dashTimer);dashTimer=window.setTimeout(()=>{dashReady=true;state();},DASH_COOLDOWN_MS);}
  function plan(){ray.setFromCamera(pointer,camera);if(!ray.ray.intersectPlane(plane,hit))return;clearRoute();route=findRoute(player.position,{x:hit.x,z:hit.z},ZONE_LAYOUTS[zone].obstacles);marker.position.set(hit.x,.02,hit.z);marker.visible=true;marker.material.color.set(route.length?'#cd5447':'#8d9699');}
  function drawGuide(){
   let previous:Point=player.position,index=0;
@@ -109,11 +113,11 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  function animate(){
   frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
   if(input.covered||document.hidden||renderer.getContext().isContextLost())return;
-  elapsed+=dt;const prefs=input.preferences;
-  if(lastMode!==prefs.mode){stop();lastMode=prefs.mode;}const appearance=`${prefs.color}|${prefs.skin}|${prefs.hair}`;if(previousAppearance!==appearance){avatar.setAppearance({coat:prefs.color,skin:prefs.skin,hair:prefs.hair});previousAppearance=appearance;}canvas.style.cursor=prefs.mode==='pointer'?'crosshair':'default';
-  if(!dashReady&&elapsed>=dashCooldown){dashReady=true;state();}
+  elapsed+=dt;const prefs=input.preferences;const now=performance.now();
+  if(lastMode!==prefs.mode){stop();lastMode=prefs.mode;}const appearance=`${prefs.color}|${prefs.skin}|${prefs.hair}|${prefs.accessory}`;if(previousAppearance!==appearance){avatar.setAppearance({coat:prefs.color,skin:prefs.skin,hair:prefs.hair,accessory:prefs.accessory});previousAppearance=appearance;}canvas.style.cursor=prefs.mode==='pointer'?'crosshair':'default';
+  if(!dashReady&&isDashReady(now,dashReadyAt)){dashReady=true;state();}
   if(input.paused||input.overview)stop();else{
-   if(held&&elapsed-lastPlan>.12){plan();lastPlan=elapsed;}desired.set(0,0,0);const speed=elapsed<dashUntil?10.5:prefs.running||input.keys.has('shift')?7.1:4.5;
+   if(held&&elapsed-lastPlan>.12){plan();lastPlan=elapsed;}desired.set(0,0,0);const dashing=now<dashUntil;const speed=dashing?10.5:prefs.running||input.keys.has('shift')?7.1:4.5;
    if(prefs.mode==='keys'){
     const k=input.keys,h=Number(k.has('d')||k.has('arrowright'))-Number(k.has('a')||k.has('q')||k.has('arrowleft')),v=Number(k.has('s')||k.has('arrowdown'))-Number(k.has('w')||k.has('z')||k.has('arrowup'));
     const [rightX,,rightZ]=camera.matrixWorld.elements;
@@ -138,9 +142,9 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
     if(isWalkable(player.position.x,nz,obstacles))player.position.z=nz;else velocity.z=0;
    }
    const actualX=player.position.x-beforeX,actualZ=player.position.z-beforeZ,moving=Math.hypot(actualX,actualZ)/Math.max(dt,.0001);
-   if(!collected.has(zone)){const gift=ZONE_LAYOUTS[zone].target;if(Math.hypot(player.position.x-gift.x,player.position.z-gift.z)<.85){collected.add(zone);giftObjects[zone].visible=false;mission?.onGift?.([...collected]);state();}}
+   if(!collected.has(zone)){const gift=ZONE_LAYOUTS[zone].target;if(Math.hypot(player.position.x-gift.x,player.position.z-gift.z)<.85){collected.add(zone);giftObjects[zone].visible=false;mission?.onGift?.([...collected]);mission?.onCue?.('gift');state();}}
    if(moving>.05){const angle=Math.atan2(actualX,actualZ),delta=Math.atan2(Math.sin(angle-player.rotation.y),Math.cos(angle-player.rotation.y));player.rotation.y+=delta*(1-Math.exp(-dt*14));}
-   avatar.animate(dt,moving,elapsed,prefs.reduced);
+   avatar.animate(dt,moving,elapsed,prefs.reduced,input.emote??null,dashing);
    if(stepIndex<MISSION_STEPS.length){const step=currentStep(),near=step.zone===zone&&Math.hypot(player.position.x-step.position.x,player.position.z-step.position.z)<1.65;if(near!==canInteract){canInteract=near;state();}}
   }
   drawGuide();
@@ -155,5 +159,5 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   }camera.updateMatrixWorld();renderer.render(scene,camera);
  }
  animate();
- return {reset,stop,dash,interact,goToZone,goToObjective,rotateCamera,dispose(){cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
+ return {reset,stop,dash,interact,goToZone,goToObjective,rotateCamera,dispose(){cancelAnimationFrame(frame);window.clearTimeout(dashTimer);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
 }
