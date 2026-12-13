@@ -64,7 +64,19 @@ npm run build
 npm start
 ```
 
-Déployer sur Vercel en important le dépôt (preset Next.js), ou sur un hébergement Node.js avec les commandes ci-dessus. Aucune variable d’environnement requise.
+Déployer sur Vercel en important le dépôt (preset Next.js), ou sur un hébergement Node.js avec les commandes ci-dessus. Le campus solo ne demande aucune variable. Le jeu en ligne est optionnel : voir `.env.example`.
+
+## Jeu en ligne
+
+Deux joueurs peuvent partager un salon : avatars, pseudos, chat, emotes et scores validés par le serveur de salon. Sans `REALTIME_URL`, le bouton **En ligne** explique que le solo continue. Sans `DATABASE_URL`, les profils restent dans le navigateur.
+
+Le serveur de salon de développement :
+
+```sh
+node --experimental-strip-types realtime/dev-server.ts
+```
+
+En production, le même protocole se déploie avec PartyKit (`partykit.json`, `realtime/party-server.ts`) parce que les fonctions Vercel ne gardent pas de WebSocket. Neon Postgres conserve les profils et les scores (`db/migrations/001_init.sql`) quand `DATABASE_URL` est défini.
 
 Le site publie un favicon, une icône Apple, un manifeste installable, `robots.txt`, `sitemap.xml` et une image Open Graph 1200×630 par langue (`/og/fr`, `/og/en`) pour les aperçus WhatsApp. L’adresse canonique est https://oye-lbs.vercel.app.
 

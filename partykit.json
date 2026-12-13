@@ -1,0 +1,5 @@
+{
+  "name": "oye-lbs",
+  "main": "realtime/party-server.ts",
+  "compatibilityDate": "2026-12-13"
+}

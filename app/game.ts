@@ -12,13 +12,36 @@ export const DASH_COOLDOWN_MS=2500;
 export function beginDash(now:number){return {until:now+DASH_MS,readyAt:now+DASH_COOLDOWN_MS};}
 export function isDashReady(now:number,readyAt:number){return now>=readyAt;}
 
-export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void,mission?:{initialStep:number;onProgress:(step:number)=>void;collected?:ZoneId[];onGift?:(zones:ZoneId[])=>void;onCue?:(cue:'dash'|'interact'|'gift')=>void}){
+export type RemotePeer={id:string;name:string;x:number;z:number;rot:number;color:string;skin:string;hair:HairStyle;accessory:Accessory;emote:Emote};
+export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void,mission?:{initialStep:number;onProgress:(step:number)=>void;collected?:ZoneId[];onGift?:(zones:ZoneId[])=>void;onCue?:(cue:'dash'|'interact'|'gift')=>void;onPose?:(pose:{x:number;z:number;rot:number})=>void}){
  const compactDisplay=window.matchMedia('(pointer: coarse)').matches;
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,compactDisplay?1.4:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  host.appendChild(renderer.domElement);const canvas=renderer.domElement;canvas.style.touchAction='none';
  const scene=new THREE.Scene();scene.background=new THREE.Color('#c8d7d8');scene.fog=new THREE.Fog('#c8d7d8',48,95);
  const camera=new THREE.PerspectiveCamera(48,1,.1,150);const sun=new THREE.DirectionalLight('#fff0d2',3);sun.position.set(10,20,8);sun.castShadow=true;sun.shadow.mapSize.setScalar(compactDisplay?1024:2048);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25});sun.shadow.normalBias=.04;scene.add(sun,new THREE.HemisphereLight('#edf7ff','#526564',2.2));
  const campus=createLbsScene(scene),avatar=createCharacter(),player=avatar.root;scene.add(player);
+ const remotes=new Map<string,{avatar:ReturnType<typeof createCharacter>;label:THREE.Sprite;name:string}>();
+ function nameLabel(name:string){
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+  const ctx=canvas.getContext('2d')!;ctx.fillStyle='#142b32';ctx.fillRect(0,0,256,64);ctx.fillStyle='#fff8ea';ctx.font='700 28px sans-serif';ctx.textAlign='center';ctx.fillText(name.slice(0,16),128,42);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthTest:false}));
+  sprite.position.y=2.55;sprite.scale.set(1.8,.45,1);return sprite;
+ }
+ function setPeers(list:RemotePeer[]){
+  const seen=new Set(list.map(peer=>peer.id));
+  for(const [id,entry] of remotes)if(!seen.has(id)){entry.avatar.root.removeFromParent();const map=entry.label.material.map;map?.dispose();entry.label.material.dispose();remotes.delete(id);}
+  for(const peer of list){
+   let entry=remotes.get(peer.id);
+   if(!entry||entry.name!==peer.name){
+    entry?.avatar.root.removeFromParent();
+    const next=createCharacter();const label=nameLabel(peer.name);next.root.add(label);scene.add(next.root);
+    entry={avatar:next,label,name:peer.name};remotes.set(peer.id,entry);
+   }
+   entry.avatar.root.position.set(peer.x,0,peer.z);entry.avatar.root.rotation.y=peer.rot;
+   entry.avatar.setAppearance({coat:peer.color,skin:peer.skin,hair:peer.hair,accessory:peer.accessory});
+   entry.avatar.animate(.016,peer.emote?0:1.2,elapsed,input.preferences.reduced,peer.emote,false);
+  }
+ }
  const collected=new Set<ZoneId>(mission?.collected?.filter(id=>id in ZONE_LAYOUTS)??[]);
  const giftObjects={} as Record<ZoneId,THREE.Group>;
  for(const [index,id] of (Object.keys(ZONE_LAYOUTS) as ZoneId[]).entries()){
@@ -39,7 +62,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   return crumb;
  });
  const velocity=new THREE.Vector3(),desired=new THREE.Vector3(),follow=new THREE.Vector3();
- let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],guiding=false,held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousAppearance='',frame=0,elapsed=0,lastPlan=0,cameraYaw=0,dashUntil=0,dashReadyAt=0,dashReady=true,dashTimer=0;
+ let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],guiding=false,held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousAppearance='',frame=0,elapsed=0,lastPlan=0,cameraYaw=0,dashUntil=0,dashReadyAt=0,dashReady=true,dashTimer=0,lastPose=0;
  const pointer=new THREE.Vector2(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const currentStep=()=>MISSION_STEPS[Math.min(stepIndex,MISSION_STEPS.length-1)];
  const state=()=>{const done=stepIndex>=MISSION_STEPS.length;onState({zone,stepIndex,totalSteps:MISSION_STEPS.length,stepId:done?null:currentStep().id,canInteract,completed:done,unlocked:unlockedZones(stepIndex),guiding,dashReady,gifts:collected.size,giftHere:!collected.has(zone)});};
@@ -153,6 +176,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    if(!collected.has(zone)){const gift=ZONE_LAYOUTS[zone].target;if(Math.hypot(player.position.x-gift.x,player.position.z-gift.z)<.85){collected.add(zone);giftObjects[zone].visible=false;mission?.onGift?.([...collected]);mission?.onCue?.('gift');state();}}
    if(moving>.05){const angle=Math.atan2(actualX,actualZ),delta=Math.atan2(Math.sin(angle-player.rotation.y),Math.cos(angle-player.rotation.y));player.rotation.y+=delta*(1-Math.exp(-dt*14));}
    avatar.animate(dt,moving,elapsed,prefs.reduced,input.emote??null,dashing);
+   if(mission?.onPose&&now-lastPose>120){lastPose=now;mission.onPose({x:player.position.x,z:player.position.z,rot:player.rotation.y});}
    if(stepIndex<MISSION_STEPS.length){const step=currentStep(),near=step.zone===zone&&Math.hypot(player.position.x-step.position.x,player.position.z-step.position.z)<1.65;if(near!==canInteract){canInteract=near;state();}}
    }
   }
@@ -168,5 +192,5 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   }camera.updateMatrixWorld();renderer.render(scene,camera);
  }
  animate();
- return {reset,stop,dash,interact,goToZone,goToObjective,rotateCamera,dispose(){cancelAnimationFrame(frame);window.clearTimeout(dashTimer);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
+ return {reset,stop,dash,interact,goToZone,goToObjective,rotateCamera,setPeers,dispose(){cancelAnimationFrame(frame);window.clearTimeout(dashTimer);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
 }
