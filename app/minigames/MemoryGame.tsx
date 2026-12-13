@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
+import MiniRecord from './MiniRecord';
 
 const symbols = [
   {icon: '🎄', name: 'Sapin'}, {icon: '🎁', name: 'Cadeau'},
@@ -19,13 +20,14 @@ function shuffled() {
   return cards;
 }
 
-export default function MemoryGame({onBack, onReward}: {onBack: () => void; onReward: (score: number) => void}) {
+export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () => void; onReward: (score: number) => void; bestScore?: number}) {
   const [cards, setCards] = useState(shuffled);
   const [open, setOpen] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [started, setStarted] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [score, setScore] = useState(0);
   const timer = useRef<number | undefined>(undefined);
   const startTime = useRef(0);
   const selection = useRef<number[]>([]);
@@ -61,7 +63,9 @@ export default function MemoryGame({onBack, onReward}: {onBack: () => void; onRe
         if (pairs + 1 === symbols.length) {
           const elapsed = Math.floor((performance.now() - startTime.current) / 1000);
           setSeconds(elapsed);
-          onReward(Math.max(500, 3000 - (moves + 1) * 80 - elapsed * 5));
+          const result = Math.max(500, 3000 - (moves + 1) * 80 - elapsed * 5);
+          setScore(result);
+          onReward(result);
         }
       } else setFeedback('Essaie une autre paire.');
       selection.current = [];
@@ -77,6 +81,7 @@ export default function MemoryGame({onBack, onReward}: {onBack: () => void; onRe
     setOpen([]);
     setMoves(0);
     setSeconds(0);
+    setScore(0);
     setStarted(false);
     setFeedback('');
   }
@@ -84,7 +89,7 @@ export default function MemoryGame({onBack, onReward}: {onBack: () => void; onRe
   return <section className="mini-game memory-game">
     <header className="mini-game-header">
       <button className="mini-back" onClick={onBack}>← Village</button>
-      <div><p className="eyebrow">Mémoire · 16 cartes</p><h2>Mémoire des fêtes</h2></div>
+      <div><p className="eyebrow">Mémoire · 16 cartes</p><h2 tabIndex={-1}>Mémoire des fêtes</h2></div>
       <button className="mini-restart" onClick={restart}>↻ Rejouer</button>
     </header>
     <div className="memory-layout">
@@ -97,6 +102,7 @@ export default function MemoryGame({onBack, onReward}: {onBack: () => void; onRe
           <span><small>Coups</small><strong>{moves}</strong></span>
           <span><small>Temps</small><strong>{seconds}s</strong></span>
         </div>
+        <MiniRecord score={bestScore}/>
       </div>
       <div className="memory-board" aria-label="Cartes de mémoire">
         {cards.map((card, index) => {
@@ -112,7 +118,8 @@ export default function MemoryGame({onBack, onReward}: {onBack: () => void; onRe
     <span className="sr-only" role="status">{feedback}</span>
     {done && <div className="mini-result"><div>
       <span aria-label={`${stars} étoiles`}>{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>
-      <h3>Tout est retrouvé !</h3><p>{moves} coups en {seconds} secondes · +2 tickets Oye</p>
+      <h3>Tout est retrouvé !</h3><p>{moves} coups en {seconds} secondes · {score.toLocaleString('fr-FR')} pts · +2 tickets Oye</p>
+      <MiniRecord score={bestScore}/>
       <div className="mini-result-actions"><button onClick={restart}>Rejouer</button><button onClick={onBack}>Retour</button></div>
     </div></div>}
   </section>;

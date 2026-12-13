@@ -2,30 +2,20 @@
 
 import Link from 'next/link';
 import {useEffect, useRef, useState} from 'react';
+import {cleanName, compareResults, pilotKey, readResult, resultRanks, type Result} from './results';
+import {
+  ATTEMPTS, MAX_PILOTS, MAX_TOURNAMENTS, TOURNAMENT_KEY, eventName, readTournaments,
+  recordAttempt, reserveAttempt, type Tournament,
+} from './tournament';
 import {
   advance, encode, FINISH, formatTime, gates, MAX_TICKS, newRun, replay, SECTORS, TICK_MS,
   type Command, type Input,
 } from './sprint';
 
-type Result = {name: string; code: string; ticks: number; hits: number; shared: boolean};
 type Phase = 'ready' | 'countdown' | 'racing' | 'finished' | 'interrupted';
 const SAVE_KEY = 'oye.arena.sprint-v1';
 const MAX_RESULTS_PER_SOURCE = 50;
-const cleanName = (name: string) => name.normalize('NFC').trim().replace(/\s+/g, ' ').slice(0, 20) || 'Pilote';
-const pilotKey = (name: string) => cleanName(name).toLocaleLowerCase('fr');
 const resultKey = (entry: Result) => `${entry.shared ? 'shared' : 'local'}/${pilotKey(entry.name)}`;
-
-function readResult(value: unknown, shared: boolean): Result | null {
-  if (!value || typeof value !== 'object' || !('name' in value) || !('code' in value)
-    || typeof value.name !== 'string' || typeof value.code !== 'string') return null;
-  const data = replay(value.code);
-  if (!data) return null;
-  return {name: cleanName(value.name), code: value.code, ticks: data.ticks, hits: data.hits, shared};
-}
-
-function compareResults(a: Result, b: Result) {
-  return a.ticks - b.ticks || a.hits - b.hits;
-}
 
 function addResult(board: Result[], entry: Result) {
   const key = resultKey(entry);
@@ -36,19 +26,22 @@ function addResult(board: Result[], entry: Result) {
   return [...sameSource, ...board.filter(item => item.shared !== entry.shared)].sort(compareResults);
 }
 
-function exportResults(results: Result[]) {
+function exportResults(results: Result[], tournament?: Tournament) {
   const csvCell = (value: string) => {
     // Treat a pseudo beginning with a formula character as text in spreadsheets.
     const safe = /^[=+@-]/.test(value) ? "'" + value : value;
     return '"' + safe.replace(/"/g, '""') + '"';
   };
-  const rows = results.map((entry, index) =>
-    [index + 1, csvCell(entry.name), formatTime(entry.ticks), entry.hits, entry.shared ? 'Défi reçu' : 'Local'].join(';'));
-  const file = new Blob(['\uFEFFRang;Pseudo;Chrono;Collisions;Source\r\n' + rows.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const ranks = resultRanks(results);
+  const rows = results.map((entry, index) => [
+    ranks[index], csvCell(entry.name), formatTime(entry.ticks), entry.hits,
+    tournament ? csvCell(tournament.name) : entry.shared ? 'Défi reçu' : 'Local',
+  ].join(';'));
+  const file = new Blob([`\uFEFFRang;Pseudo;Chrono;Collisions;${tournament ? 'Tournoi' : 'Source'}\r\n` + rows.join('\r\n')], {type: 'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'oye-arena-classement.csv';
+  link.download = tournament ? 'oye-arena-tournoi.csv' : 'oye-arena-classement.csv';
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -63,6 +56,8 @@ export default function Arena() {
   const phaseRef = useRef<Phase>('ready');
   const pilotInput = useRef<HTMLInputElement>(null);
   const focusPilot = useRef(false);
+  const tournamentState = useRef<Tournament[]>([]);
+  const tournamentRun = useRef<{id: string; name: string} | null>(null);
   const [phase, setPhase] = useState<Phase>('ready');
   const [countdown, setCountdown] = useState(3);
   const [view, setView] = useState(newRun);
@@ -74,9 +69,23 @@ export default function Arena() {
   const [notice, setNotice] = useState('');
   const [shareUrl, setShareUrl] = useState('');
   const [loaded, setLoaded] = useState(false);
-  const best = board.find(entry => !entry.shared && pilotKey(entry.name) === pilotKey(name)) ?? null;
-  const ranking = listing === 'all' ? board : board.filter(entry => !entry.shared);
-  const target = rival ?? best;
+  const [mode, setMode] = useState<'practice' | 'tournament'>('practice');
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [selectedTournament, setSelectedTournament] = useState('');
+  const [draftEvent, setDraftEvent] = useState('');
+  const [eventPilot, setEventPilot] = useState('');
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [tournamentNotice, setTournamentNotice] = useState('');
+  const inTournament = mode === 'tournament';
+  const tournament = inTournament ? tournaments.find(event => event.id === selectedTournament) : undefined;
+  const gridName = inTournament ? eventPilot : name;
+  const pilot = tournament?.pilots.find(entry => pilotKey(entry.name) === pilotKey(gridName));
+  const remainingAttempts = ATTEMPTS - (pilot?.attempts ?? 0);
+  const best = inTournament ? pilot?.best ?? null : board.find(entry => !entry.shared && pilotKey(entry.name) === pilotKey(name)) ?? null;
+  const ranking = inTournament ? (tournament?.pilots.flatMap(entry => entry.best ? [entry.best] : []) ?? []).sort(compareResults)
+    : listing === 'all' ? board : board.filter(entry => !entry.shared);
+  const ranks = resultRanks(ranking);
+  const target = (inTournament ? null : rival) ?? best;
   const ghost = useRef<ReturnType<typeof replay>>(null);
   const active = phase === 'countdown' || phase === 'racing';
 
@@ -94,6 +103,12 @@ export default function Arena() {
       const legacyBest = readResult(data.best, false);
       if (legacyBest) restored = addResult(restored, legacyBest);
     } catch {/* Play remains available without storage. */}
+    try {
+      const saved = readTournaments(localStorage.getItem(TOURNAMENT_KEY));
+      tournamentState.current = saved;
+      setTournaments(saved);
+      setSelectedTournament(saved.find(event => !event.closed)?.id ?? saved[0]?.id ?? '');
+    } catch {/* Invalid session data does not prevent practice. */}
     const hash = new URLSearchParams(window.location.hash.slice(1));
     if (hash.has('defi')) {
       const opponent = hash.get('defi') === '1' && readResult({name: hash.get('pilote'), code: hash.get('trace')}, true);
@@ -126,8 +141,63 @@ export default function Arena() {
     setPhase(next);
   }
 
+  function saveTournaments(events: Tournament[]) {
+    tournamentState.current = events;
+    setTournaments(events);
+    try {
+      localStorage.setItem(TOURNAMENT_KEY, JSON.stringify(events));
+    } catch {
+      setTournamentNotice('Impossible de sauvegarder le tournoi dans ce navigateur. Garde cet onglet ouvert et exporte les résultats.');
+    }
+  }
+
+  function selectMode(next: typeof mode) {
+    if (active || mode === next) return;
+    setMode(next);
+    setView(newRun());
+    setResult(null);
+    setNotice('');
+    setShareUrl('');
+    setConfirmClose(false);
+    changePhase('ready');
+  }
+
+  function createTournament() {
+    const title = eventName(draftEvent);
+    const events = tournamentState.current;
+    if (!title || events.length >= MAX_TOURNAMENTS || active) return;
+    const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(36)).join('-');
+    const event = {id, name: title, closed: false, pilots: []};
+    saveTournaments([event, ...events]);
+    setSelectedTournament(event.id);
+    setDraftEvent('');
+    setEventPilot('');
+    setView(newRun());
+    setResult(null);
+    setConfirmClose(false);
+    changePhase('ready');
+  }
+
+  function closeTournament() {
+    if (!confirmClose || !tournament || active) return;
+    saveTournaments(tournamentState.current.map(event => event.id === tournament.id ? {...event, closed: true} : event));
+    setConfirmClose(false);
+    setResult(null);
+    setView(newRun());
+    changePhase('ready');
+  }
+
   function start() {
     if (phaseRef.current === 'racing' || phaseRef.current === 'countdown') return;
+    tournamentRun.current = null;
+    if (inTournament) {
+      const event = tournamentState.current.find(item => item.id === selectedTournament);
+      if (!event || confirmClose) return;
+      const reserved = reserveAttempt(event, eventPilot);
+      if (!reserved) return;
+      saveTournaments(tournamentState.current.map(item => item === event ? reserved : item));
+      tournamentRun.current = {id: event.id, name: cleanName(eventPilot)};
+    }
     engine.current = newRun();
     inputs.current = [];
     queue.current = [];
@@ -142,7 +212,8 @@ export default function Arena() {
   }
 
   function nextPilot() {
-    setName('');
+    if (inTournament) setEventPilot('');
+    else setName('');
     setView(newRun());
     setResult(null);
     setShareUrl('');
@@ -203,9 +274,13 @@ export default function Arena() {
         }
         if (run.tick !== previousTick) setView({...run, splits: [...run.splits]});
         if (run.position === FINISH) {
-          const completed = {name: cleanName(name), code: encode(inputs.current), ticks: run.tick, hits: run.hits, shared: false};
+          const session = tournamentRun.current;
+          const completed = {name: session?.name ?? cleanName(name), code: encode(inputs.current), ticks: run.tick, hits: run.hits, shared: false};
           setResult(completed);
-          setBoard(previous => addResult(previous, completed));
+          if (session) {
+            const updated = tournamentState.current.map(event => event.id === session.id ? recordAttempt(event, completed) : event);
+            saveTournaments(updated);
+          } else setBoard(previous => addResult(previous, completed));
           changePhase('finished');
           return;
         }
@@ -236,7 +311,10 @@ export default function Arena() {
   const progress = view.position / FINISH * 100;
   const upcomingGates = gates.filter(gate => gate.at >= view.position && gate.at - view.position < 2400);
   const distanceToFinish = FINISH - view.position;
-  const duel = result && rival ? compareResults(result, rival) : null;
+  const duel = !inTournament && result && rival ? compareResults(result, rival) : null;
+  const tournamentFull = !!tournament && !pilot && tournament.pilots.length >= MAX_PILOTS;
+  const blockedTournamentStart = inTournament && (!tournament || tournament.closed || !eventPilot.trim()
+    || !remainingAttempts || tournamentFull || confirmClose);
   return <main className="arena">
     <header className="arena-header">
       <Link href="/" className="arena-home">← Campus Oye</Link>
@@ -246,6 +324,29 @@ export default function Arena() {
       <section className="arena-main">
         <p className="arena-label">OYE ARENA / CONTRE-LA-MONTRE</p>
         <h1>Sprint de Lomé</h1>
+        <div className="arena-actions arena-mode" aria-label="Mode de jeu">
+          <button className="arena-secondary" disabled={active} aria-pressed={!inTournament} onClick={() => selectMode('practice')}>Course libre</button>
+          <button className="arena-secondary" disabled={active} aria-pressed={inTournament} onClick={() => selectMode('tournament')}>Tournoi local</button>
+        </div>
+        {inTournament && !active && <section className="arena-panel arena-event" aria-label="Organiser un tournoi">
+          <div className="arena-event-setup">
+            <form onSubmit={event => {event.preventDefault();createTournament();}}>
+              <label>Nom du tournoi<input value={draftEvent} maxLength={40} disabled={active || tournaments.length >= MAX_TOURNAMENTS} onChange={event => setDraftEvent(event.target.value)} placeholder="Coupe Oye LBS"/></label>
+              <button className="arena-secondary" disabled={!loaded || active || !eventName(draftEvent) || tournaments.length >= MAX_TOURNAMENTS}>Créer le tournoi</button>
+            </form>
+            {tournaments.length > 0 && <label>Tournoi<select value={selectedTournament} disabled={active} onChange={event => {
+              setSelectedTournament(event.target.value);
+              setEventPilot('');
+              setView(newRun());
+              setResult(null);
+              setConfirmClose(false);
+              changePhase('ready');
+            }}>{tournaments.map(event => <option key={event.id} value={event.id}>{event.name}{event.closed ? ' (clos)' : ''}</option>)}</select></label>}
+          </div>
+          <p>Jouez dans le même onglet. Chaque pilote utilise un pseudo distinct et dispose de {ATTEMPTS} départs, abandons compris. Le meilleur chrono compte.</p>
+          {tournaments.length >= MAX_TOURNAMENTS && <p>Limite de {MAX_TOURNAMENTS} tournois atteinte sur cet appareil. Les résultats restent consultables et exportables.</p>}
+          {tournamentNotice && <p role="status">{tournamentNotice}</p>}
+        </section>}
         <div className="arena-hud">
           <div><small>CHRONO</small><strong>{formatTime(view.tick)}</strong></div>
           <div><small>SECTEUR</small><strong>{SECTORS[Math.min(view.splits.length, SECTORS.length - 1)]}</strong></div>
@@ -278,14 +379,25 @@ export default function Arena() {
           {phase !== 'racing' && <div className="arena-overlay">
             {phase === 'countdown' ? <strong className="arena-count">{countdown}</strong>
               : <>
-                <h2>{phase === 'finished' ? 'Arrivée' : phase === 'interrupted' ? 'Course interrompue' : rival ? `Défi de ${rival.name}` : 'Sur la grille'}</h2>
+                <h2>{phase === 'finished' ? 'Arrivée' : phase === 'interrupted' ? 'Course interrompue'
+                  : tournament?.closed ? 'Tournoi clos' : tournament ? tournament.name
+                  : inTournament ? 'Tournoi local' : rival ? `Défi de ${rival.name}` : 'Sur la grille'}</h2>
                 <p>{phase === 'finished' && result ? `${formatTime(result.ticks)} · ${result.hits} collision(s)`
-                  : phase === 'interrupted' ? 'Relance le sprint pour enregistrer un chrono complet.'
-                  : rival ? `Temps à battre · ${formatTime(rival.ticks)}` : '1,8 km · 3 secteurs · 12 passages'}</p>
+                  : phase === 'interrupted' ? 'Un chrono est enregistré à la ligne d’arrivée.'
+                  : tournament?.closed ? 'Consulte le classement final.'
+                  : inTournament && !tournament ? 'Crée un tournoi pour prendre le départ.'
+                  : !inTournament && rival ? `Temps à battre · ${formatTime(rival.ticks)}` : '1,8 km · 3 secteurs · 12 passages'}</p>
                 {phase === 'finished' && duel !== null && <p>{duel < 0 ? 'Défi remporté' : duel === 0 ? 'Égalité' : 'Défi à rejouer'}</p>}
-                {(phase === 'ready' || phase === 'interrupted') && <label>Pseudo <input ref={pilotInput} autoComplete="nickname" value={name} maxLength={20} onChange={event => {setName(event.target.value);setShareUrl('');}} placeholder="Pilote"/></label>}
+                {(phase === 'ready' || phase === 'interrupted') && (!inTournament || tournament && !tournament.closed) &&
+                  <label>Pseudo <input ref={pilotInput} autoComplete="nickname" value={gridName} maxLength={20} onChange={event => {
+                    if (inTournament) setEventPilot(event.target.value);
+                    else setName(event.target.value);
+                    setShareUrl('');
+                  }} placeholder="Pilote"/></label>}
+                {tournament && !tournament.closed && <p role="status">{tournamentFull ? `Ce tournoi a atteint ${MAX_PILOTS} pilotes.`
+                  : remainingAttempts ? `${remainingAttempts}/${ATTEMPTS} départ(s) disponible(s)` : 'Les deux départs ont été utilisés.'}</p>}
                 <div className="arena-actions">
-                  <button className="arena-primary" disabled={!loaded} onClick={start}>{phase === 'finished' ? 'Rejouer' : 'Prendre le départ'}</button>
+                  {(!inTournament || tournament && !tournament.closed) && <button className="arena-primary" disabled={!loaded || blockedTournamentStart} onClick={start}>{phase === 'finished' ? 'Rejouer' : 'Prendre le départ'}</button>}
                   {phase === 'finished' && <button className="arena-secondary" onClick={nextPilot}>Changer de pilote</button>}
                 </div>
               </>}
@@ -301,25 +413,33 @@ export default function Arena() {
       </section>
       <aside className="arena-sidebar">
         <section className="arena-panel">
-          <h2>Record personnel</h2>
+          <h2>{inTournament ? 'Record du pilote' : 'Record personnel'}</h2>
           <strong className="arena-record">{best ? formatTime(best.ticks) : '—'}</strong>
-          {best && <button className="arena-primary" onClick={() => share(best)}>Partager mon défi</button>}
+          {best && !inTournament && <button className="arena-primary" onClick={() => share(best)}>Partager mon défi</button>}
           {shareUrl && <input className="arena-share" aria-label="Lien du défi" readOnly value={shareUrl} onFocus={event => event.target.select()}/>}
           {notice && <p role="status">{notice}</p>}
           {view.splits.length > 0 && <ul className="arena-splits">{view.splits.map((tick, index) =>
             <li key={tick}><span>{SECTORS[index]}</span><b>{formatTime(tick - (view.splits[index - 1] ?? 0))}</b></li>)}</ul>}
         </section>
         <section className="arena-panel">
-          <h2>Classement</h2>
-          <p>Les 50 meilleurs pilotes sur cet appareil et jusqu’à 50 défis reçus. À chrono égal, le moins de collisions départage.</p>
-          <div className="arena-actions arena-ranking-actions" aria-label="Filtrer le classement">
+          <h2>{tournament?.closed ? 'Podium final' : 'Classement'}</h2>
+          <p>{inTournament ? 'Seuls les chronos de ce tournoi sont affichés. À chrono et collisions égaux, les pilotes sont ex æquo.'
+            : 'Les 50 meilleurs pilotes sur cet appareil et jusqu’à 50 défis reçus. À chrono égal, le moins de collisions départage.'}</p>
+          {!inTournament && <div className="arena-actions arena-ranking-actions" aria-label="Filtrer le classement">
             <button className="arena-secondary" aria-pressed={listing === 'local'} onClick={() => setListing('local')}>Sur place</button>
             <button className="arena-secondary" aria-pressed={listing === 'all'} onClick={() => setListing('all')}>Avec les défis reçus</button>
-          </div>
+          </div>}
           {ranking.length ? <><ol className="arena-board">{ranking.map((entry, rank) =>
-            <li key={resultKey(entry)}><span>{rank + 1}</span><div><b>{entry.name}</b><small>{entry.shared ? 'Défi reçu' : 'Course locale'} · {entry.hits} collision(s)</small></div><time>{formatTime(entry.ticks)}</time></li>)}</ol>
-            <button className="arena-secondary arena-export" onClick={() => exportResults(ranking)}>Exporter le classement</button></>
+            <li key={resultKey(entry)}><span>{ranks[rank]}</span><div><b>{entry.name}</b><small>{tournament ? 'Tournoi local' : entry.shared ? 'Défi reçu' : 'Course locale'} · {entry.hits} collision(s)</small></div><time>{formatTime(entry.ticks)}</time></li>)}</ol>
+            <button className="arena-secondary arena-export" onClick={() => exportResults(ranking, tournament)}>Exporter le classement</button></>
             : <p className="arena-empty-board">Termine ton premier sprint pour inscrire un chrono.</p>}
+          {tournament && !tournament.closed && <div className="arena-actions arena-ranking-actions">
+            {confirmClose ? <>
+              <p>Le classement de ce tournoi deviendra définitif.</p>
+              <button className="arena-secondary" onClick={() => setConfirmClose(false)}>Annuler</button>
+              <button className="arena-primary" disabled={active} onClick={closeTournament}>Confirmer la clôture</button>
+            </> : <button className="arena-secondary" disabled={active} onClick={() => setConfirmClose(true)}>Clore le tournoi</button>}
+          </div>}
         </section>
       </aside>
     </div>

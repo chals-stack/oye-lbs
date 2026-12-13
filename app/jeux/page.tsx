@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   description: 'Quatre mini-jeux accessibles sur téléphone et ordinateur.',
 };
 
-export default function GamesPage() {
-  return <Games/>;
+export default async function GamesPage({searchParams}: {
+  searchParams: Promise<{jeu?: string | string[]}>;
+}) {
+  const {jeu} = await searchParams;
+  const game = jeu === 'match' || jeu === 'ride' || jeu === 'memory' || jeu === 'drop' ? jeu : 'hub';
+  return <Games key={game} initialGame={game}/>;
 }

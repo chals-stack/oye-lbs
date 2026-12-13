@@ -90,3 +90,36 @@ test('pass the grid to a second pilot and export one best local result per pseud
   await expect(page.getByLabel('Pseudo')).toHaveValue('Kossi');
   await expect(page.locator('.arena-board li')).toHaveCount(2);
 });
+
+test('tournament limits attempts, keeps results separate and locks the final podium', async ({page}) => {
+  await page.goto('/esport');
+  await page.clock.install();
+  await page.getByRole('button', {name: 'Tournoi local', exact: true}).click();
+  await page.getByLabel('Nom du tournoi').fill('Coupe LBS');
+  await page.getByRole('button', {name: 'Créer le tournoi'}).click();
+  await expect(page.getByRole('button', {name: 'Prendre le départ'})).toBeDisabled();
+  await page.getByLabel('Pseudo').fill('Mina');
+  await page.getByRole('button', {name: 'Prendre le départ'}).click();
+  await page.clock.runFor(55000);
+  await expect(page.getByRole('heading', {name: 'Arrivée'})).toBeVisible();
+  await page.getByRole('button', {name: 'Rejouer'}).click();
+  await page.clock.runFor(55000);
+  await expect(page.getByRole('button', {name: 'Rejouer'})).toBeDisabled();
+  await page.getByRole('button', {name: 'Changer de pilote'}).click();
+  await page.getByLabel('Pseudo').fill('mina');
+  await expect(page.getByRole('button', {name: 'Prendre le départ'})).toBeDisabled();
+  await expect(page.locator('.arena-board li')).toHaveCount(1);
+  await page.getByRole('button', {name: 'Clore le tournoi'}).click();
+  await page.getByRole('button', {name: 'Confirmer la clôture'}).click();
+  await expect(page.getByRole('heading', {name: 'Podium final'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Prendre le départ'})).toHaveCount(0);
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', {name: 'Exporter le classement'}).click();
+  expect((await downloadPromise).suggestedFilename()).toBe('oye-arena-tournoi.csv');
+  await page.reload();
+  await expect(page.getByRole('button', {name: 'Course libre'})).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.arena-board li')).toHaveCount(0);
+  await page.getByRole('button', {name: 'Tournoi local', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Podium final'})).toBeVisible();
+  await expect(page.locator('.arena-board li')).toHaveCount(1);
+});

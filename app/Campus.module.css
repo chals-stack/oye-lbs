@@ -1,6 +1,89 @@
 .campus { background: #14262e; }
 .missionToggle { display: none; }
 .celebration { z-index: 2; }
+.planDialog {
+  width: min(720px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid #f2ca8759;
+  border-radius: 20px;
+  background: #132c36;
+  color: #fff3de;
+  box-shadow: 0 20px 80px #0009;
+}
+.planDialog::backdrop { background: #0a1921cc; }
+.planHeader { display: flex; justify-content: space-between; align-items: start; gap: 14px; }
+.planHeader h2 {
+  font-size: clamp(25px, 6vw, 38px);
+  line-height: 1.08;
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+.planHeader button { flex: none; min-width: 44px; height: 44px; }
+.planFloor { margin-top: 18px; }
+.planFloor h3 {
+  margin-bottom: 6px;
+  color: #a8c2c7;
+  font-size: 12px;
+  font-weight: 750;
+}
+.planRooms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.planRoom {
+  display: grid;
+  min-height: 132px;
+  padding: 11px;
+  gap: 3px;
+  align-content: start;
+  text-align: left;
+  border: 1px solid #ffffff35;
+  border-radius: 10px;
+  background: #284b57;
+  color: #fff3de;
+}
+.planRoom[data-room=facade] { background: #315451; }
+.planRoom[data-room=library] { background: #49435f; }
+.planRoom[data-room=preau] { background: #2b4b6a; }
+.planRoom[data-room=hall] { grid-column: 1 / -1; min-height: 88px; }
+.planRoom[data-current=true] { border-color: #f2ca87; }
+.planRoom:hover { filter: brightness(1.15); }
+.planRoom strong { font-size: 14px; line-height: 1.12; overflow-wrap: anywhere; }
+.planRoom small { color: #d1e0df; font-size: 11px; line-height: 1.2; }
+.roomIcon { color: #f2ca87; font-size: 22px; line-height: 1.1; }
+.roomState { margin-top: 5px; color: #ffdf9d; font-size: 10px; font-weight: 750; }
+.planObjective {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #223e49;
+}
+.planObjective small { display: block; color: #f2ca87; font-size: 11px; }
+.planObjective strong { font-size: 14px; }
+.planObjective button, .planPreview {
+  min-height: 44px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.planObjective button { background: #f2ca87; color: #162b33; }
+.planPreview { margin-top: 8px; color: #c6e1e2; text-decoration: underline; }
+.orientationHint, .exitOverview {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  padding: 9px 12px;
+  border-radius: 12px;
+}
+.orientationHint { display: flex; align-items: center; gap: 8px; max-width: 275px; font-size: 12px; color: #e1ece8; }
+.orientationHint button { flex: none; width: 32px; height: 32px; font-size: 20px; color: #f2ca87; }
+.exitOverview { z-index: 1; right: 50%; bottom: 72px; transform: translateX(50%); min-height: 44px; white-space: nowrap; }
 .campus.fallbackCampus {
   display: grid;
   place-items: safe center;
@@ -62,6 +145,18 @@
 }
 
 @media(max-width: 720px) {
+  .orientationHint {
+    top: max(129px, calc(env(safe-area-inset-top) + 119px));
+    right: 10px;
+    bottom: auto;
+    max-width: 110px;
+    padding: 6px;
+    gap: 2px;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .orientationHint button { width: 25px; height: 44px; }
+  .exitOverview { bottom: max(118px, calc(env(safe-area-inset-bottom) + 106px)); }
   .campus :global(.game-header) {
     top: max(10px, env(safe-area-inset-top));
     left: 10px;
@@ -96,7 +191,7 @@
   .campus :global(.mission) {
     top: max(129px, calc(env(safe-area-inset-top) + 119px));
     left: 10px;
-    width: min(240px, calc(100% - 20px));
+    width: min(226px, calc(100% - 138px));
     padding: 12px;
     border-radius: 14px;
   }
@@ -170,7 +265,8 @@
 @media(max-height: 540px) and (orientation: landscape) {
   .campus :global(.mission) { top: 126px; max-width: 220px; }
   .campus .missionExpanded { max-height: 95px; overflow: auto; pointer-events: auto; }
-  .campus :global(.overview-button) { display: none; }
+  .campus :global(.overview-button) { top: auto; right: 10px; bottom: 114px; }
+  .orientationHint { display: none; }
   .campus :global(.camera-controls) { bottom: 62px; top: auto; }
   .campus :global(.direction-pad) { right: 112px; bottom: 13px; }
   .campus :global(.game-help) { display: none; }

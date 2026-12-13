@@ -2,7 +2,7 @@
 
 L’expérience démarre dans la simulation 3D de **Lomé Business School** : façade, bibliothèque, préau et grande salle au R+1. Le portail de mini-jeux reste accessible à tout moment depuis le campus. Les proportions sont adaptées au jeu et ne constituent pas un relevé architectural. Voir `docs/lbs-reference.md`.
 
-Le bouton **Voir toute l’école** affiche une vue d’ensemble. La navigation supérieure sépare clairement le RDC du R+1 et permet de visiter immédiatement les quatre zones, indépendamment de la progression de la mission. Les commandes **Caméra** font pivoter la vue et **Me guider vers l’objectif** ramène vers l’étape active.
+Le **Plan du campus** indique le lieu actuel et le prochain objectif. Il permet d’ouvrir l’une des quatre zones ou d’en afficher une vue d’ensemble. **Me guider vers l’objectif** affiche des points dorés et fait avancer le personnage jusqu’à l’étape active.
 
 Prototype solo 3D : déplacement au clavier (ZQSD, WASD, flèches), à la souris ou au tactile, collisions avec le bâtiment et le mobilier, et mission de préparation de la veillée en 11 étapes.
 
@@ -17,7 +17,7 @@ Le portail propose quatre activités accessibles depuis le bouton **Mini-jeux** 
 - **Mémoire des fêtes** : jeu de mémoire de 16 cartes avec notation selon le nombre de coups.
 - **Pluie de cadeaux** : jeu d’adresse de 30 secondes avec panier, cadeaux, étoiles et charbon.
 
-Les quatre jeux fonctionnent au clavier, à la souris et au tactile. Les victoires rapportent des tickets Oye conservés localement sur l’appareil. Lomé Ride a été conçu après étude du genre et du projet public Zem Rush, avec une implémentation et une direction artistique propres à Oye.
+Les quatre jeux fonctionnent au clavier, à la souris et au tactile. Les victoires rapportent des tickets Oye et les meilleurs scores sont conservés sur l’appareil. Un jeu peut s’ouvrir directement depuis `/jeux?jeu=match`, `ride`, `memory` ou `drop` en valeur du paramètre `jeu`. Lomé Ride a été conçu après étude du genre et du projet public Zem Rush, avec une implémentation et une direction artistique propres à Oye.
 
 ## Oye Arena
 
@@ -25,9 +25,9 @@ Sur `/esport`, tous les pilotes courent sur le même circuit. Le chrono classe l
 
 Pour animer un tournoi sur place :
 
-1. Ouvrez `/esport` sur le poste de jeu.
-2. Saisissez un pseudo distinct par participant. Après l’arrivée, choisissez **Changer de pilote**.
-3. Consultez le classement local. Il retient le meilleur chrono de chaque pseudo parmi les 50 meilleurs pilotes de ce poste. Exportez le classement en CSV à la fin de la session.
+1. Ouvrez `/esport` sur le poste de jeu, sélectionnez **Tournoi local** et créez un tournoi nommé.
+2. Saisissez un pseudo distinct par participant. Chaque pilote dispose de deux départs, et le tableau retient son meilleur résultat.
+3. Confirmez **Clore le tournoi** pour figer les résultats et exporter le CSV. Ce classement est distinct des chronos d’entraînement.
 
 Les appareils ont chacun leur tableau. Les liens de défi transportent le fantôme et le résultat d’une course pour une confrontation en différé.
 

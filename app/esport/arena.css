@@ -52,6 +52,12 @@
 .arena-secondary:hover, .arena-secondary[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
 .arena-ranking-actions { justify-content: flex-start; margin-top: 8px; }
 .arena-ranking-actions button { padding: 5px 8px; }
+.arena-mode { justify-content: flex-start; margin-bottom: 10px; }
+.arena-event { margin-bottom: 10px; }
+.arena-event-setup, .arena-event-setup form { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.arena-event-setup label { display: grid; gap: 4px; min-width: 0; font-size: .78rem; color: var(--muted); }
+.arena-event-setup input, .arena-event-setup select { min-width: 0; max-width: min(75vw, 235px); box-sizing: border-box; padding: 7px; border: 1px solid #63757d; border-radius: 6px; color: var(--ink); background: #151f27; }
+.arena-event > p { margin-top: 8px; }
 .arena-export { margin-top: 8px; }
 .arena-race-status { position: absolute; inset: 10px 10px auto; display: flex; flex-wrap: wrap; gap: 5px; pointer-events: none; }
 .arena-race-status span { background: #14212bec; color: var(--ink); border: 1px solid #9aaeb04d; border-radius: 6px; padding: 4px 7px; font-size: .74rem; font-weight: 750; font-variant-numeric: tabular-nums; }

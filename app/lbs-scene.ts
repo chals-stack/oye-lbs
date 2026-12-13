@@ -61,13 +61,68 @@ export function createLbsScene(scene:THREE.Scene){
     box(facade,.67,.54,.12,'#f5cd78',x,.27,z);
   }
 
+  // One low-poly hanging garland per room keeps the floor and route clear.
+  function festiveTrim(parent:THREE.Group,width:number,y:number,z:number){
+    const strand=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-width/2,y,z),
+      new THREE.Vector3(0,y-.45,z),
+      new THREE.Vector3(width/2,y,z),
+    ]);
+    const cable=mesh(parent,new THREE.TubeGeometry(strand,18,.028,5,false),mat('#244d43'),0,0,0);
+    cable.castShadow=false;
+    const bulbs=new THREE.InstancedMesh(baubleGeometry,new THREE.MeshBasicMaterial({color:'#ffffff'}),17);
+    const transform=new THREE.Matrix4();
+    for(let i=0;i<bulbs.count;i++){
+      const point=strand.getPoint(i/(bulbs.count-1));
+      transform.makeTranslation(point.x,point.y-.08,point.z);
+      bulbs.setMatrixAt(i,transform);
+      bulbs.setColorAt(i,new THREE.Color(ornamentColors[i%ornamentColors.length]));
+    }
+    parent.add(bulbs);
+  }
+
   // BIBLIOTHÈQUE — pale wood wall shelving, central tables and red/gold chairs.
   const library=group('library');roomShell(library,'#c7c5be');
-  function shelf(parent:THREE.Group,x:number,z:number,w:number,rotation=0){const s=new THREE.Group();s.position.set(x,0,z);s.rotation.y=rotation;parent.add(s);box(s,w,3.9,.52,mats.wood,0,2.05,0);for(let y=.45;y<3.8;y+=.72){box(s,w-.14,.08,.62,'#a9865d',0,y,0);for(let bx=-w/2+.18;bx<w/2-.15;bx+=.18){const palette=['#9b3d3f','#315681','#e6d6b3','#4f704d','#d28c45'];box(s,.13,.54,.16,palette[Math.abs(Math.round((bx+y)*10))%palette.length],bx,y+.31,.3);}}}
+  const bookGeometry=new THREE.BoxGeometry(1,1,1);
+  const bookPalette=['#9b3d3f','#315681','#e6d6b3','#4f704d','#d28c45'];
+  const bookMaterial=mat('#ffffff',0,.88);
+  function shelf(parent:THREE.Group,x:number,z:number,width:number,rotation=0){
+    const shelfGroup=new THREE.Group();
+    shelfGroup.position.set(x,0,z);
+    shelfGroup.rotation.y=rotation;
+    parent.add(shelfGroup);
+    box(shelfGroup,width,3.9,.52,mats.wood,0,2.05,0);
+    const transforms:THREE.Matrix4[]=[];
+    const colors:THREE.Color[]=[];
+    const book=new THREE.Object3D();
+    for(let y=.45;y<3.8;y+=.72){
+      box(shelfGroup,width-.14,.08,.62,'#a9865d',0,y,0);
+      for(let bx=-width/2+.18;bx<width/2-.15;bx+=.18){
+        const index=Math.abs(Math.round((bx+y)*100));
+        const height=.40+(index%7)*.025;
+        book.position.set(bx,y+.04+height/2,.3);
+        book.scale.set(.12+(index%3)*.015,height,.17);
+        book.updateMatrix();
+        transforms.push(book.matrix.clone());
+        colors.push(new THREE.Color(bookPalette[index%bookPalette.length]));
+      }
+    }
+    // The decorative books share three draw calls, one per shelf. Mission
+    // objects remain separate meshes, so their state can change independently.
+    const books=new THREE.InstancedMesh(bookGeometry,bookMaterial,transforms.length);
+    for(let i=0;i<transforms.length;i++){
+      books.setMatrixAt(i,transforms[i]);
+      books.setColorAt(i,colors[i]);
+    }
+    books.castShadow=true;
+    books.receiveShadow=true;
+    shelfGroup.add(books);
+  }
   shelf(library,0,-9.15,22);shelf(library,-14.15,-2,11,Math.PI/2);shelf(library,14.15,-2,11,Math.PI/2);
   table(library,-4,0,5,1.65);table(library,4,0,5,1.65);table(library,0,-4.2,5,1.65);
   for(const [x,z,r] of [[-5.7,1.5,Math.PI],[-2.3,1.5,Math.PI],[-5.7,-1.5,0],[-2.3,-1.5,0],[2.3,1.5,Math.PI],[5.7,1.5,Math.PI],[2.3,-1.5,0],[5.7,-1.5,0],[-1.7,-5.65,0],[1.7,-5.65,0]] as [number,number,number][])chair(library,x,z,r);
   for(const x of [-8,0,8])fluorescent(library,x,-1);fan(library,0,3);sign(library,'BIBLIOTHÈQUE','LBS · LIRE · APPRENDRE',7,1.2,0,4.25,-9.78,'#e7dfcf',mats.navy);questBeacon(library,'library',10.8,-7.5,'book');
+  festiveTrim(library,17,5.5,-9.47);
   const financeBook=box(library,.32,.62,.16,mats.gold,-12.2,1.08,-6.8);financeBook.rotation.z=.08;
   const marketingBook=box(library,.32,.62,.16,mats.gold,7.5,1.08,-7.3);marketingBook.rotation.z=-.08;
   const deskBooks=new THREE.Group();deskBooks.position.set(0,1,-3.8);library.add(deskBooks);for(let i=0;i<2;i++){const b=box(deskBooks,.75,.11,.48,i?mats.gold:mats.red,0,i*.12,0);b.rotation.y=i?.12:-.08;}
@@ -86,6 +141,7 @@ export function createLbsScene(scene:THREE.Scene){
   roofL.renderOrder=3;roofR.renderOrder=3;
   for(const x of [-8,0,8])for(const z of [-1.5,3.5]){table(preau,x,z,4.3,1.6);chair(preau,x-1.35,z+1.2,Math.PI);chair(preau,x+1.35,z+1.2,Math.PI);chair(preau,x,z-1.2,0);}
   for(const x of [-9,-3,3,9])fluorescent(preau,x,-1,5.25);sign(preau,'LBS','VOUS MÉRITEZ LE MEILLEUR',10,1.5,0,3.2,-9.82,'#f4f0e6',mats.blue);questBeacon(preau,'preau',0,-7.8,'star');
+  festiveTrim(preau,14,4.9,-8.9);
   function centerpiece(x:number,z:number){const c=new THREE.Group();c.position.set(x,1,z);preau.add(c);cylinder(c,.18,.16,mats.gold,0,0,0);mesh(c,new THREE.OctahedronGeometry(.28,0),mat(mats.red,0,.45),0,.32,0);return c;}
   const leftCenter=centerpiece(-8,3.5),rightCenter=centerpiece(8,3.5);registerTask('table-left',()=>{leftCenter.visible=true;},()=>{leftCenter.visible=false;});registerTask('table-right',()=>{rightCenter.visible=true;},()=>{rightCenter.visible=false;});
   const garlandMaterial=new THREE.MeshStandardMaterial({color:'#715c3b',emissive:'#000000',emissiveIntensity:0});materials.set('garland-special',garlandMaterial);const garlandBulbs:THREE.Mesh[]=[];for(let x=-11;x<=11;x+=1.4){const bulb=mesh(preau,new THREE.SphereGeometry(.11,10,8),garlandMaterial,x,4.35,-9.55);garlandBulbs.push(bulb);}registerTask('garland',()=>{garlandMaterial.color.set('#f4c76f');garlandMaterial.emissive.set('#e99634');garlandMaterial.emissiveIntensity=1.8;},()=>{garlandMaterial.color.set('#715c3b');garlandMaterial.emissive.set('#000');garlandMaterial.emissiveIntensity=0;});
@@ -95,6 +151,7 @@ export function createLbsScene(scene:THREE.Scene){
   for(const z of [-6,-2,2,6])for(const x of [-7,0,7]){table(hall,x,z,4.6,1.15);chair(hall,x-1.35,z+1,Math.PI);chair(hall,x,z+1,Math.PI);chair(hall,x+1.35,z+1,Math.PI);}
   for(const x of [-10,-3.3,3.3,10])fluorescent(hall,x,-1);for(const z of [-6,-1,4]){box(hall,.16,3.5,2.5,'#6f7474',-14.72,2.3,z);box(hall,.16,3.5,2.5,'#6f7474',14.72,2.3,z);}for(const x of [-10,10])box(hall,2.4,.65,.5,'#f2eee4',x,4.7,-9.3);
   box(hall,1.1,1.1,.55,mats.wood,-3.8,.57,-7.8);questBeacon(hall,'hall',0,-7.4,'mic');
+  festiveTrim(hall,15,5.6,-9.15);
   const breakerLight=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:'#9e3434',emissive:'#4a0000',emissiveIntensity:.5}));breakerLight.position.set(-14.55,2.2,-7.6);hall.add(breakerLight);
   const projectorLight=new THREE.PointLight('#b9d8ff',0,9);projectorLight.position.set(0,3,-7.5);hall.add(projectorLight);
   const soundRings=new THREE.Group();soundRings.position.set(0,1.1,-7.4);hall.add(soundRings);for(let i=0;i<3;i++){const r=mesh(soundRings,new THREE.TorusGeometry(.24+i*.12,.025,6,20,Math.PI),mat('#f2ca87'),0,i*.14,0);r.rotation.z=Math.PI/2;}

@@ -12,16 +12,26 @@ const activities = {
  preau:{game:'drop',title:'Pluie de cadeaux',icon:'🎁'},
  hall:{game:'match',title:'Éclats de Noël',icon:'❄'},
 } as const;
+const rooms = {
+ facade: {icon:'⌂', subtitle:'Entrée principale'},
+ library: {icon:'▤', subtitle:'Rayons et tables de lecture'},
+ preau: {icon:'✦', subtitle:'Espace ouvert et décorations'},
+ hall: {icon:'▥', subtitle:'Projection et scène'},
+};
 const defaults:Preferences={mode:'keys',running:false,color:'#ce4b48',reduced:false,zoom:22};
 const colors=[{value:'#ce4b48',name:'Rouge Noël'},{value:'#3d8074',name:'Vert sapin'},{value:'#537ba4',name:'Bleu glacier'}];
 const missionKey='oye.mission.v1';
+const orientationKey='oye.campus-orientation.v1';
 export default function Campus({onExit}:{onExit?:()=>void}){
  const mount=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null),settingsButton=useRef<HTMLButtonElement>(null);
+ const planDialog=useRef<HTMLDialogElement>(null),planButton=useRef<HTMLButtonElement>(null);
  const engine=useRef<ReturnType<typeof createGame>|null>(null);
  const input=useRef<GameInput>({keys:new Set(),preferences:defaults,paused:false});
- const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>({zone:'facade',stepIndex:0,totalSteps:MISSION_STEPS.length,task:'Prendre le briefing',instruction:'Consulte le panneau lumineux près de l’entrée LBS.',action:'Lire le briefing',canInteract:false,completed:false,unlocked:['facade']}),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
- const {tickets,stamps,rewardTickets}=useArcadeProgress();
+ const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>({zone:'facade',stepIndex:0,totalSteps:MISSION_STEPS.length,task:'Prendre le briefing',instruction:'Consulte le panneau lumineux près de l’entrée LBS.',action:'Lire le briefing',canInteract:false,completed:false,unlocked:['facade'],guiding:false}),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
+ const {tickets,stamps,rewardTickets,bestScores}=useArcadeProgress();
  const [selectedGame,setSelectedGame]=useState<Game>('hub');
+ const [planOpen,setPlanOpen]=useState(false);
+ const [orientationHint,setOrientationHint]=useState(false);
  const [missionExpanded,setMissionExpanded]=useState(false);
  const [celebrationDismissed,setCelebrationDismissed]=useState(false);
  const arcadeRegion=useRef<HTMLDivElement>(null);
@@ -35,6 +45,7 @@ export default function Campus({onExit}:{onExit?:()=>void}){
    const saved=Number(localStorage.getItem(missionKey));
    if(Number.isInteger(saved)&&saved>=0&&saved<=MISSION_STEPS.length)initialStep=saved;
   }catch{/* Storage is optional. */}
+  try{setOrientationHint(initialStep===0&&!localStorage.getItem(orientationKey));}catch{setOrientationHint(initialStep===0);}
   input.current.preferences=prefs;
   setPreferences(prefs);
   if(initialStep===MISSION_STEPS.length)setCelebrationDismissed(true);
@@ -73,6 +84,7 @@ export default function Campus({onExit}:{onExit?:()=>void}){
  function openSettings(){engine.current?.stop();input.current.paused=true;setSettings(true);dialog.current?.showModal();}
  function closeSettings(){dialog.current?.close();input.current.paused=false;setSettings(false);settingsButton.current?.focus();}
  const activity=activities[gameState.zone];
+ const objective=MISSION_STEPS[gameState.stepIndex];
  function launch(game:Game){
   arcadeTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
   engine.current?.stop();
@@ -85,10 +97,46 @@ export default function Campus({onExit}:{onExit?:()=>void}){
  function closeArcade(){input.current.paused=error;input.current.covered=error;setArcade(false);}
  const directions=[['',''],['↑','arrowup'],['',''],['←','arrowleft'],['↓','arrowdown'],['→','arrowright']];
  function visit(zone:ZoneId){input.current.overview=false;setOverview(false);engine.current?.goToZone(zone);}
+ function dismissOrientation(){
+  setOrientationHint(false);
+  try{localStorage.setItem(orientationKey,'1');}catch{/* Storage is optional. */}
+ }
  function guide(){
+  if(gameState.guiding){engine.current?.stop();return;}
+  dismissOrientation();
   setOverview(false);
   setMissionExpanded(false);
   engine.current?.goToObjective();
+ }
+ function openPlan(){
+  if(!planDialog.current||planDialog.current.open)return;
+  dismissOrientation();
+  engine.current?.stop();
+  input.current.paused=true;
+  planDialog.current.showModal();
+  setPlanOpen(true);
+ }
+ function closePlan(){
+  planDialog.current?.close();
+  input.current.paused=false;
+  setPlanOpen(false);
+  planButton.current?.focus();
+ }
+ function previewZone(){
+  closePlan();
+  input.current.overview=!overview;
+  setOverview(!overview);
+ }
+ function roomCard(id:ZoneId){
+  const current=gameState.zone===id,isObjective=objective?.zone===id;
+  return <button key={id} className={styles.planRoom} data-current={current} data-room={id}
+   aria-label={`Visiter ${ZONE_LAYOUTS[id].name}`} aria-current={current?'location':undefined}
+   onClick={()=>{closePlan();if(!current)visit(id);}}>
+   <span className={styles.roomIcon} aria-hidden="true">{rooms[id].icon}</span>
+   <strong>{ZONE_LAYOUTS[id].name}</strong>
+   <small>{rooms[id].subtitle}</small>
+   <span className={styles.roomState}>{current?'Tu es ici':isObjective?'Objectif de mission':'Visiter →'}</span>
+  </button>;
  }
  return <main className={`game relative ${styles.campus} ${error?styles.fallbackCampus:''}`}>
   <div ref={mount} hidden={error} className="absolute inset-0" aria-label="Campus de Noël en 3D"/>
@@ -121,16 +169,40 @@ export default function Campus({onExit}:{onExit?:()=>void}){
    </div>
    {gameState.completed
     ? <button className="mission-route" onClick={()=>{setCelebrationDismissed(false);engine.current?.reset();}}>Recommencer la mission</button>
-    : <button className="mission-route" onClick={guide}>Me guider vers l’objectif →</button>}
+    : <button className="mission-route" onClick={guide}>{gameState.guiding?'Annuler le guidage':'Me guider vers l’objectif →'}</button>}
   </section>
   <nav className="panel zone-nav" aria-label="Niveaux et espaces de l’école"><div className="floor-label"><span>NIVEAU 0</span><strong>RDC · espaces ouverts</strong></div>{ZONE_ORDER.slice(0,3).map((id,index)=><button key={id} aria-label={ZONE_LAYOUTS[id].name} aria-current={gameState.zone===id?'page':undefined} onClick={()=>visit(id)}><span>{index+1}</span>{ZONE_LAYOUTS[id].name}</button>)}<div className="floor-label upper"><span>NIVEAU 1</span><strong>R+1</strong></div><button aria-label={ZONE_LAYOUTS.hall.name} aria-current={gameState.zone==='hall'?'page':undefined} onClick={()=>visit('hall')}><span>↑</span>{ZONE_LAYOUTS.hall.name}</button></nav>
   <div className="panel camera-controls" aria-label="Contrôles de caméra"><button aria-label="Tourner la caméra à gauche" onClick={()=>engine.current?.rotateCamera(-1)}>↶</button><span>Caméra</span><button aria-label="Tourner la caméra à droite" onClick={()=>engine.current?.rotateCamera(1)}>↷</button></div>
-  <button className="panel overview-button" aria-pressed={overview} onClick={()=>{engine.current?.stop();input.current.overview=!overview;setOverview(!overview);}}>{overview?'↘ Revenir au personnage':'↗ Voir toute l’école'}</button>
+  <button ref={planButton} className="panel overview-button" aria-haspopup="dialog" aria-expanded={planOpen} onClick={openPlan}>◇ Plan du campus</button>
+  {orientationHint&&ready&&!settings&&<aside className={`panel ${styles.orientationHint}`} aria-label="Aide de départ">
+   <p>Choisis un lieu dans le plan ou suis la balise dorée de ta mission.</p>
+   <button aria-label="Masquer l’aide de départ" onClick={dismissOrientation}>×</button>
+  </aside>}
+  {overview&&<button className={`panel ${styles.exitOverview}`} onClick={()=>{input.current.overview=false;setOverview(false);}}>↘ Revenir au personnage</button>}
   <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color}}>✦</span><div><strong>Explorateur d’hiver</strong><small>{preferences.running?'Petite course':'Balade tranquille'} · {preferences.mode==='pointer'?'Guidage souris':'Direction au clavier'}</small></div></div>
-  <footer className="panel game-help">{!ready?'Préparation du campus…':preferences.mode==='pointer'?'Clique pour te déplacer · Approche la balise · E pour agir':'ZQSD / WASD / flèches · Maj pour courir · E pour agir'}</footer>
-  {!settings&&gameState.canInteract&&!gameState.completed&&<button className="action-button" onClick={()=>engine.current?.interact()}><span>E</span><strong>{gameState.action}</strong></button>}
+  <footer className="panel game-help">{!ready?'Préparation du campus…':gameState.guiding?'Suis les points dorés · Échap pour interrompre':preferences.mode==='pointer'?'Touche le sol pour te déplacer · Approche la balise pour agir':'ZQSD / WASD / flèches · Maj pour courir · E pour agir'}</footer>
+  {!settings&&!overview&&gameState.canInteract&&!gameState.completed&&<button className="action-button" onClick={()=>engine.current?.interact()}><span>E</span><strong>{gameState.action}</strong></button>}
   {!settings&&preferences.mode==='keys'&&<div className="direction-pad" aria-label="Commandes tactiles">{directions.map(([label,key],i)=>key?<button key={key} aria-label={key==='arrowup'?'Avancer':key==='arrowdown'?'Reculer':key==='arrowleft'?'Gauche':'Droite'} className="panel direction" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);input.current.keys.add(key)}} onPointerUp={()=>input.current.keys.delete(key)} onPointerCancel={()=>input.current.keys.delete(key)} onLostPointerCapture={()=>input.current.keys.delete(key)}>{label}</button>:<span key={i}/>)}</div>}
   {!settings&&preferences.mode==='pointer'&&<div className="panel pointer-label">◎ <span>Clique ou touche le sol</span></div>}
+  <dialog ref={planDialog} className={styles.planDialog} aria-labelledby="plan-title" onCancel={event=>{event.preventDefault();closePlan();}}>
+   <header className={styles.planHeader}>
+    <div><p className="eyebrow">Lomé Business School</p><h2 id="plan-title">Plan du campus</h2></div>
+    <button className="close-button" aria-label="Fermer le plan" onClick={closePlan}>×</button>
+   </header>
+   <div className={styles.planFloor}>
+    <h3>Rez-de-chaussée</h3>
+    <div className={styles.planRooms}>{ZONE_ORDER.slice(0,3).map(roomCard)}</div>
+   </div>
+   <div className={styles.planFloor}>
+    <h3>Premier étage</h3>
+    <div className={styles.planRooms}>{roomCard('hall')}</div>
+   </div>
+   {objective&&<div className={styles.planObjective}>
+    <div><small>Objectif · {ZONE_LAYOUTS[objective.zone].name}</small><strong>{objective.title}</strong></div>
+    <button onClick={()=>{closePlan();guide();}}>Rejoindre l’objectif</button>
+   </div>}
+   <button className={styles.planPreview} onClick={previewZone}>{overview?'Revenir au personnage':'Vue d’ensemble de cette zone'}</button>
+  </dialog>
   <dialog ref={dialog} className="settings-dialog" onCancel={e=>{e.preventDefault();closeSettings();}} aria-labelledby="settings-title">
    <div className="dialog-heading"><div><p className="eyebrow">À ta façon</p><h2 id="settings-title">Ton aventure, tes réglages.</h2></div><button onClick={closeSettings} className="close-button" aria-label="Fermer les paramètres">×</button></div>
    <fieldset><legend>Comment veux-tu te déplacer ?</legend><div className="control-options">{([{value:'keys',icon:'↗',name:'Directions',description:'Clavier et flèches tactiles'},{value:'pointer',icon:'◎',name:'Curseur guidé',description:'Clic ou toucher sur le sol'}] as const).map(option=><label className={'control-option '+(preferences.mode===option.value?'selected':'')} key={option.value}><input type="radio" name="control-mode" value={option.value} checked={preferences.mode===option.value} onChange={()=>update({mode:option.value})}/><span className="option-icon">{option.icon}</span><strong>{option.name}</strong><small>{option.description}</small></label>)}</div></fieldset>
@@ -145,6 +217,6 @@ export default function Campus({onExit}:{onExit?:()=>void}){
   {gameState.completed&&!settings&&!celebrationDismissed&&<div className={`completion ${styles.celebration}`}><section className="panel"><p className="text-4xl">✦</p><h2>La veillée peut commencer.</h2><p>Les livres sont prêts, le préau est décoré et la grande salle est opérationnelle.</p><button className="primary-button" onClick={()=>setCelebrationDismissed(true)}>Continuer à explorer</button></section></div>}
   </>}
   </div>
-  {arcade&&<div ref={arcadeRegion} tabIndex={-1} role="region" aria-label="Arcade du campus" onKeyDown={event=>{if(event.key==='Escape')closeArcade();}}><Arcade tickets={tickets} stamps={stamps} onReward={rewardTickets} onClose={closeArcade} initialGame={selectedGame}/></div>}
+  {arcade&&<div ref={arcadeRegion} tabIndex={-1} role="region" aria-label="Arcade du campus" onKeyDown={event=>{if(event.key==='Escape')closeArcade();}}><Arcade tickets={tickets} stamps={stamps} bestScores={bestScores} onReward={rewardTickets} onClose={closeArcade} initialGame={selectedGame}/></div>}
  </main>;
 }

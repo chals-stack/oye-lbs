@@ -18,3 +18,17 @@ test('the direct mini-games route recovers existing progress without WebGL', asy
   await expect(page.getByRole('heading', {name: 'Mémoire des fêtes'})).toBeVisible();
   await expect(page.getByRole('button', {name: 'Carte cachée'})).toHaveCount(16);
 });
+
+test('a shared game opens directly and back returns to the arcade with the saved record', async ({page}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('oye.arcade-progress', JSON.stringify({
+      version: 1, tickets: 2, stamps: ['memory'], bestScores: {memory: 2250, hub: 999},
+    }));
+  });
+  await page.goto('/jeux?jeu=memory');
+  await expect(page.getByRole('heading', {name: 'Mémoire des fêtes'})).toBeVisible();
+  await page.getByRole('button', {name: '← Village', exact: true}).click();
+  await expect(page.getByRole('heading', {name: /À toi de jouer/})).toBeVisible();
+  await expect(page).toHaveURL(/\/jeux$/);
+  await expect(page.getByRole('button', {name: /Mémoire des fêtes/})).toContainText(/Record · 2\s?250 pts/);
+});

@@ -2,13 +2,13 @@
 
 import {useRouter} from 'next/navigation';
 import {useArcadeProgress} from '../arcade-progress';
-import Arcade from '../minigames/Arcade';
+import Arcade, {type Game} from '../minigames/Arcade';
 
-export default function Games() {
+export default function Games({initialGame}: {initialGame: Game}) {
   const router = useRouter();
-  const {tickets, stamps, rewardTickets} = useArcadeProgress();
+  const {tickets, stamps, bestScores, rewardTickets} = useArcadeProgress();
   return <main aria-label="Mini-jeux Oye">
-    <Arcade standalone tickets={tickets} stamps={stamps} onReward={rewardTickets}
+    <Arcade standalone initialGame={initialGame} tickets={tickets} stamps={stamps} bestScores={bestScores} onReward={rewardTickets}
       onClose={() => router.push('/')}/>
   </main>;
 }

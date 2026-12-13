@@ -31,3 +31,26 @@ test('campus restores a completed mission checkpoint and handles context loss', 
   await page.locator('canvas').dispatchEvent('webglcontextlost');
   await expect(page.getByRole('heading', {name: 'Le campus en mode léger'})).toBeVisible();
 });
+
+test('the campus plan shows position and objective, visits a room and starts or cancels a route', async ({page}) => {
+  await page.goto('/');
+  const planButton = page.getByRole('button', {name: /Plan du campus/});
+  await expect(page.getByRole('complementary', {name: 'Aide de départ'})).toBeVisible();
+  await planButton.click();
+  const plan = page.getByRole('dialog', {name: 'Plan du campus'});
+  await expect(plan).toBeVisible();
+  await expect(plan.getByRole('button', {name: 'Visiter Façade LBS'})).toHaveAttribute('aria-current', 'location');
+  await expect(plan.getByText('Objectif · Façade LBS')).toBeVisible();
+  await plan.getByRole('button', {name: 'Visiter Préau'}).click();
+  await expect(plan).not.toBeVisible();
+  await expect(page.getByRole('button', {name: 'Préau', exact: true})).toHaveAttribute('aria-current', 'page');
+  await planButton.click();
+  await plan.getByRole('button', {name: 'Rejoindre l’objectif'}).click();
+  const cancelGuide = page.getByRole('button', {name: 'Annuler le guidage'});
+  await expect(cancelGuide).toBeVisible();
+  await cancelGuide.click();
+  await expect(page.getByRole('button', {name: /Me guider vers l’objectif/})).toBeVisible();
+  await page.reload();
+  await expect(planButton).toBeVisible();
+  await expect(page.getByRole('complementary', {name: 'Aide de départ'})).toHaveCount(0);
+});

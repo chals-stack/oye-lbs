@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {SIZE, hasMove, makeBoard, matches, settle, swap, type Cell} from './match-board';
+import MiniRecord from './MiniRecord';
 
 const MOVES = 20;
 const GOAL = 2400;
@@ -17,7 +18,7 @@ function adjacent(a: number, b: number) {
   return Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)) + Math.abs(a % SIZE - b % SIZE) === 1;
 }
 
-export default function MatchThree({onBack, onReward}: {onBack: () => void; onReward: (score: number) => void}) {
+export default function MatchThree({onBack, onReward, bestScore}: {onBack: () => void; onReward: (score: number) => void; bestScore?: number}) {
   const [board, setBoard] = useState<Cell[]>(makeBoard);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -80,7 +81,7 @@ export default function MatchThree({onBack, onReward}: {onBack: () => void; onRe
   return <section className="mini-game match-game" aria-label="Éclats de Noël, jeu d’alignement">
     <header className="mini-game-header">
       <button className="mini-back" onClick={onBack}>← Arcade</button>
-      <div><p className="eyebrow">Puzzle · Match 3</p><h2>Éclats de Noël</h2></div>
+      <div><p className="eyebrow">Puzzle · Match 3</p><h2 tabIndex={-1}>Éclats de Noël</h2></div>
       <button className="mini-restart" onClick={restart}>↻ Rejouer</button>
     </header>
     <div className="match-layout">
@@ -93,6 +94,7 @@ export default function MatchThree({onBack, onReward}: {onBack: () => void; onRe
           <div><span>Coups</span><strong>{moves}</strong></div>
         </div>
         <div className="mini-progress"><i style={{width: Math.min(100, score / GOAL * 100) + '%'}}/></div>
+        <MiniRecord score={bestScore}/>
       </aside>
       <div>
         <div className={'match-board ' + (busy ? 'is-busy' : '')} role="grid" aria-label="Grille de jeu" aria-busy={busy}>
@@ -112,6 +114,7 @@ export default function MatchThree({onBack, onReward}: {onBack: () => void; onRe
       <span>{won ? '✦' : '◇'}</span>
       <h3>{won ? 'Commande validée' : 'Plus de déplacements'}</h3>
       <p>{score.toLocaleString('fr-FR')} / 2 400 points{won ? ' · +3 tickets Oye' : ''}</p>
+      <MiniRecord score={bestScore}/>
       <div className="mini-result-actions"><button onClick={restart}>Nouvelle partie</button><button onClick={onBack}>Retour</button></div>
     </div></div>}
   </section>;
