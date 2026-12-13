@@ -42,6 +42,7 @@ export default function OnlinePanel({appearance, onPeers}: {appearance: Preferen
   const [chat, setChat] = useState<{id: string; name: string; text: string}[]>([]);
   const [message, setMessage] = useState('');
   const [note, setNote] = useState('');
+  const [restoreId, setRestoreId] = useState('');
   const self = useRef('');
   const persistedRef = useRef(false);
   const playerRef = useRef('');
@@ -95,6 +96,20 @@ export default function OnlinePanel({appearance, onPeers}: {appearance: Preferen
   function publish(list: WirePeer[]) {
     setPeers(list);
     onPeers(list.filter(peer => peer.id !== self.current).map(asRemote));
+  }
+
+  async function resume() {
+    if (!persisted) return;
+    const response = await fetch('/api/profile?id=' + encodeURIComponent(restoreId));
+    const data = await response.json() as {player?: {id?: string; name?: string} | null};
+    if (!data.player?.id || !data.player.name) {
+      setNote(t.online.restoreMissing);
+      return;
+    }
+    try { localStorage.setItem('oye.player-id', data.player.id); } catch { /* optional */ }
+    setPlayer(data.player.id);
+    setName(data.player.name);
+    setNote(t.online.restored);
   }
 
   function connect(nextCode: string) {
@@ -156,6 +171,10 @@ export default function OnlinePanel({appearance, onPeers}: {appearance: Preferen
         {code && <p>Code <strong data-testid="room-code">{code}</strong></p>}
         {invite && <button onClick={() => { void navigator.clipboard.writeText(invite).then(() => setNote(t.online.copied)).catch(() => setNote(invite)); }}>{t.online.copy}</button>}
         {player && <p>ID <code>{player}</code></p>}
+        <form onSubmit={event => { event.preventDefault(); void resume(); }}>
+          <label>{t.online.restore}<input value={restoreId} maxLength={36} onChange={event => setRestoreId(event.target.value.trim())}/></label>
+          <button disabled={!persisted || restoreId.length < 32}>{t.online.restoreAction}</button>
+        </form>
         <h3>{t.online.players}</h3>
         <ul data-testid="online-peers">
           {peers.map(peer => <li key={peer.id} data-peer-id={peer.id} data-x={peer.x.toFixed(1)} data-z={peer.z.toFixed(1)}>{peer.name}{peer.id === selfId ? ` (${t.online.you})` : ''}</li>)}

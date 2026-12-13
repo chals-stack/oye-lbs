@@ -391,6 +391,10 @@ const fr = {
     connected: 'Connecté',
     connecting: 'Connexion…',
     localOnly: 'Les profils restent sur cet appareil tant que la base n’est pas configurée.',
+    restore: 'Reprendre un profil',
+    restoreAction: 'Charger',
+    restored: 'Profil chargé.',
+    restoreMissing: 'Aucun profil enregistré pour cet identifiant.',
   },
 };
 
@@ -775,6 +779,10 @@ const en: DeepString<typeof fr> = {
     connected: 'Connected',
     connecting: 'Connecting…',
     localOnly: 'Profiles stay on this device until the database is configured.',
+    restore: 'Resume a profile',
+    restoreAction: 'Load',
+    restored: 'Profile loaded.',
+    restoreMissing: 'No saved profile for that id.',
   },
 };
 
