@@ -22,13 +22,14 @@ const rooms = {
 const defaults:Preferences={mode:'keys',running:false,color:DEFAULT_APPEARANCE.coat,skin:DEFAULT_APPEARANCE.skin,hair:DEFAULT_APPEARANCE.hair,reduced:false,zoom:22};
 const colors=[{value:'#ce4b48',name:'Rouge Noël'},{value:'#3d8074',name:'Vert sapin'},{value:'#537ba4',name:'Bleu glacier'}];
 const missionKey='oye.mission.v1';
+const giftsKey='oye.campus-gifts.v1';
 const orientationKey='oye.campus-orientation.v1';
 export default function Campus({onExit}:{onExit?:()=>void}){
  const mount=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null),settingsButton=useRef<HTMLButtonElement>(null);
  const planDialog=useRef<HTMLDialogElement>(null),planButton=useRef<HTMLButtonElement>(null);
  const engine=useRef<ReturnType<typeof createGame>|null>(null);
  const input=useRef<GameInput>({keys:new Set(),preferences:defaults,paused:false});
- const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>({zone:'facade',stepIndex:0,totalSteps:MISSION_STEPS.length,task:'Prendre le briefing',instruction:'Consulte le panneau lumineux près de l’entrée LBS.',action:'Lire le briefing',canInteract:false,completed:false,unlocked:['facade'],guiding:false,dashReady:true}),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
+ const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>({zone:'facade',stepIndex:0,totalSteps:MISSION_STEPS.length,task:'Prendre le briefing',instruction:'Consulte le panneau lumineux près de l’entrée LBS.',action:'Lire le briefing',canInteract:false,completed:false,unlocked:['facade'],guiding:false,dashReady:true,gifts:0,giftHere:true}),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
  const {tickets,stamps,rewardTickets,bestScores}=useArcadeProgress();
  const [selectedGame,setSelectedGame]=useState<Game>('hub');
  const [planOpen,setPlanOpen]=useState(false);
@@ -42,6 +43,8 @@ export default function Campus({onExit}:{onExit?:()=>void}){
   if(window.matchMedia('(pointer: coarse)').matches)prefs.mode='pointer';
   try{const saved=JSON.parse(localStorage.getItem('oye.preferences')??'null');if(saved){prefs={mode:saved.mode==='pointer'?'pointer':'keys',running:saved.running===true,color:colors.some(c=>c.value===saved.color)?saved.color:defaults.color,skin:SKIN_TONES.some(c=>c.value===saved.skin)?saved.skin:defaults.skin,hair:HAIR_STYLES.some(c=>c.value===saved.hair)?saved.hair:defaults.hair,reduced:typeof saved.reduced==='boolean'?saved.reduced:prefs.reduced,zoom:typeof saved.zoom==='number'&&Number.isFinite(saved.zoom)?Math.max(14,Math.min(24,saved.zoom)):22};}}catch{/* Storage is optional. */}
   let initialStep=0;
+  let collected:ZoneId[]=[];
+  try{const saved=JSON.parse(localStorage.getItem(giftsKey)??'[]');if(Array.isArray(saved))collected=ZONE_ORDER.filter(id=>saved.includes(id));}catch{/* Storage is optional. */}
   try{
    const saved=Number(localStorage.getItem(missionKey));
    if(Number.isInteger(saved)&&saved>=0&&saved<=MISSION_STEPS.length)initialStep=saved;
@@ -60,7 +63,7 @@ export default function Campus({onExit}:{onExit?:()=>void}){
   }
   host.addEventListener('webglcontextlost',loseContext,true);
   try{
-   engine.current=createGame(host,input.current,setGameState,{initialStep,onProgress(step){
+   engine.current=createGame(host,input.current,setGameState,{initialStep,collected,onGift(zones){try{localStorage.setItem(giftsKey,JSON.stringify(zones));}catch{/* Storage is optional. */}},onProgress(step){
     try{localStorage.setItem(missionKey,String(step));}catch{/* Storage is optional. */}
    }});
    setReady(true);
@@ -181,6 +184,7 @@ export default function Campus({onExit}:{onExit?:()=>void}){
   </aside>}
   {overview&&<button className={`panel ${styles.exitOverview}`} onClick={()=>{input.current.overview=false;setOverview(false);}}>↘ Revenir au personnage</button>}
   <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color,color:preferences.skin}}>●</span><div><strong>Ton avatar de Noël</strong><small>{HAIR_STYLES.find(h=>h.value===preferences.hair)?.name} · {preferences.mode==='pointer'?'Guidage souris':'Direction au clavier'}</small></div></div>
+  <div className={styles.giftHud} aria-live="polite"><strong>🎁 {gameState.gifts} / 4</strong><span>{gameState.gifts===4?'Tous les cadeaux du campus sont trouvés !':gameState.giftHere?'Un cadeau est caché dans cet espace':'Explore les autres espaces pour trouver les cadeaux'}</span></div>
   <footer className="panel game-help">{!ready?'Préparation du campus…':gameState.guiding?'Suis les points dorés · Échap pour interrompre':preferences.mode==='pointer'?'Touche le sol pour avancer · Élan pour accélérer':'ZQSD / flèches pour avancer · E pour agir · Espace pour l’élan'}</footer>
   {!settings&&!overview&&gameState.canInteract&&!gameState.completed&&<button className="action-button" onClick={()=>engine.current?.interact()}><span>E</span><strong>{gameState.action}</strong></button>}
   {!settings&&preferences.mode==='keys'&&<div className="direction-pad" aria-label="Commandes tactiles">{directions.map(([label,key],i)=>key?<button key={key} aria-label={key==='arrowup'?'Avancer':key==='arrowdown'?'Reculer':key==='arrowleft'?'Gauche':'Droite'} className="panel direction" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);input.current.keys.add(key)}} onPointerUp={()=>input.current.keys.delete(key)} onPointerCancel={()=>input.current.keys.delete(key)} onLostPointerCapture={()=>input.current.keys.delete(key)}>{label}</button>:<span key={i}/>)}</div>}
