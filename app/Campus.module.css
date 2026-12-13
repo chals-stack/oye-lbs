@@ -216,6 +216,7 @@
     top: max(68px, calc(env(safe-area-inset-top) + 58px));
     left: 10px;
     right: 10px;
+    width: auto;
     transform: none;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

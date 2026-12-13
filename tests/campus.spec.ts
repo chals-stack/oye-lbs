@@ -45,10 +45,11 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   await expect(page.getByRole('button',{name:'Ébène'})).toHaveAttribute('aria-pressed','true');
   await expect(page.getByRole('button',{name:'Tresses'})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'Retour au campus'}).click();
-  await expect(page.getByRole('button',{name:'Bibliothèque'})).toBeEnabled();
-  await page.getByRole('button',{name:'Préau'}).click();
+  const zones=page.getByRole('navigation',{name:/Niveaux et espaces/});
+  await expect(zones.getByRole('button',{name:'Bibliothèque'})).toBeEnabled();
+  await zones.getByRole('button',{name:'Préau'}).click();
   await expect(page.getByText('RDC · espace bleu')).toBeVisible();
-  await page.getByRole('button',{name:'Grande salle'}).click();
+  await zones.getByRole('button',{name:'Grande salle'}).click();
   await expect(page.getByText('R+1 · salle de conférence')).toBeVisible();
   await expect(page.getByText(/Mission · étape 1/)).toBeVisible();
   expect(errors).toEqual([]);
