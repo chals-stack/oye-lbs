@@ -1,11 +1,14 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {useI18n} from '../i18n/provider';
+import {play} from '../audio';
 
 type Drop={id:number;x:number;y:number;speed:number;kind:'gift'|'star'|'coal';spin:number};
 type Game={phase:'ready'|'playing'|'paused'|'over';basket:number;drops:Drop[];score:number;time:number;spawn:number;rewarded:boolean;nextId:number};
 const BASKET_WIDTH=.18;
 
 export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(score:number)=>void}){
+ const {t}=useI18n();
  const canvas=useRef<HTMLCanvasElement>(null),game=useRef<Game>({phase:'ready',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false,nextId:1});
  const [phase,setPhase]=useState<Game['phase']>('ready'),[score,setScore]=useState(0),[time,setTime]=useState(30);
  const reward=useRef(onReward);
@@ -50,12 +53,14 @@ export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(sc
     drop.spin+=dt*2;
     if(previousY>=.87||drop.y<.87||Math.abs(drop.x-g.basket)>BASKET_WIDTH/2)continue;
     drop.y=2;
-    g.score=Math.max(0,g.score+(drop.kind==='gift'?1:drop.kind==='star'?3:-2));
+    const delta=drop.kind==='gift'?1:drop.kind==='star'?3:-2;
+    g.score=Math.max(0,g.score+delta);
+    play(delta>0?'gift':'hit');
    }
    g.drops=g.drops.filter(drop=>drop.y<1.1);
    if(g.time<=0){
     g.phase='over';
-    if(g.score>=12&&!g.rewarded){g.rewarded=true;reward.current(g.score);}
+    if(g.score>=12&&!g.rewarded){g.rewarded=true;play('win');reward.current(g.score);}
     sync();
    }
   }
@@ -71,17 +76,17 @@ export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(sc
   game.current.basket=Math.max(.09,Math.min(.91,(event.clientX-left)/width));
  }
  return <section className="mini-game drop-game">
-  <header className="mini-game-header"><button className="mini-back" onClick={onBack}>← Village</button><div><p className="eyebrow">Adresse · 30 secondes</p><h2>Pluie de cadeaux</h2></div><button className="mini-restart" onClick={start}>↻ Rejouer</button></header>
+  <header className="mini-game-header"><button className="mini-back" onClick={onBack}>{t.arcade.back}</button><div><p className="eyebrow">{t.drop.eyebrow}</p><h2>{t.games.drop.title}</h2></div><button className="mini-restart" onClick={start}>{t.arcade.replay}</button></header>
   <div className="drop-stage">
-   <canvas ref={canvas} aria-label="Attrape les cadeaux de Noël" onPointerDown={point} onPointerMove={event=>{if(event.pointerType==='mouse'||event.buttons)point(event);}}/>
-   <div className="drop-hud"><span>Temps <strong>{time}s</strong></span><span>Collecte <strong>{score}/12</strong></span></div>
-   <div className="drop-controls"><button aria-label="Déplacer le panier à gauche" onClick={()=>move(-1)}>←</button><button aria-label={phase==='paused'?'Reprendre la collecte':'Pause'} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label="Déplacer le panier à droite" onClick={()=>move(1)}>→</button></div>
-   {phase==='paused'&&<div className="ride-overlay"><h3>Pause</h3><button onClick={togglePause}>Reprendre</button></div>}
+   <canvas ref={canvas} aria-label={t.drop.canvas} onPointerDown={point} onPointerMove={event=>{if(event.pointerType==='mouse'||event.buttons)point(event);}}/>
+   <div className="drop-hud"><span>{t.drop.time} <strong>{time}s</strong></span><span>{t.drop.score} <strong>{score}/12</strong></span></div>
+   <div className="drop-controls"><button aria-label={t.drop.left} onClick={()=>move(-1)}>←</button><button aria-label={phase==='paused'?t.drop.resumeRun:t.drop.pause} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label={t.drop.right} onClick={()=>move(1)}>→</button></div>
+   {phase==='paused'&&<div className="ride-overlay"><h3>{t.drop.pause}</h3><button onClick={togglePause}>{t.drop.resume}</button></div>}
    {(phase==='ready'||phase==='over')&&<div className="ride-overlay">
-    <span className="mini-kicker">{phase==='over'?'Collecte terminée':'Atelier des lutins'}</span>
-    <h3>{phase==='over'?`${score} points`:'Sauve les cadeaux'}</h3>
-    <p>{phase==='ready'?'Glisse sur le jeu ou utilise les flèches. Cadeau +1, étoile +3, charbon −2. Objectif 12 points.':score>=12?'Objectif atteint · +3 tickets Oye':`Encore ${12-score} point(s) pour gagner les tickets.`}</p>
-    <button onClick={start}>{phase==='over'?'Rejouer':'Commencer'}</button>
+    <span className="mini-kicker">{phase==='over'?t.drop.over:t.drop.ready}</span>
+    <h3>{phase==='over'?t.drop.points(score):t.drop.save}</h3>
+    <p>{phase==='ready'?t.drop.help:score>=12?t.drop.won:t.drop.leftToWin(12-score)}</p>
+    <button onClick={start}>{phase==='over'?t.drop.again:t.drop.start}</button>
    </div>}
   </div>
  </section>;

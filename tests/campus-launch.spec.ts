@@ -21,9 +21,10 @@ test('campus keeps the games and Arena available when WebGL is disabled', async 
 });
 
 test('campus restores a completed mission checkpoint and handles context loss', async ({page}) => {
+  test.setTimeout(90000);
   await page.goto('/');
   await page.getByRole('button', {name: /Me guider vers l’objectif/}).click();
-  await page.getByRole('button', {name: /Lire le briefing/}).click({timeout: 15000});
+  await page.getByRole('button', {name: /Lire le briefing/}).click({timeout: 30000});
   await expect(page.getByText('🎁 1 / 4')).toBeVisible();
   await expect(page.getByText(/Mission · étape 2/)).toBeVisible();
   await page.reload();

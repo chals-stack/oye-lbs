@@ -1,17 +1,20 @@
 import * as THREE from 'three';
 
 export const SKIN_TONES = [
-  {value:'#4b2b20',name:'Ébène'}, {value:'#71442e',name:'Acajou'},
-  {value:'#986343',name:'Caramel'}, {value:'#bd835f',name:'Miel'},
-  {value:'#d5a783',name:'Doré'}, {value:'#f1c7a5',name:'Clair'},
+  {id:'ebony',value:'#4b2b20'}, {id:'mahogany',value:'#71442e'},
+  {id:'caramel',value:'#986343'}, {id:'honey',value:'#bd835f'},
+  {id:'golden',value:'#d5a783'}, {id:'fair',value:'#f1c7a5'},
 ] as const;
 export const HAIR_STYLES = [
-  {value:'afro',name:'Afro'}, {value:'braids',name:'Tresses'},
-  {value:'twists',name:'Twists'}, {value:'short',name:'Court'},
+  {id:'afro',value:'afro'}, {id:'braids',value:'braids'},
+  {id:'twists',value:'twists'}, {id:'short',value:'short'},
 ] as const;
 export type HairStyle = typeof HAIR_STYLES[number]['value'];
-export type CharacterAppearance = {skin:string;hair:HairStyle;coat:string};
-export const DEFAULT_APPEARANCE:CharacterAppearance={skin:'#71442e',hair:'afro',coat:'#ce4b48'};
+export type SkinId = typeof SKIN_TONES[number]['id'];
+export type Accessory = 'none' | 'glasses' | 'bow' | 'star' | 'beard';
+export type Emote = 'wave' | 'dance' | null;
+export type CharacterAppearance = {skin:string;hair:HairStyle;coat:string;accessory?:Accessory};
+export const DEFAULT_APPEARANCE:CharacterAppearance={skin:'#71442e',hair:'afro',coat:'#ce4b48',accessory:'none'};
 
 /** Procedural winter avatar. The root faces +Z; limbs pivot at their joints. */
 export function createCharacter() {
@@ -68,6 +71,30 @@ export function createCharacter() {
       for(const x of [-.25,-.12,0,.12,.25])mesh(hairGroup,new THREE.SphereGeometry(.07,8,6),hair,x,.25,.34);
     }
   }
+  const faceGear = new THREE.Group();
+  head.add(faceGear);
+  const bodyGear = new THREE.Group();
+  rig.add(bodyGear);
+  function clearGear(group: THREE.Group) {
+    group.traverse(part => { if (part instanceof THREE.Mesh) part.geometry.dispose(); });
+    group.clear();
+  }
+  function setAccessory(kind: Accessory) {
+    clearGear(faceGear);
+    clearGear(bodyGear);
+    if (kind === 'glasses') {
+      for (const x of [-.16, .16]) mesh(faceGear, new THREE.TorusGeometry(.09, .016, 6, 14), dark, x, .03, .4);
+      mesh(faceGear, new THREE.BoxGeometry(.1, .02, .02), dark, 0, .03, .43);
+    } else if (kind === 'beard') {
+      mesh(faceGear, new THREE.SphereGeometry(.18, 12, 10), cream, 0, -.2, .26);
+    } else if (kind === 'bow') {
+      mesh(bodyGear, new THREE.BoxGeometry(.28, .12, .08), gold, 0, 1.52, .42);
+      mesh(bodyGear, new THREE.SphereGeometry(.05, 8, 8), cream, 0, 1.52, .47);
+    } else if (kind === 'star') {
+      const star = mesh(bodyGear, new THREE.OctahedronGeometry(.13, 0), gold, .2, 1.12, .46);
+      star.rotation.z = Math.PI / 4;
+    }
+  }
   mesh(head, new THREE.SphereGeometry(.07, 10, 8), skin, 0, -.06, .43);
   const smile = mesh(head, new THREE.TorusGeometry(.1, .017, 6, 16, Math.PI), hair, 0, -.12, .418);
   smile.rotation.z = Math.PI;
@@ -101,18 +128,30 @@ export function createCharacter() {
   return {
     root,
     setColor(color: string) { coat.color.set(color); },
-    setAppearance(appearance:CharacterAppearance){coat.color.set(appearance.coat);skin.color.set(appearance.skin);setHair(appearance.hair);},
-    animate(dt: number, speed: number, time: number, reduced: boolean) {
+    setAppearance(appearance:CharacterAppearance){coat.color.set(appearance.coat);skin.color.set(appearance.skin);setHair(appearance.hair);setAccessory(appearance.accessory ?? 'none');},
+    animate(dt: number, speed: number, time: number, reduced: boolean, emote: Emote = null, dashing = false) {
       const stride = Math.min(speed/5, 1.3);
-      phase += dt * speed * 2.7;
-      const swing = reduced ? 0 : Math.sin(phase)*.65*stride;
+      phase += dt * speed * (dashing ? 3.6 : 2.7);
+      const swing = reduced ? 0 : Math.sin(phase)*.72*stride;
       legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
       arms[0].rotation.x = -swing*.8; arms[1].rotation.x = swing*.8;
-      rig.position.y = reduced ? 0 : Math.abs(Math.sin(phase))*.055*stride + Math.sin(time*2)*.015*(1-Math.min(stride,1));
-      rig.rotation.z=reduced?0:Math.sin(phase*.5)*.022*stride;
-      head.rotation.y=reduced?0:Math.sin(time*.75)*.045*(1-Math.min(stride,1));
-      head.rotation.z=reduced?0:Math.sin(time*.55)*.018*(1-Math.min(stride,1));
-      tail.rotation.x = reduced ? 0 : Math.sin(phase+.5)*.12*stride;
+      const idle = 1 - Math.min(stride, 1);
+      rig.position.y = reduced ? 0 : Math.abs(Math.sin(phase))*.06*stride + Math.sin(time*2)*.02*idle;
+      rig.rotation.z = reduced ? 0 : Math.sin(phase*.5)*.03*stride;
+      rig.rotation.y = 0;
+      head.rotation.y = reduced ? 0 : Math.sin(time*.75)*.06*idle;
+      head.rotation.z = reduced ? 0 : Math.sin(time*.55)*.02*idle;
+      tail.rotation.x = reduced ? 0 : Math.sin(phase+.5)*.14*stride;
+      if (!reduced && emote === 'wave') {
+        arms[1].rotation.x = -2.4;
+        arms[1].rotation.z = Math.sin(time*8)*.35;
+      }
+      if (!reduced && emote === 'dance') {
+        rig.rotation.y = Math.sin(time*6)*.35;
+        rig.position.y = Math.abs(Math.sin(time*6))*.14;
+        arms[0].rotation.z = .8;
+        arms[1].rotation.z = -.8;
+      }
     }
   };
 }

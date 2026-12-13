@@ -3,22 +3,26 @@
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {SIZE, hasMove, makeBoard, matches, settle, swap, type Cell} from './match-board';
 import MiniRecord from './MiniRecord';
+import {useI18n} from '../i18n/provider';
+import {formatNumber} from '../i18n/locale';
+import {play} from '../audio';
 
 const MOVES = 20;
 const GOAL = 2400;
 const gems = [
-  {icon: '✦', name: 'Étoile', color: '#f2c66d'},
-  {icon: '◆', name: 'Cadeau', color: '#d95951'},
-  {icon: '●', name: 'Boule', color: '#4f8d7e'},
-  {icon: '❄', name: 'Flocon', color: '#9bc7df'},
-  {icon: '▲', name: 'Sapin', color: '#397255'},
-];
+  {icon: '✦', id: 'star', color: '#f2c66d'},
+  {icon: '◆', id: 'gift', color: '#d95951'},
+  {icon: '●', id: 'bauble', color: '#4f8d7e'},
+  {icon: '❄', id: 'flake', color: '#9bc7df'},
+  {icon: '▲', id: 'tree', color: '#397255'},
+] as const;
 
 function adjacent(a: number, b: number) {
   return Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)) + Math.abs(a % SIZE - b % SIZE) === 1;
 }
 
 export default function MatchThree({onBack, onReward, bestScore}: {onBack: () => void; onReward: (score: number) => void; bestScore?: number}) {
+  const {t, locale} = useI18n();
   const [board, setBoard] = useState<Cell[]>(makeBoard);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -29,8 +33,8 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
   const locked = useRef(false);
   const won = score >= GOAL;
   const finished = !busy && (moves <= 0 || won);
-  const status = won ? 'Commande terminée !' : finished ? 'Plus de déplacements'
-    : busy ? 'Cascade en cours' : message || (selected !== null ? 'Choisis une case voisine' : 'Aligne au moins 3 symboles');
+  const status = won ? t.match.done : finished ? t.match.noMoves
+    : busy ? t.match.cascading : message || (selected !== null ? t.match.pickNeighbor : t.match.align);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -45,7 +49,7 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
     const hit = matches(swapped);
     if (!hit.size) {
       setSelected(index);
-      setMessage('Ce mouvement ne crée aucun alignement.');
+      setMessage(t.match.invalid);
       return;
     }
     const resolution = settle(swapped);
@@ -62,8 +66,8 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
       setScore(total);
       setBusy(false);
       locked.current = false;
-      if (reshuffle) setMessage('Plateau mélangé. Tes coups et ton score sont conservés.');
-      if (total >= GOAL) onReward(total);
+      if (reshuffle) setMessage(t.match.shuffled);
+      if (total >= GOAL) {play('win'); onReward(total);}
     }, reducedMotion ? 0 : 240);
   }
 
@@ -78,29 +82,29 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
     setMessage('');
   }
 
-  return <section className="mini-game match-game" aria-label="Éclats de Noël, jeu d’alignement">
+  return <section className="mini-game match-game" aria-label={t.match.label}>
     <header className="mini-game-header">
-      <button className="mini-back" onClick={onBack}>← Arcade</button>
-      <div><p className="eyebrow">Puzzle · Match 3</p><h2 tabIndex={-1}>Éclats de Noël</h2></div>
-      <button className="mini-restart" onClick={restart}>↻ Rejouer</button>
+      <button className="mini-back" onClick={onBack}>{t.arcade.back}</button>
+      <div><p className="eyebrow">{t.match.eyebrow}</p><h2 tabIndex={-1}>{t.games.match.title}</h2></div>
+      <button className="mini-restart" onClick={restart}>{t.arcade.replay}</button>
     </header>
     <div className="match-layout">
       <aside className="match-brief">
-        <span className="mini-kicker">Commande LBS</span>
-        <h3>Prépare les décorations</h3>
-        <p>Échange deux symboles voisins pour en aligner au moins trois. Les cascades multiplient les points.</p>
+        <span className="mini-kicker">{t.match.kicker}</span>
+        <h3>{t.match.headline}</h3>
+        <p>{t.match.help}</p>
         <div className="match-stats">
-          <div><span>Score · cible 2 400</span><strong>{score.toLocaleString('fr-FR')}</strong></div>
-          <div><span>Coups</span><strong>{moves}</strong></div>
+          <div><span>{t.match.score}</span><strong>{formatNumber(locale, score)}</strong></div>
+          <div><span>{t.match.moves}</span><strong>{moves}</strong></div>
         </div>
         <div className="mini-progress"><i style={{width: Math.min(100, score / GOAL * 100) + '%'}}/></div>
         <MiniRecord score={bestScore}/>
       </aside>
       <div>
-        <div className={'match-board ' + (busy ? 'is-busy' : '')} role="grid" aria-label="Grille de jeu" aria-busy={busy}>
+        <div className={'match-board ' + (busy ? 'is-busy' : '')} role="grid" aria-label={t.match.grid} aria-busy={busy}>
           {board.map((cell, index) => {
             const gem = gems[cell.type];
-            return <button key={index} role="gridcell" aria-label={gem?.name ?? 'Combinaison'} aria-selected={selected === index}
+            return <button key={index} role="gridcell" aria-label={gem ? t.match.gems[gem.id] : t.match.combo} aria-selected={selected === index}
               disabled={finished} className={'match-cell ' + (!gem ? 'matched' : '')}
               style={{'--gem': gem?.color ?? '#fff'} as CSSProperties} onClick={() => pick(index)}>
               <span>{gem?.icon}</span>
@@ -112,10 +116,10 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
     </div>
     {finished && <div className="mini-result"><div>
       <span>{won ? '✦' : '◇'}</span>
-      <h3>{won ? 'Commande validée' : 'Plus de déplacements'}</h3>
-      <p>{score.toLocaleString('fr-FR')} / 2 400 points{won ? ' · +3 tickets Oye' : ''}</p>
+      <h3>{won ? t.match.validated : t.match.noMoves}</h3>
+      <p>{t.match.result(formatNumber(locale, score), won)}</p>
       <MiniRecord score={bestScore}/>
-      <div className="mini-result-actions"><button onClick={restart}>Nouvelle partie</button><button onClick={onBack}>Retour</button></div>
+      <div className="mini-result-actions"><button onClick={restart}>{t.match.again}</button><button onClick={onBack}>{t.arcade.backShort}</button></div>
     </div></div>}
   </section>;
 }

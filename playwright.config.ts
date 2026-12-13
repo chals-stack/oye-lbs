@@ -6,7 +6,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3012',
     browserName: 'chromium',
-    channel: 'msedge',
+    locale: 'fr-FR',
     launchOptions: {args: ['--enable-unsafe-swiftshader']},
     screenshot: 'only-on-failure',
   },

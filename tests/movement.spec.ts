@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {clearSegment,findRoute,isWalkable} from '../app/movement';
 import {MISSION_STEPS,ZONE_LAYOUTS,ZONE_ORDER,unlockedZones} from '../app/lbs-layout';
+import {beginDash,isDashReady} from '../app/game';
 test('LBS: every photo-derived room objective is reachable',()=>{
   for(const id of ZONE_ORDER){
     const {spawn,target,obstacles}=ZONE_LAYOUTS[id];
@@ -28,6 +29,13 @@ test('direct route, invalid destination and campus boundaries',()=>{
   expect(isWalkable(21,0,[])).toBe(false);
   expect(findRoute({x:0,z:0},{x:23,z:0},[])).toEqual([]);
   expect(findRoute({x:0,z:0},{x:5,z:0},[{x:5,z:0,w:3,d:3}])).toEqual([]);
+});
+test('dash recharge is measured on the wall clock, not the frame step',()=>{
+  const timing=beginDash(1_000);
+  expect(timing.until-1_000).toBe(650);
+  expect(timing.readyAt-1_000).toBe(2_500);
+  expect(isDashReady(3_499,timing.readyAt)).toBe(false);
+  expect(isDashReady(3_500,timing.readyAt)).toBe(true);
 });
 test('all path segments clear a building including the player radius',()=>{
   const obstacles=[{x:0,z:0,w:6,d:5}];

@@ -1,10 +1,7 @@
-import type {Metadata} from 'next';
 import Games from './Games';
+import {buildMetadata} from '../i18n/metadata';
 
-export const metadata: Metadata = {
-  title: 'Mini-jeux — Oye',
-  description: 'Quatre mini-jeux accessibles sur téléphone et ordinateur.',
-};
+export const generateMetadata = () => buildMetadata('games');
 
 export default async function GamesPage({searchParams}: {
   searchParams: Promise<{jeu?: string | string[]}>;
