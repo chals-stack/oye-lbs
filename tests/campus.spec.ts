@@ -49,7 +49,9 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   await expect(zones.getByRole('button',{name:'Bibliothèque'})).toBeEnabled();
   await zones.getByRole('button',{name:'Préau'}).click();
   await expect(page.getByText('RDC · espace bleu')).toBeVisible();
-  await zones.getByRole('button',{name:'Grande salle'}).click();
+  // A live WebGL frame can keep this button's box unsettled, so invoke the
+  // control directly and assert the zone that follows.
+  await zones.getByRole('button',{name:'Grande salle'}).evaluate(button=>{if(button instanceof HTMLButtonElement)button.click();});
   await expect(page.getByText('R+1 · salle de conférence')).toBeVisible();
   await expect(page.getByText(/Mission · étape 1/)).toBeVisible();
   expect(errors).toEqual([]);

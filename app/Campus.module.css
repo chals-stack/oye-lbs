@@ -217,6 +217,7 @@
     left: 10px;
     right: 10px;
     width: auto;
+    margin-inline: 0;
     transform: none;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
