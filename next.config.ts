@@ -6,7 +6,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self' data:",
-  "connect-src 'self' ws://127.0.0.1:8787 ws://localhost:8787 wss://*.partykit.dev https://*.partykit.dev",
+  "connect-src 'self' ws://127.0.0.1:8787 ws://localhost:8787 wss://*.workers.dev https://*.workers.dev",
   "worker-src 'self' blob:",
   "media-src 'self' blob:",
   "object-src 'none'",

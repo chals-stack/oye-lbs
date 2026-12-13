@@ -6,6 +6,7 @@ import type {Preferences} from '../game';
 import type {RemotePeer} from '../game';
 import {useI18n} from '../i18n/provider';
 import {bindOnline} from './bridge';
+import {realtimeSocketUrl} from './socket-url';
 
 type WirePeer = {id: string; name: string; x: number; z: number; rot: number; appearance: {color: string; skin: string; hair: string; accessory: string}; emote: 'wave' | 'dance' | null};
 const hairs = new Set(['afro', 'braids', 'twists', 'short']);
@@ -119,7 +120,7 @@ export default function OnlinePanel({appearance, onPeers}: {appearance: Preferen
     const display = name.trim().slice(0, 20) || 'Awa';
     try { localStorage.setItem('oye.online-name', display); } catch { /* optional */ }
     socket.current?.close();
-    const ws = new WebSocket(url);
+    const ws = new WebSocket(realtimeSocketUrl(url, room));
     socket.current = ws;
     setStatus('connecting');
     setCode(room);

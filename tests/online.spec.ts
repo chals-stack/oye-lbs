@@ -14,6 +14,12 @@ test('the room rejects an impossible score and a teleport', () => {
   expect(room.handle('a', {type: 'chat', text: 'bonjour'}, 4000).broadcast).toMatchObject({text: 'bonjour'});
 });
 
+test('workers.dev sockets address one PartyServer room', async () => {
+  const {realtimeSocketUrl} = await import('../app/online/socket-url');
+  expect(realtimeSocketUrl('ws://127.0.0.1:8787', 'AB12')).toBe('ws://127.0.0.1:8787');
+  expect(realtimeSocketUrl('wss://oye-realtime.example.workers.dev/', 'ab12')).toBe('wss://oye-realtime.example.workers.dev/parties/main/AB12');
+});
+
 test('profile and config stay optional when the database is not configured', async ({request}) => {
   const config = await request.get('/api/config');
   expect(config.status()).toBe(200);
