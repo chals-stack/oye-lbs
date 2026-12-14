@@ -44,6 +44,9 @@ export default function Campus(){
  const arcadeRegion=useRef<HTMLDivElement>(null);
  const arcadeTrigger=useRef<HTMLElement|null>(null);
  const emoteTimer=useRef(0);
+ const lomeAccel=useRef(false);
+ const [lomeClock,setLomeClock]=useState('--:--');
+ const [lomeRush,setLomeRush]=useState(false);
  useEffect(()=>{
   let prefs={...defaults,reduced:window.matchMedia('(prefers-reduced-motion: reduce)').matches};
   if(window.matchMedia('(pointer: coarse)').matches)prefs.mode='pointer';
@@ -107,6 +110,24 @@ export default function Campus(){
   };
  },[]);
  useEffect(()=>{setMuted(preferences.muted);setMusicVolume(preferences.volume);},[preferences.muted,preferences.volume]);
+ useEffect(()=>{
+  const id=window.setInterval(()=>{
+    const fixed=new URLSearchParams(window.location.search).get('lome');
+    let minutes:number;
+    if(fixed&&/^\d{1,2}:\d{2}$/.test(fixed)){
+      const [hour,minute]=fixed.split(':').map(Number);
+      minutes=hour*60+minute;
+    }else{
+      const now=new Date();
+      minutes=now.getUTCHours()*60+now.getUTCMinutes();
+      if(lomeAccel.current)minutes=(minutes+Math.floor(performance.now()/800)*5)%(24*60);
+    }
+    input.current.lomeMinutes=minutes;
+    setLomeClock(`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`);
+    setLomeRush(minutes>=17*60&&minutes<18*60);
+  },400);
+  return()=>window.clearInterval(id);
+ },[]);
  useEffect(()=>{
   if(arcade)arcadeRegion.current?.focus();
   else if(arcadeTrigger.current){
@@ -252,6 +273,8 @@ export default function Campus(){
   <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color,color:preferences.skin}}>●</span><div><strong>{t.campus.avatarTitle}</strong><small>{t.campus.avatarMeta(hairName,preferences.mode==='pointer')}</small></div></div>
   <div className={styles.emotes}>{(['wave','dance'] as const).map(kind=><button key={kind} className="panel" onClick={()=>triggerEmote(kind)}>{kind==='wave'?'👋': '💃'} <span>{kind==='wave'?t.campus.wave:t.campus.dance}</span></button>)}</div>
   <footer className="panel game-help">{!ready?t.campus.loading:gameState.guiding?t.campus.helpGuide:preferences.mode==='pointer'?t.campus.helpPointer:t.campus.helpKeys}</footer>
+  <div className="panel lome-clock" aria-live="polite"><span>{t.campus.lomeTime(lomeClock)}</span>{lomeRush&&<strong>{t.campus.rush}</strong>}<button type="button" onClick={()=>{lomeAccel.current=!lomeAccel.current;}}>{t.campus.accelerate}</button></div>
+  <p className="osm-credit">{t.campus.mapCredit}</p>
   {!settings&&!overview&&gameState.canInteract&&!gameState.completed&&stepCopy&&<button className="action-button" onClick={()=>engine.current?.interact()}><span>E</span><strong>{stepCopy.action}</strong></button>}
   {!settings&&preferences.mode==='keys'&&<div className="direction-pad" aria-label={t.campus.touchPad}>{directions.map(([label,key],i)=>key?<button key={key} aria-label={key==='arrowup'?t.campus.forward:key==='arrowdown'?t.campus.back:key==='arrowleft'?t.campus.left:t.campus.right} className="panel direction" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);input.current.keys.add(key)}} onPointerUp={()=>input.current.keys.delete(key)} onPointerCancel={()=>input.current.keys.delete(key)} onLostPointerCapture={()=>input.current.keys.delete(key)}>{label}</button>:<span key={i}/>)}</div>}
   {!settings&&preferences.mode==='pointer'&&<div className="panel pointer-label">◎ <span>{t.campus.pointerHint}</span></div>}
