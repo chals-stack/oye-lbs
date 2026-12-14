@@ -52,6 +52,7 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
       setMessage(t.match.invalid);
       return;
     }
+    play('tap');
     const resolution = settle(swapped);
     const total = score + resolution.points;
     const reshuffle = total < GOAL && moves > 1 && !hasMove(resolution.board);

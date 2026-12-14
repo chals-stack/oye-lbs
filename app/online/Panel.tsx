@@ -1,14 +1,14 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import type {Accessory, HairStyle} from '../character';
+import type {Accessory, HairStyle, HatStyle} from '../character';
 import type {Preferences} from '../game';
 import type {RemotePeer} from '../game';
 import {useI18n} from '../i18n/provider';
 import {bindOnline} from './bridge';
 import {realtimeSocketUrl} from './socket-url';
 
-type WirePeer = {id: string; name: string; x: number; z: number; rot: number; appearance: {color: string; skin: string; hair: string; accessory: string}; emote: 'wave' | 'dance' | null};
+type WirePeer = {id: string; name: string; x: number; z: number; rot: number; appearance: {color: string; skin: string; hair: string; accessory: string; hairColor?: string; bottom?: string; hat?: string}; emote: 'wave' | 'dance' | null};
 const hairs = new Set(['afro', 'braids', 'twists', 'short']);
 const accessories = new Set(['none', 'glasses', 'bow', 'star', 'beard']);
 
@@ -23,6 +23,9 @@ function asRemote(peer: WirePeer): RemotePeer {
     id: peer.id, name: peer.name, x: peer.x, z: peer.z, rot: peer.rot,
     color: peer.appearance.color, skin: peer.appearance.skin,
     hair: (hairs.has(peer.appearance.hair) ? peer.appearance.hair : 'afro') as HairStyle,
+    hairColor: peer.appearance.hairColor ?? '#241815',
+    bottom: peer.appearance.bottom ?? '#243044',
+    hat: (peer.appearance.hat === 'beanie' || peer.appearance.hat === 'beret' || peer.appearance.hat === 'none' || peer.appearance.hat === 'santa' ? peer.appearance.hat : 'santa') as HatStyle,
     accessory: (accessories.has(peer.appearance.accessory) ? peer.appearance.accessory : 'none') as Accessory,
     emote: peer.emote,
   };
@@ -128,12 +131,12 @@ export default function OnlinePanel({appearance, onPeers}: {appearance: Preferen
       send.current = payload => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(payload)); };
       send.current({
         type: 'hello', room, name: display,
-        appearance: {color: appearanceRef.current.color, skin: appearanceRef.current.skin, hair: appearanceRef.current.hair, accessory: appearanceRef.current.accessory},
+        appearance: {color: appearanceRef.current.color, skin: appearanceRef.current.skin, hair: appearanceRef.current.hair, accessory: appearanceRef.current.accessory, hairColor: appearanceRef.current.hairColor, bottom: appearanceRef.current.bottom, hat: appearanceRef.current.hat},
       });
       if (persisted && player) {
         void fetch('/api/profile', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({
           id: player, name: display,
-          appearance: {color: appearanceRef.current.color, skin: appearanceRef.current.skin, hair: appearanceRef.current.hair, accessory: appearanceRef.current.accessory},
+          appearance: {color: appearanceRef.current.color, skin: appearanceRef.current.skin, hair: appearanceRef.current.hair, accessory: appearanceRef.current.accessory, hairColor: appearanceRef.current.hairColor, bottom: appearanceRef.current.bottom, hat: appearanceRef.current.hat},
         })});
       }
     };

@@ -77,10 +77,10 @@ export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () =>
           play('win');
           onReward(result);
         }
-      } else setFeedback(t.memory.miss);
+      } else { setFeedback(t.memory.miss); play('hit'); }
       selection.current = [];
       setOpen([]);
-    }, pair ? 330 : 730);
+    }, pair ? 280 : 420);
   }
 
   function restart() {

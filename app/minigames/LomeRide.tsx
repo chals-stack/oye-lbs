@@ -50,7 +50,7 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
    g.time=Math.min(FINISH_SECONDS,g.time+dt);
    g.speed=Math.min(.64,.36+g.time*.008);
    g.score+=dt*90*(1+g.speed);
-   g.lane+=(g.target-g.lane)*Math.min(1,dt*11);
+   g.lane+=(g.target-g.lane)*Math.min(1,dt*16);
    g.spawn-=dt;
    if(g.spawn<=0){spawn();g.spawn=Math.max(.72,1.22-g.time*.012);}
    for(const object of g.objects){

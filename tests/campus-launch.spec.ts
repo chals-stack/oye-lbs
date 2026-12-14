@@ -31,7 +31,7 @@ test('campus restores a completed mission checkpoint and handles context loss', 
   await expect(page.getByText('🎁 1 / 4')).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Rayon Finance'})).toBeVisible();
   await expect(page.getByRole('button', {name: 'Bibliothèque'})).toHaveAttribute('aria-current', 'page');
-  await page.locator('canvas').dispatchEvent('webglcontextlost');
+  await page.locator('canvas[data-engine]').dispatchEvent('webglcontextlost');
   await expect(page.getByRole('heading', {name: 'Le campus en mode léger'})).toBeVisible();
 });
 

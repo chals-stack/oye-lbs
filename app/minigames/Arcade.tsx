@@ -6,9 +6,9 @@ import {useEffect, useRef, useState, type ReactNode} from 'react';
 import './arcade-launch.css';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
-import {play} from '../audio';
+import {play, setMusicDuck} from '../audio';
 
-export type Game = 'hub' | 'match' | 'ride' | 'memory' | 'drop';
+export type Game = 'hub' | 'match' | 'ride' | 'memory' | 'drop' | 'catch' | 'snowball';
 type Activity = Exclude<Game, 'hub'>;
 
 function GameLoading() {
@@ -19,15 +19,20 @@ const MatchThree = dynamic(() => import('./MatchThree'), {ssr: false, loading: (
 const MemoryGame = dynamic(() => import('./MemoryGame'), {ssr: false, loading: () => <GameLoading/>});
 const LomeRide = dynamic(() => import('./LomeRide'), {ssr: false, loading: () => <GameLoading/>});
 const GiftDrop = dynamic(() => import('./GiftDrop'), {ssr: false, loading: () => <GameLoading/>});
+const PresentCatch = dynamic(() => import('./PresentCatch'), {ssr: false, loading: () => <GameLoading/>});
+const Snowball = dynamic(() => import('./Snowball'), {ssr: false, loading: () => <GameLoading/>});
 
-const gameViews = {match: MatchThree, ride: LomeRide, memory: MemoryGame, drop: GiftDrop} as const;
+const gameViews = {match: MatchThree, ride: LomeRide, memory: MemoryGame, drop: GiftDrop, catch: PresentCatch, snowball: Snowball} as const;
 const art: Record<Activity, ReactNode> = {
   match: <div className="game-card-art"><i>✦</i><i>◆</i><i>●</i><i>▲</i><i>❄</i></div>,
   ride: <div className="ride-card-art"><span>LOMÉ</span><div>🏍</div></div>,
   memory: <div className="memory-card-art"><i>🎄</i><i>?</i><i>⭐</i><i>?</i></div>,
   drop: <div className="drop-card-art"><span>🎁</span><i>⭐</i><b>LBS</b></div>,
+  catch: <div className="drop-card-art"><span>🎁</span><i>✨</i><b>LBS</b></div>,
+  snowball: <div className="game-card-art"><i>❄</i><i>❄</i><i>🔔</i></div>,
 };
-const order = ['match', 'ride', 'memory', 'drop'] as const;
+const passport = ['match', 'ride', 'memory', 'drop'] as const;
+const order = [...passport, 'catch', 'snowball'] as const;
 
 type ArcadeProps = {
   tickets: number;
@@ -51,7 +56,10 @@ export default function Arcade({
   const selected = game === 'hub' ? null : game;
   const GameView = selected ? gameViews[selected] : null;
 
-  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+  useEffect(() => {
+    setMusicDuck(true);
+    return () => { setMusicDuck(false); window.clearTimeout(toastTimer.current); };
+  }, []);
   useEffect(() => {
     const surface = overlay.current;
     if (!surface) return;
@@ -117,9 +125,9 @@ export default function Arcade({
         </div>
       </header>
       <section className="arcade-passport" aria-label={t.arcade.passportAria}>
-        <h3>{stamps.length === 4 ? t.arcade.passportDone : t.arcade.passport(stamps.length)}</h3>
-        {stamps.length < 4 && <p className="arcade-passport-help">{t.arcade.passportHelp}</p>}
-        <ul>{order.map(id =>
+        <h3>{passport.filter(id => stamps.includes(id)).length === 4 ? t.arcade.passportDone : t.arcade.passport(passport.filter(id => stamps.includes(id)).length)}</h3>
+        {passport.filter(id => stamps.includes(id)).length < 4 && <p className="arcade-passport-help">{t.arcade.passportHelp}</p>}
+        <ul>{passport.map(id =>
           <li key={id} data-earned={stamps.includes(id)}>{stamps.includes(id) ? '✓' : '○'} {t.arcade.places[id]}</li>
         )}</ul>
       </section>

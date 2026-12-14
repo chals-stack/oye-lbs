@@ -54,7 +54,7 @@ test('mobile french and english layouts', async ({browser}) => {
     const context = await browser.newContext({locale, viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
     const page = await context.newPage();
     await page.goto('/');
-    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page.locator('canvas[data-engine]')).toBeVisible();
     const plan = page.getByRole('button', {name: /Plan du campus|Campus map/});
     const gifts = page.getByText(/🎁 0 \/ 4/);
     await expect(plan).toBeVisible();

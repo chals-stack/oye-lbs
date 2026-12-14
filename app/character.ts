@@ -9,149 +9,230 @@ export const HAIR_STYLES = [
   {id:'afro',value:'afro'}, {id:'braids',value:'braids'},
   {id:'twists',value:'twists'}, {id:'short',value:'short'},
 ] as const;
+export const HAIR_COLORS = [
+  {id:'ink',value:'#241815'}, {id:'brown',value:'#6a3b22'},
+  {id:'auburn',value:'#8d3d24'}, {id:'blonde',value:'#e0b15a'},
+] as const;
+export const HATS = [
+  {id:'santa',value:'santa'}, {id:'beanie',value:'beanie'},
+  {id:'beret',value:'beret'}, {id:'none',value:'none'},
+] as const;
+export const BOTTOMS = [
+  {id:'navy',value:'#243044'}, {id:'pine',value:'#1f4a3a'},
+  {id:'red',value:'#7a2e32'}, {id:'cream',value:'#efe2c8'},
+] as const;
 export type HairStyle = typeof HAIR_STYLES[number]['value'];
 export type SkinId = typeof SKIN_TONES[number]['id'];
+export type HatStyle = typeof HATS[number]['value'];
 export type Accessory = 'none' | 'glasses' | 'bow' | 'star' | 'beard';
 export type Emote = 'wave' | 'dance' | null;
-export type CharacterAppearance = {skin:string;hair:HairStyle;coat:string;accessory?:Accessory};
-export const DEFAULT_APPEARANCE:CharacterAppearance={skin:'#71442e',hair:'afro',coat:'#ce4b48',accessory:'none'};
+export type CharacterAppearance = {
+  skin: string;
+  hair: HairStyle;
+  hairColor: string;
+  coat: string;
+  bottom: string;
+  hat: HatStyle;
+  accessory?: Accessory;
+};
+export const DEFAULT_APPEARANCE: CharacterAppearance = {
+  skin: '#71442e', hair: 'afro', hairColor: '#241815', coat: '#ce4b48', bottom: '#243044', hat: 'santa', accessory: 'none',
+};
 
-/** Procedural winter avatar. The root faces +Z; limbs pivot at their joints. */
+/** Low-poly humanoid. The root sits on the ground; feet rest at local y = 0. */
 export function createCharacter() {
   const root = new THREE.Group();
-  const rig = new THREE.Group();
-  root.add(rig);
-  const coat = new THREE.MeshStandardMaterial({ color: '#ce4b48', roughness: .85 });
-  const cream = new THREE.MeshStandardMaterial({ color: '#fff1d7', roughness: 1 });
-  const skin = new THREE.MeshStandardMaterial({ color: DEFAULT_APPEARANCE.skin, roughness: .9 });
-  const dark = new THREE.MeshStandardMaterial({ color: '#263b45', roughness: .85 });
-  const hair = new THREE.MeshStandardMaterial({ color: '#392a29', roughness: 1 });
-  const gold = new THREE.MeshStandardMaterial({ color: '#e9b35e', roughness: .6 });
-  function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) {
-    const part = new THREE.Mesh(geometry, material);
-    part.position.set(x, y, z); part.castShadow = true; part.receiveShadow = true;
-    parent.add(part); return part;
+  const hips = new THREE.Group();
+  hips.position.y = 0.96;
+  root.add(hips);
+  const top = new THREE.MeshStandardMaterial({color: DEFAULT_APPEARANCE.coat, roughness: .72});
+  const pants = new THREE.MeshStandardMaterial({color: DEFAULT_APPEARANCE.bottom, roughness: .8});
+  const cream = new THREE.MeshStandardMaterial({color: '#fff1d7', roughness: .9});
+  const skin = new THREE.MeshStandardMaterial({color: DEFAULT_APPEARANCE.skin, roughness: .82});
+  const dark = new THREE.MeshStandardMaterial({color: '#263b45', roughness: .8});
+  const hairMat = new THREE.MeshStandardMaterial({color: DEFAULT_APPEARANCE.hairColor, roughness: .95});
+  const gold = new THREE.MeshStandardMaterial({color: '#e9b35e', roughness: .55});
+  const shoeMat = new THREE.MeshStandardMaterial({color: '#2a211c', roughness: .7});
+
+  function part(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
   }
-  // Slightly oversized winter silhouette: readable from the isometric camera.
-  mesh(rig, new THREE.CapsuleGeometry(.43, .52, 8, 18), coat, 0, 1.18, 0);
-  const shoulderCape = mesh(rig, new THREE.SphereGeometry(.48, 18, 10, 0, Math.PI*2, 0, Math.PI/2), coat, 0, 1.45, 0);
-  shoulderCape.scale.z=.88;
-  // Cream zipper, two buttons and padded pockets.
-  mesh(rig, new THREE.BoxGeometry(.035, .65, .035), cream, 0, 1.2, .42);
-  for (const x of [-.24, .24]) mesh(rig, new THREE.BoxGeometry(.19, .16, .07), coat, x, 1, .35);
-  for (const y of [1.18, 1.39]) mesh(rig, new THREE.SphereGeometry(.045, 8, 8), gold, .07, y, .42);
-  const head = new THREE.Group(); head.position.y = 1.94; rig.add(head);
-  mesh(head, new THREE.SphereGeometry(.44, 20, 16), skin, 0, 0, 0);
-  for (const x of [-.43, .43]) mesh(head, new THREE.SphereGeometry(.1, 10, 8), skin, x, -.02, 0);
+
+  part(hips, new THREE.SphereGeometry(.2, 14, 10), top, 0, 0, 0);
+  const spine = new THREE.Group();
+  spine.position.y = .16;
+  hips.add(spine);
+  part(spine, new THREE.CapsuleGeometry(.24, .28, 6, 12), top, 0, .22, 0);
+  part(spine, new THREE.BoxGeometry(.03, .32, .03), cream, 0, .22, .22);
+  part(spine, new THREE.SphereGeometry(.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), top, 0, .42, 0);
+
+  const head = new THREE.Group();
+  head.position.y = .62;
+  spine.add(head);
+  part(head, new THREE.SphereGeometry(.23, 18, 14), skin, 0, .08, 0);
   for (const x of [-.16, .16]) {
-    mesh(head, new THREE.SphereGeometry(.055, 12, 8), dark, x, .025, .395);
-    mesh(head, new THREE.SphereGeometry(.017, 8, 8), cream, x-.014, .043, .443);
-    mesh(head, new THREE.BoxGeometry(.13, .035, .04), hair, x, .14, .39);
+    part(head, new THREE.SphereGeometry(.035, 10, 8), dark, x, .1, .2);
+    part(head, new THREE.SphereGeometry(.012, 8, 8), cream, x - .01, .112, .228);
   }
-  const hairGroup=new THREE.Group();head.add(hairGroup);
-  function clearHair(){hairGroup.traverse(part=>{if(part instanceof THREE.Mesh)part.geometry.dispose();});hairGroup.clear();}
-  function setHair(style:HairStyle){
-    clearHair();
-    if(style==='afro'){
-      for(const [x,y,z,r] of [[-.32,.28,.12,.17],[-.18,.42,.14,.19],[0,.46,.13,.2],[.18,.42,.14,.19],[.32,.28,.12,.17],[-.35,.14,.1,.13],[.35,.14,.1,.13]] as [number,number,number,number][])
-        mesh(hairGroup,new THREE.SphereGeometry(r,12,10),hair,x,y,z);
-    }else if(style==='braids'){
-      for(const x of [-.3,-.18,-.06,.06,.18,.3]){
-        mesh(hairGroup,new THREE.CapsuleGeometry(.055,.19,4,8),hair,x,.34,.19);
-        if(Math.abs(x)>.2)for(const y of [-.07,-.24,-.4])mesh(hairGroup,new THREE.SphereGeometry(.075,8,6),hair,x*1.25,y,-.05);
+  part(head, new THREE.SphereGeometry(.035, 8, 8), skin, 0, .04, .22);
+  const smile = part(head, new THREE.TorusGeometry(.06, .012, 6, 12, Math.PI), hairMat, 0, -.02, .21);
+  smile.rotation.z = Math.PI;
+
+  const hairGroup = new THREE.Group();
+  head.add(hairGroup);
+  function clearGroup(group: THREE.Group) {
+    group.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
+    group.clear();
+  }
+  function setHair(style: HairStyle) {
+    clearGroup(hairGroup);
+    if (style === 'afro') {
+      for (const [x, y, z, r] of [[-.16, .22, .04, .1], [-.08, .3, .05, .11], [0, .32, .04, .12], [.08, .3, .05, .11], [.16, .22, .04, .1]] as [number, number, number, number][])
+        part(hairGroup, new THREE.SphereGeometry(r, 10, 8), hairMat, x, y, z);
+    } else if (style === 'braids') {
+      for (const x of [-.14, -.05, .05, .14]) {
+        part(hairGroup, new THREE.CapsuleGeometry(.035, .16, 4, 6), hairMat, x, .2, .08);
+        part(hairGroup, new THREE.SphereGeometry(.045, 8, 6), hairMat, x * 1.3, -.05, -.02);
       }
-    }else if(style==='twists'){
-      for(const x of [-.29,-.14,0,.14,.29]){
-        mesh(hairGroup,new THREE.CapsuleGeometry(.065,.15,4,8),hair,x,.38,.18);
-        for(const y of [-.06,-.2])mesh(hairGroup,new THREE.SphereGeometry(.09,8,6),hair,x*1.25,y,.05);
+    } else if (style === 'twists') {
+      for (const x of [-.12, 0, .12]) {
+        part(hairGroup, new THREE.CapsuleGeometry(.04, .14, 4, 6), hairMat, x, .24, .06);
+        part(hairGroup, new THREE.SphereGeometry(.05, 8, 6), hairMat, x * 1.2, .02, .02);
       }
-    }else{
-      const cap=mesh(hairGroup,new THREE.SphereGeometry(.45,18,12,0,Math.PI*2,0,Math.PI/2),hair,0,.2,0);
-      cap.scale.y=.66;
-      for(const x of [-.25,-.12,0,.12,.25])mesh(hairGroup,new THREE.SphereGeometry(.07,8,6),hair,x,.25,.34);
+    } else {
+      const cap = part(hairGroup, new THREE.SphereGeometry(.24, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), hairMat, 0, .16, 0);
+      cap.scale.y = .62;
     }
   }
+
+  const hatGroup = new THREE.Group();
+  hatGroup.position.y = .28;
+  head.add(hatGroup);
+  function setHat(style: HatStyle) {
+    clearGroup(hatGroup);
+    hatGroup.visible = style !== 'none';
+    if (style === 'santa') {
+      const crown = part(hatGroup, new THREE.ConeGeometry(.2, .34, 14), top, .02, .16, 0);
+      crown.rotation.z = -.35;
+      part(hatGroup, new THREE.CylinderGeometry(.22, .22, .06, 14), cream, 0, 0, 0);
+      part(hatGroup, new THREE.SphereGeometry(.07, 10, 8), cream, -.08, .32, 0);
+    } else if (style === 'beanie') {
+      part(hatGroup, new THREE.SphereGeometry(.24, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), top, 0, .04, 0);
+      part(hatGroup, new THREE.SphereGeometry(.06, 8, 8), cream, 0, .26, 0);
+    } else if (style === 'beret') {
+      const beret = part(hatGroup, new THREE.SphereGeometry(.26, 14, 8), pants, 0, .06, 0);
+      beret.scale.y = .35;
+    }
+  }
+
   const faceGear = new THREE.Group();
   head.add(faceGear);
   const bodyGear = new THREE.Group();
-  rig.add(bodyGear);
-  function clearGear(group: THREE.Group) {
-    group.traverse(part => { if (part instanceof THREE.Mesh) part.geometry.dispose(); });
-    group.clear();
-  }
+  spine.add(bodyGear);
   function setAccessory(kind: Accessory) {
-    clearGear(faceGear);
-    clearGear(bodyGear);
+    clearGroup(faceGear);
+    clearGroup(bodyGear);
     if (kind === 'glasses') {
-      for (const x of [-.16, .16]) mesh(faceGear, new THREE.TorusGeometry(.09, .016, 6, 14), dark, x, .03, .4);
-      mesh(faceGear, new THREE.BoxGeometry(.1, .02, .02), dark, 0, .03, .43);
+      for (const x of [-.09, .09]) part(faceGear, new THREE.TorusGeometry(.05, .01, 6, 12), dark, x, .1, .2);
+      part(faceGear, new THREE.BoxGeometry(.06, .012, .012), dark, 0, .1, .22);
     } else if (kind === 'beard') {
-      mesh(faceGear, new THREE.SphereGeometry(.18, 12, 10), cream, 0, -.2, .26);
+      part(faceGear, new THREE.SphereGeometry(.1, 10, 8), cream, 0, -.08, .14);
     } else if (kind === 'bow') {
-      mesh(bodyGear, new THREE.BoxGeometry(.28, .12, .08), gold, 0, 1.52, .42);
-      mesh(bodyGear, new THREE.SphereGeometry(.05, 8, 8), cream, 0, 1.52, .47);
+      part(bodyGear, new THREE.BoxGeometry(.16, .07, .04), gold, 0, .34, .22);
     } else if (kind === 'star') {
-      const star = mesh(bodyGear, new THREE.OctahedronGeometry(.13, 0), gold, .2, 1.12, .46);
+      const star = part(bodyGear, new THREE.OctahedronGeometry(.07, 0), gold, .12, .16, .24);
       star.rotation.z = Math.PI / 4;
     }
   }
-  mesh(head, new THREE.SphereGeometry(.07, 10, 8), skin, 0, -.06, .43);
-  const smile = mesh(head, new THREE.TorusGeometry(.1, .017, 6, 16, Math.PI), hair, 0, -.12, .418);
-  smile.rotation.z = Math.PI;
-  // A raised, tilted Santa hat leaves the hairstyle and face readable.
-  const hat=new THREE.Group();hat.position.set(.07,.44,-.04);hat.rotation.z=-.26;head.add(hat);
-  const crown=mesh(hat,new THREE.ConeGeometry(.36,.53,20),coat,0,.22,-.03);crown.rotation.z=-.18;
-  const brim=mesh(hat,new THREE.CylinderGeometry(.37,.37,.11,20),cream,0,-.04,0);brim.scale.z=.9;
-  mesh(hat,new THREE.SphereGeometry(.13,12,10),cream,-.13,.5,-.03);
-  const scarf = mesh(rig, new THREE.TorusGeometry(.31, .13, 8, 20), gold, 0, 1.62, 0);
-  scarf.rotation.x = Math.PI/2;
-  const tail = mesh(rig, new THREE.BoxGeometry(.18, .45, .09), gold, .25, 1.38, .43);
-  tail.rotation.z = -.18;
-  // A small backpack gives the silhouette detail from the follow camera.
-  mesh(rig, new THREE.BoxGeometry(.52, .6, .23), dark, 0, 1.2, -.4);
-  mesh(rig, new THREE.BoxGeometry(.36, .2, .08), gold, 0, 1.05, -.55);
-  const badge=mesh(rig,new THREE.OctahedronGeometry(.1,0),gold,0,1.29,-.535);badge.rotation.z=Math.PI/4;
-  const arms: THREE.Group[] = [], legs: THREE.Group[] = [];
+
+  const arms: THREE.Group[] = [];
+  const forearms: THREE.Group[] = [];
+  const thighs: THREE.Group[] = [];
+  const shins: THREE.Group[] = [];
   for (const side of [-1, 1]) {
-    const arm = new THREE.Group(); arm.position.set(side*.47, 1.47, 0); rig.add(arm);
-    mesh(arm, new THREE.CapsuleGeometry(.14, .35, 4, 10), coat, 0, -.24, 0);
-    mesh(arm, new THREE.SphereGeometry(.15, 10, 10), cream, 0, -.53, 0);
-    arm.rotation.z = side*.12; arms.push(arm);
-    const leg = new THREE.Group(); leg.position.set(side*.22, .75, 0); rig.add(leg);
-    mesh(leg, new THREE.CapsuleGeometry(.15, .32, 4, 10), dark, 0, -.22, 0);
-    mesh(leg, new THREE.BoxGeometry(.32, .22, .46), dark, 0, -.58, .08);
-    mesh(leg, new THREE.BoxGeometry(.33, .06, .47), cream, 0, -.68, .08);
-    legs.push(leg);
+    const arm = new THREE.Group();
+    arm.position.set(side * .3, .46, 0);
+    spine.add(arm);
+    part(arm, new THREE.CapsuleGeometry(.055, .16, 4, 8), top, 0, -.14, 0);
+    const forearm = new THREE.Group();
+    forearm.position.y = -.28;
+    arm.add(forearm);
+    part(forearm, new THREE.CapsuleGeometry(.048, .14, 4, 8), top, 0, -.12, 0);
+    part(forearm, new THREE.SphereGeometry(.055, 8, 8), skin, 0, -.24, 0);
+    arms.push(arm);
+    forearms.push(forearm);
+
+    const thigh = new THREE.Group();
+    thigh.position.set(side * .11, -.02, 0);
+    hips.add(thigh);
+    part(thigh, new THREE.CapsuleGeometry(.07, .34, 4, 8), pants, 0, -.32, 0);
+    const shin = new THREE.Group();
+    shin.position.y = -.65;
+    thigh.add(shin);
+    part(shin, new THREE.CapsuleGeometry(.05, .16, 4, 8), pants, 0, -.1, 0);
+    const foot = part(shin, new THREE.BoxGeometry(.12, .06, .2), shoeMat, 0, -.26, .04);
+    foot.name = 'foot';
+    thighs.push(thigh);
+    shins.push(shin);
   }
+
   let phase = 0;
   setHair(DEFAULT_APPEARANCE.hair);
+  setHat(DEFAULT_APPEARANCE.hat);
+  setAccessory('none');
+
   return {
     root,
-    setColor(color: string) { coat.color.set(color); },
-    setAppearance(appearance:CharacterAppearance){coat.color.set(appearance.coat);skin.color.set(appearance.skin);setHair(appearance.hair);setAccessory(appearance.accessory ?? 'none');},
+    setColor(color: string) { top.color.set(color); },
+    setAppearance(appearance: Partial<CharacterAppearance>) {
+      if (appearance.coat) top.color.set(appearance.coat);
+      if (appearance.bottom) pants.color.set(appearance.bottom);
+      if (appearance.skin) skin.color.set(appearance.skin);
+      if (appearance.hairColor) hairMat.color.set(appearance.hairColor);
+      if (appearance.hair) setHair(appearance.hair);
+      if (appearance.hat) setHat(appearance.hat);
+      if (appearance.accessory) setAccessory(appearance.accessory);
+    },
     animate(dt: number, speed: number, time: number, reduced: boolean, emote: Emote = null, dashing = false) {
-      const stride = Math.min(speed/5, 1.3);
-      phase += dt * speed * (dashing ? 3.6 : 2.7);
-      const swing = reduced ? 0 : Math.sin(phase)*.72*stride;
-      legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
-      arms[0].rotation.x = -swing*.8; arms[1].rotation.x = swing*.8;
+      const stride = Math.min(speed / 4.2, 1.35);
+      const running = dashing || speed > 6;
+      phase += dt * (running ? 11 : 7.2) * Math.max(stride, reduced ? 0 : .15);
+      const swing = reduced ? 0 : Math.sin(phase) * (running ? .85 : .62) * Math.max(stride, .05);
+      const plant = reduced ? 0 : Math.max(0, Math.sin(phase));
+      thighs[0].rotation.x = swing;
+      thighs[1].rotation.x = -swing;
+      shins[0].rotation.x = Math.max(0, -swing) * .85;
+      shins[1].rotation.x = Math.max(0, swing) * .85;
+      arms[0].rotation.x = -swing * .75;
+      arms[1].rotation.x = swing * .75;
+      forearms[0].rotation.x = Math.max(0, swing) * .4;
+      forearms[1].rotation.x = Math.max(0, -swing) * .4;
       const idle = 1 - Math.min(stride, 1);
-      rig.position.y = reduced ? 0 : Math.abs(Math.sin(phase))*.06*stride + Math.sin(time*2)*.02*idle;
-      rig.rotation.z = reduced ? 0 : Math.sin(phase*.5)*.03*stride;
-      rig.rotation.y = 0;
-      head.rotation.y = reduced ? 0 : Math.sin(time*.75)*.06*idle;
-      head.rotation.z = reduced ? 0 : Math.sin(time*.55)*.02*idle;
-      tail.rotation.x = reduced ? 0 : Math.sin(phase+.5)*.14*stride;
+      hips.position.y = .96 + (reduced ? 0 : plant * .035 * stride + Math.sin(time * 1.6) * .012 * idle);
+      spine.rotation.x = reduced ? 0 : running ? .12 : stride * .04;
+      spine.rotation.y = reduced ? 0 : Math.sin(phase * .5) * .04 * stride;
+      head.rotation.y = reduced ? 0 : Math.sin(time * .7) * .08 * idle;
+      head.rotation.z = 0;
       if (!reduced && emote === 'wave') {
-        arms[1].rotation.x = -2.4;
-        arms[1].rotation.z = Math.sin(time*8)*.35;
+        arms[1].rotation.x = -2.5;
+        arms[1].rotation.z = -.35 + Math.sin(time * 8) * .35;
+        forearms[1].rotation.x = -.4;
       }
       if (!reduced && emote === 'dance') {
-        rig.rotation.y = Math.sin(time*6)*.35;
-        rig.position.y = Math.abs(Math.sin(time*6))*.14;
-        arms[0].rotation.z = .8;
-        arms[1].rotation.z = -.8;
+        hips.rotation.y = Math.sin(time * 6) * .35;
+        hips.position.y = .96 + Math.abs(Math.sin(time * 6)) * .08;
+        arms[0].rotation.z = .9;
+        arms[1].rotation.z = -.9;
+      } else {
+        hips.rotation.y = 0;
+        arms[0].rotation.z = .08;
+        if (emote !== 'wave') arms[1].rotation.z = -.08;
       }
-    }
+    },
   };
 }

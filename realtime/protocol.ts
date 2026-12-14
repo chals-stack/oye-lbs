@@ -1,21 +1,33 @@
-export const GAMES = ['match', 'ride', 'memory', 'drop'] as const;
+export const GAMES = ['match', 'ride', 'memory', 'drop', 'catch', 'snowball'] as const;
 export type GameId = typeof GAMES[number];
 export const SCORE_LIMITS: Record<GameId, {min: number; max: number}> = {
   match: {min: 1, max: 20000},
   ride: {min: 1, max: 30000},
   memory: {min: 1, max: 3000},
   drop: {min: 1, max: 80},
+  catch: {min: 1, max: 80},
+  snowball: {min: 1, max: 40},
 };
 export const TICKET_REWARDS: Record<GameId, {goal: number; tickets: number}> = {
   match: {goal: 2400, tickets: 3},
   ride: {goal: 1800, tickets: 4},
   memory: {goal: 500, tickets: 2},
   drop: {goal: 12, tickets: 3},
+  catch: {goal: 8, tickets: 3},
+  snowball: {goal: 6, tickets: 3},
 };
 export const MAX_PLAYERS = 8;
 export const MAX_SPEED = 12;
 
-export type Appearance = {color: string; skin: string; hair: string; accessory: string};
+export type Appearance = {
+  color: string;
+  skin: string;
+  hair: string;
+  accessory: string;
+  hairColor: string;
+  bottom: string;
+  hat: string;
+};
 export type EmoteName = 'wave' | 'dance';
 
 export type Peer = {
@@ -45,6 +57,7 @@ export type ServerMsg =
 const hex = /^#[0-9a-fA-F]{6}$/;
 const hairs = new Set(['afro', 'braids', 'twists', 'short']);
 const accessories = new Set(['none', 'glasses', 'bow', 'star', 'beard']);
+const hats = new Set(['santa', 'beanie', 'beret', 'none']);
 
 export function cleanName(value: unknown) {
   if (typeof value !== 'string') return '';
@@ -65,7 +78,10 @@ export function cleanAppearance(value: unknown): Appearance | null {
   if (typeof item.skin !== 'string' || !hex.test(item.skin)) return null;
   if (typeof item.hair !== 'string' || !hairs.has(item.hair)) return null;
   if (typeof item.accessory !== 'string' || !accessories.has(item.accessory)) return null;
-  return {color: item.color, skin: item.skin, hair: item.hair, accessory: item.accessory};
+  const hairColor = typeof item.hairColor === 'string' && hex.test(item.hairColor) ? item.hairColor : '#241815';
+  const bottom = typeof item.bottom === 'string' && hex.test(item.bottom) ? item.bottom : '#243044';
+  const hat = typeof item.hat === 'string' && hats.has(item.hat) ? item.hat : 'santa';
+  return {color: item.color, skin: item.skin, hair: item.hair, accessory: item.accessory, hairColor, bottom, hat};
 }
 
 export function parseClientMsg(raw: unknown): ClientMsg | null {

@@ -44,8 +44,9 @@ export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(sc
     const first=g.nextId<=3, roll=Math.random();
     const kind=first||roll<.68?'gift':roll<.88?'star':'coal';
     const x=first?[.5,.36,.64][g.nextId-1]:.09+Math.random()*.82;
-    g.drops.push({id:g.nextId++,x,y:-.05,speed:.27+Math.random()*.15,kind,spin:Math.random()*6});
-    g.spawn=first?.48:.31+Math.random()*.24;
+    const rush=1+(30-g.time)/18;
+    g.drops.push({id:g.nextId++,x,y:-.05,speed:(.24+Math.random()*.1)*rush,kind,spin:Math.random()*6});
+    g.spawn=first?.48:Math.max(.22,.42- (30-g.time)*.006);
    }
    for(const drop of g.drops){
     const previousY=drop.y;
