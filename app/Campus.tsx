@@ -111,7 +111,7 @@ export default function Campus(){
  },[]);
  useEffect(()=>{setMuted(preferences.muted);setMusicVolume(preferences.volume);},[preferences.muted,preferences.volume]);
  useEffect(()=>{
-  const id=window.setInterval(()=>{
+  const tick=()=>{
     const fixed=new URLSearchParams(window.location.search).get('lome');
     let minutes:number;
     if(fixed&&/^\d{1,2}:\d{2}$/.test(fixed)){
@@ -125,7 +125,9 @@ export default function Campus(){
     input.current.lomeMinutes=minutes;
     setLomeClock(`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`);
     setLomeRush(minutes>=17*60&&minutes<18*60);
-  },400);
+  };
+  tick();
+  const id=window.setInterval(tick,400);
   return()=>window.clearInterval(id);
  },[]);
  useEffect(()=>{

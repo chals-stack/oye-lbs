@@ -1,19 +1,14 @@
 import * as THREE from 'three';
 import map from './data/lome-map.json';
-import {LOME_SHIFT_X} from './lome-place';
+import {buildingOverlapsCampus, roadHalfWidth, roadPieces, type RoadPiece} from './road-graph';
 import {groundHeight} from './terrain';
 
 type Pt = [number, number];
-type Road = {kind: string; name: string | null; pts: Pt[]};
 type Building = {x: number; z: number; w: number; d: number; floors: number; name: string | null};
 
-const roads = (map.roads as Road[]).map(road => ({
-  ...road,
-  pts: road.pts.map(point => [point[0] + LOME_SHIFT_X, point[1]] as Pt),
-}));
-const buildings = (map.buildings as Building[])
-  .map(building => ({...building, x: building.x + LOME_SHIFT_X}))
-  .filter(building => !(Math.abs(building.x) < 17 && building.z < 1.5 && building.z > -14));
+/** OSM centre-lines with the campus and the building footprints already cut out. No manual shift. */
+const roads: RoadPiece[] = roadPieces;
+const buildings = (map.buildings as Building[]).filter(building => !buildingOverlapsCampus(building));
 
 function ribbon(pts: Pt[], half: number) {
   const positions: number[] = [];
@@ -56,7 +51,7 @@ export function dressScenery(parent: THREE.Group, material: (color: string, meta
   const asphaltParts: THREE.BufferGeometry[] = [];
   const shoulderParts: THREE.BufferGeometry[] = [];
   for (const road of roads) {
-    const half = road.kind === 'secondary' ? 3.1 : road.kind === 'tertiary' ? 2.2 : 1.5;
+    const half = roadHalfWidth(road.kind);
     asphaltParts.push(ribbon(road.pts, half));
     shoulderParts.push(ribbon(road.pts, half + 1.1));
   }
@@ -70,10 +65,6 @@ export function dressScenery(parent: THREE.Group, material: (color: string, meta
     asphalt.receiveShadow = true;
     parent.add(asphalt);
   }
-  const forecourt = new THREE.Mesh(ribbon([[-18, 3.9], [16, 3.9]], 2.2), material('#3a4450', 0, 0.9));
-  forecourt.receiveShadow = true;
-  parent.add(forecourt);
-
   const shown = compact ? buildings.slice(0, 48) : buildings;
   const box = new THREE.BoxGeometry(1, 1, 1);
   const blocks = new THREE.InstancedMesh(box, material('#f3e2c8'), shown.length);
@@ -356,98 +347,45 @@ function addPalms(parent: THREE.Group, material: (color: string, metalness?: num
 }
 
 function addBoulevardLights(parent: THREE.Group, compact: boolean) {
-  const boulevard = roads.find(road => road.name === 'Boulevard Jean-Paul II' && road.pts.some(point => point[1] > -2 && point[1] < 30));
-  if (!boulevard) return;
-  const count = compact ? 14 : 24;
-  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({color: '#ffe7a3'}), count);
+  const points: Pt[] = [];
+  for (const road of roads) {
+    if (road.name !== 'Boulevard Jean-Paul II') continue;
+    for (let i = 0; i < road.pts.length - 1; i++) {
+      const a = road.pts[i];
+      const b = road.pts[i + 1];
+      const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6));
+      for (let step = 0; step < steps; step++) {
+        const t = step / steps;
+        points.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    }
+  }
+  if (!points.length) return;
+  points.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+  const chosen = points.slice(0, compact ? 8 : 14);
   const colors = [new THREE.Color('#ffe08a'), new THREE.Color('#ff8f78'), new THREE.Color('#9ae7b8')];
   const dummy = new THREE.Object3D();
-  for (let i = 0; i < count; i++) {
-    const t = i / (count - 1);
-    const index = Math.min(boulevard.pts.length - 2, Math.floor(t * (boulevard.pts.length - 1)));
-    const a = boulevard.pts[index];
-    const b = boulevard.pts[index + 1];
-    const local = t * (boulevard.pts.length - 1) - index;
-    const x = a[0] + (b[0] - a[0]) * local;
-    const z = a[1] + (b[1] - a[1]) * local;
-    const sag = Math.sin(t * Math.PI) * 0.35;
-    dummy.position.set(x + 2.2, 3.4 - sag, z);
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({color: '#ffe7a3'}), chosen.length);
+  const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), new THREE.MeshStandardMaterial({color: '#3a4044', roughness: 0.6}), chosen.length);
+  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({color: '#ffe7a3'}), chosen.length);
+  chosen.forEach((point, index) => {
+    const y = groundHeight(point[0], point[1]);
+    dummy.position.set(point[0], y + 3.3, point[1]);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    bulbs.setMatrixAt(i, dummy.matrix);
-    bulbs.setColorAt(i, colors[i % colors.length]);
-  }
-  if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true;
-  parent.add(bulbs);
-  const across = compact ? 10 : 16;
-  const span = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 6, 6), new THREE.MeshBasicMaterial({color: '#fff1b0'}), across);
-  for (let i = 0; i < across; i++) {
-    const t = i / (across - 1);
-    dummy.position.set(-8 + t * 12, 4.3 - Math.sin(t * Math.PI) * 0.55, 2);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(1, 1, 1);
+    bulbs.setMatrixAt(index, dummy.matrix);
+    bulbs.setColorAt(index, colors[index % colors.length]);
+    dummy.position.set(point[0], y + 1.6, point[1]);
     dummy.updateMatrix();
-    span.setMatrixAt(i, dummy.matrix);
-  }
-  parent.add(span);
-  const near: Pt[] = [];
-  for (let i = 0; i < boulevard.pts.length - 1; i++) {
-    const a = boulevard.pts[i];
-    const b = boulevard.pts[i + 1];
-    for (let step = 0; step < 5; step++) {
-      const t = step / 5;
-      const point: Pt = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-      if (point[1] > -6 && point[1] < 26) near.push(point);
-    }
-  }
-  const poleCount = Math.min(compact ? 6 : 10, near.length);
-  if (!poleCount) {
-    const glow = new THREE.PointLight('#ffc98a', 0.9, 18, 2);
-    glow.position.set(-6, 3.2, 4);
-    parent.add(glow);
-    return;
-  }
-  const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), new THREE.MeshStandardMaterial({color: '#3a4044', roughness: 0.6}), poleCount);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({color: '#ffe7a3'}), poleCount);
-  let placedPoles = 0;
-  for (let i = 0; i < near.length && placedPoles < poleCount; i++) {
-    const point = near[i];
-    if (Math.hypot(point[0], point[1] - 7) < 5) continue;
-    dummy.position.set(point[0] + 4.6, groundHeight(point[0], point[1]) + 1.6, point[1]);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    poles.setMatrixAt(placedPoles, dummy.matrix);
+    poles.setMatrixAt(index, dummy.matrix);
     dummy.position.y += 1.7;
     dummy.updateMatrix();
-    heads.setMatrixAt(placedPoles, dummy.matrix);
-    placedPoles++;
-  }
-  poles.count = placedPoles;
-  heads.count = placedPoles;
-  poles.frustumCulled = false;
-  heads.frustumCulled = false;
-  parent.add(poles, heads);
-  const crossings = compact ? 2 : 4;
-  for (let spanIndex = 0; spanIndex < crossings; spanIndex++) {
-    const point = near[Math.min(near.length - 1, spanIndex)];
-    const cable = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 6, 5), new THREE.MeshBasicMaterial({color: '#fff1b0'}), 8);
-    for (let i = 0; i < 8; i++) {
-      const t = i / 7;
-      dummy.position.set(point[0] - 3.2 + t * 6.4, 4.4 - Math.sin(t * Math.PI) * 0.45, point[1]);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      cable.setMatrixAt(i, dummy.matrix);
-      cable.setColorAt(i, colors[i % colors.length]);
-    }
-    if (cable.instanceColor) cable.instanceColor.needsUpdate = true;
-    cable.frustumCulled = false;
-    parent.add(cable);
-  }
-  const glow = new THREE.PointLight('#ffc98a', 0.9, 18, 2);
-  glow.position.set(-6, 3.2, 4);
-  parent.add(glow);
+    heads.setMatrixAt(index, dummy.matrix);
+  });
+  if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true;
+  for (const mesh of [bulbs, poles, heads]) mesh.frustumCulled = false;
+  parent.add(bulbs, poles, heads);
 }
 
 function addMarket(parent: THREE.Group, material: (color: string, metalness?: number, roughness?: number) => THREE.Material) {
@@ -470,7 +408,7 @@ function addYas(parent: THREE.Group, material: (color: string, metalness?: numbe
   const yas = map.yas;
   if (!yas) return;
   const shop = new THREE.Group();
-  const x = yas.x + LOME_SHIFT_X;
+  const x = yas.x;
   const y = groundHeight(x, yas.z);
   shop.position.set(x, y, yas.z);
   const body = new THREE.Mesh(new THREE.BoxGeometry(6, 3.2, 4), material('#f4efe4'));
