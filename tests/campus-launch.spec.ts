@@ -15,7 +15,8 @@ test('campus keeps the games and Arena available when WebGL is disabled', async 
   const memory = page.getByRole('button', {name: 'Mémoire des fêtes'});
   await memory.click();
   await expect(page.getByRole('heading', {name: 'Mémoire des fêtes'})).toBeVisible();
-  await expect(page.getByRole('button', {name: 'Carte cachée'})).toHaveCount(16);
+  await page.getByRole('button', {name: 'Jouer', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Carte cachée'})).toHaveCount(16, {timeout: 5000});
   await page.keyboard.press('Escape');
   await expect(memory).toBeFocused();
 });

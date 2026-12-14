@@ -75,13 +75,19 @@ export function createCharacter() {
   head.position.y = .62;
   spine.add(head);
   part(head, new THREE.SphereGeometry(.23, 18, 14), skin, 0, .08, 0);
-  for (const x of [-.16, .16]) {
-    part(head, new THREE.SphereGeometry(.035, 10, 8), dark, x, .1, .2);
-    part(head, new THREE.SphereGeometry(.012, 8, 8), cream, x - .01, .112, .228);
+  const eyeWhite = new THREE.MeshStandardMaterial({color: '#fff8f0', roughness: .35});
+  const pupil = new THREE.MeshStandardMaterial({color: '#1a120e', roughness: .3});
+  const mouth = new THREE.MeshStandardMaterial({color: '#9a3044', roughness: .55});
+  for (const x of [-.072, .072]) {
+    part(head, new THREE.SphereGeometry(.048, 12, 10), eyeWhite, x, .055, .195);
+    part(head, new THREE.SphereGeometry(.026, 10, 8), pupil, x, .05, .232);
+    const brow = part(head, new THREE.BoxGeometry(.078, .016, .02), hairMat, x, .115, .2);
+    brow.rotation.z = x < 0 ? .28 : -.28;
   }
-  part(head, new THREE.SphereGeometry(.035, 8, 8), skin, 0, .04, .22);
-  const smile = part(head, new THREE.TorusGeometry(.06, .012, 6, 12, Math.PI), hairMat, 0, -.02, .21);
+  part(head, new THREE.SphereGeometry(.032, 8, 8), skin, 0, .02, .22);
+  const smile = part(head, new THREE.TorusGeometry(.078, .016, 8, 18, Math.PI), mouth, 0, -.05, .205);
   smile.rotation.z = Math.PI;
+  smile.rotation.x = .35;
 
   const hairGroup = new THREE.Group();
   head.add(hairGroup);

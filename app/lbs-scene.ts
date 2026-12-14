@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type {ZoneId} from './lbs-layout';
+import {BUILDING_DOORS, type ZoneId} from './lbs-layout';
 import {dressScenery} from './scenery';
 
 /** Photo-derived, stylised reconstruction. Dimensions are game proportions, not survey data. */
@@ -42,6 +42,12 @@ export function createLbsScene(scene:THREE.Scene){
   arch(facade,2.75,3.35,mats.cream,-9.8,.05,-3.08);arch(facade,1.85,2.78,mats.terracotta,-9.8,.08,-2.96);box(facade,1.45,2.42,.08,mats.dark,-9.8,1.28,-2.82);sign(facade,'L  B  S','LOMÉ · BUSINESS · SCHOOL',3.2,.78,-9.8,3.42,-2.8);
   sign(facade,'LBS','LOMÉ BUSINESS SCHOOL',4.5,1.35,-3.8,1.55,-3.06);sign(facade,'oye','NOËL SUR LE CAMPUS',4.2,1.35,1.5,1.55,-3.06,'#173f57','#f3d9a3');
   for(const x of [-17,17]){cylinder(facade,.1,5.5,mats.dark,x,2.75,1);box(facade,.8,.13,.3,'#f3e2a6',x,5.4,1.35);}
+  for(const door of BUILDING_DOORS){
+    box(facade,.18,2.35,.18,mats.terracotta,door.x-.75,1.15,door.z);
+    box(facade,.18,2.35,.18,mats.terracotta,door.x+.75,1.15,door.z);
+    box(facade,1.7,.16,.2,mats.terracotta,door.x,2.32,door.z);
+    sign(facade,door.label,'ENTRER',2.3,.5,door.x,2.75,door.z+.16);
+  }
   // Simplified upper-floor side volume and rooftop LBS panel.
   box(facade,5.6,1.35,.12,mats.terracotta,-11,9.25,-3.38);box(facade,5.1,1.02,.12,'#71888c',-11,9.25,-3.24);sign(facade,'LBS','DIGITAL ACADEMY',3.4,1.3,12.8,5.1,-3.02);
   // Christmas tree and entrance quest.
@@ -123,6 +129,7 @@ export function createLbsScene(scene:THREE.Scene){
   table(library,-4,0,5,1.65);table(library,4,0,5,1.65);table(library,0,-4.2,5,1.65);
   for(const [x,z,r] of [[-5.7,1.5,Math.PI],[-2.3,1.5,Math.PI],[-5.7,-1.5,0],[-2.3,-1.5,0],[2.3,1.5,Math.PI],[5.7,1.5,Math.PI],[2.3,-1.5,0],[5.7,-1.5,0],[-1.7,-5.65,0],[1.7,-5.65,0]] as [number,number,number][])chair(library,x,z,r);
   for(const x of [-8,0,8])fluorescent(library,x,-1);fan(library,0,3);sign(library,'BIBLIOTHÈQUE','LBS · LIRE · APPRENDRE',7,1.2,0,4.25,-9.78,'#e7dfcf',mats.navy);questBeacon(library,'library',10.8,-7.5,'book');
+  sign(library,'SORTIE','RETOUR AU CAMPUS',3.2,.55,0,2.2,8.4).rotation.y=Math.PI;
   festiveTrim(library,17,5.5,-9.47);
   const financeBook=box(library,.32,.62,.16,mats.gold,-12.2,1.08,-6.8);financeBook.rotation.z=.08;
   const marketingBook=box(library,.32,.62,.16,mats.gold,7.5,1.08,-7.3);marketingBook.rotation.z=-.08;
@@ -142,6 +149,7 @@ export function createLbsScene(scene:THREE.Scene){
   roofL.renderOrder=3;roofR.renderOrder=3;
   for(const x of [-8,0,8])for(const z of [-1.5,3.5]){table(preau,x,z,4.3,1.6);chair(preau,x-1.35,z+1.2,Math.PI);chair(preau,x+1.35,z+1.2,Math.PI);chair(preau,x,z-1.2,0);}
   for(const x of [-9,-3,3,9])fluorescent(preau,x,-1,5.25);sign(preau,'LBS','VOUS MÉRITEZ LE MEILLEUR',10,1.5,0,3.2,-9.82,'#f4f0e6',mats.blue);questBeacon(preau,'preau',0,-7.8,'star');
+  sign(preau,'SORTIE','RETOUR AU CAMPUS',3.2,.55,0,2.2,8.4).rotation.y=Math.PI;
   festiveTrim(preau,14,4.9,-8.9);
   function centerpiece(x:number,z:number){const c=new THREE.Group();c.position.set(x,1,z);preau.add(c);cylinder(c,.18,.16,mats.gold,0,0,0);mesh(c,new THREE.OctahedronGeometry(.28,0),mat(mats.red,0,.45),0,.32,0);return c;}
   const leftCenter=centerpiece(-8,3.5),rightCenter=centerpiece(8,3.5);registerTask('table-left',()=>{leftCenter.visible=true;},()=>{leftCenter.visible=false;});registerTask('table-right',()=>{rightCenter.visible=true;},()=>{rightCenter.visible=false;});
@@ -149,6 +157,7 @@ export function createLbsScene(scene:THREE.Scene){
 
   // GRANDE SALLE — R+1 lecture hall with screen, red aisle, tables, curtains and AC units.
   const hall=group('hall');roomShell(hall,'#4d4f4e');box(hall,2.4,.025,18,'#8c2532',0,.02,0);box(hall,11,3.2,.14,'#f8f7f1',0,2.9,-9.78);box(hall,11.5,.15,.22,mats.dark,0,4.53,-9.64);sign(hall,'GRANDE SALLE','CONFÉRENCE · R+1',8,.8,0,5.15,-9.76,'#e9e6dd',mats.navy);
+  sign(hall,'SORTIE','RETOUR AU CAMPUS',3.2,.55,0,2.2,8.4).rotation.y=Math.PI;
   for(const z of [-6,-2,2,6])for(const x of [-7,0,7]){table(hall,x,z,4.6,1.15);chair(hall,x-1.35,z+1,Math.PI);chair(hall,x,z+1,Math.PI);chair(hall,x+1.35,z+1,Math.PI);}
   for(const x of [-10,-3.3,3.3,10])fluorescent(hall,x,-1);for(const z of [-6,-1,4]){box(hall,.16,3.5,2.5,'#6f7474',-14.72,2.3,z);box(hall,.16,3.5,2.5,'#6f7474',14.72,2.3,z);}for(const x of [-10,10])box(hall,2.4,.65,.5,'#f2eee4',x,4.7,-9.3);
   box(hall,1.1,1.1,.55,mats.wood,-3.8,.57,-7.8);questBeacon(hall,'hall',0,-7.4,'mic');

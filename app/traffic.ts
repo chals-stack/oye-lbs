@@ -1,13 +1,17 @@
 import map from './data/lome-map.json';
+import {LOME_SHIFT_X} from './lome-place';
 
 type Pt = [number, number];
 type Road = {kind: string; name: string | null; pts: Pt[]};
 export type Mover = {x: number; z: number; rot: number; kind: 'zem' | 'car' | 'taxi' | 'bus' | 'person'; stopped: boolean};
 
-type Lane = {pts: Pt[]; length: number; samples: {d: number; x: number; z: number; rot: number}[]};
+type Lane = {pts: Pt[]; length: number; boulevard: boolean; samples: {d: number; x: number; z: number; rot: number}[]};
 type Agent = {lane: number; distance: number; speed: number; kind: Mover['kind']};
 
-const roads = (map.roads as Road[]).filter(road => road.pts.length >= 2);
+const roads = (map.roads as Road[]).filter(road => road.pts.length >= 2).map(road => ({
+  ...road,
+  pts: road.pts.map(point => [point[0] + LOME_SHIFT_X, point[1]] as Pt),
+}));
 
 function offset(pts: Pt[], amount: number): Pt[] {
   return pts.map((point, index) => {
@@ -20,7 +24,7 @@ function offset(pts: Pt[], amount: number): Pt[] {
   });
 }
 
-function laneFrom(pts: Pt[]): Lane {
+function laneFrom(pts: Pt[], boulevard: boolean): Lane {
   const samples = [{d: 0, x: pts[0][0], z: pts[0][1], rot: 0}];
   let length = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -29,7 +33,7 @@ function laneFrom(pts: Pt[]): Lane {
     length += Math.hypot(dx, dz);
     samples.push({d: length, x: pts[i][0], z: pts[i][1], rot: Math.atan2(dx, dz)});
   }
-  return {pts, length: Math.max(length, 0.5), samples};
+  return {pts, length: Math.max(length, 0.5), boulevard, samples};
 }
 
 function sample(lane: Lane, distance: number) {
@@ -46,19 +50,36 @@ function sample(lane: Lane, distance: number) {
 function buildLanes() {
   const lanes: Lane[] = [];
   for (const road of roads) {
-    const gap = road.kind === 'secondary' ? 1.5 : 0.9;
-    lanes.push(laneFrom(offset(road.pts, gap)));
-    lanes.push(laneFrom(offset([...road.pts].reverse(), gap)));
+    const boulevard = road.kind === 'secondary';
+    const gap = boulevard ? 1.55 : 0.9;
+    lanes.push(laneFrom(offset(road.pts, gap), boulevard));
+    lanes.push(laneFrom(offset([...road.pts].reverse(), gap), boulevard));
   }
   return lanes.filter(lane => lane.length > 8);
 }
 
 const kinds: Mover['kind'][] = ['zem', 'zem', 'car', 'taxi', 'car', 'bus'];
 
+/** Two stopped lanes across the forecourt the default camera looks along. */
+function packBoulevard(vehicles: Mover[]) {
+  vehicles.length = 0;
+  const rows = [
+    {z: 2.65, rot: -Math.PI / 2},
+    {z: 5.15, rot: Math.PI / 2},
+  ];
+  let index = 0;
+  for (const row of rows) {
+    for (let x = -16; x <= 14.01; x += 2.4) {
+      vehicles.push({x, z: row.z, rot: row.rot, kind: kinds[index % kinds.length], stopped: true});
+      index++;
+    }
+  }
+}
+
 export function createTraffic(compact: boolean) {
   const lanes = buildLanes();
-  const cap = compact ? 16 : 34;
-  const peopleCap = compact ? 10 : 22;
+  const cap = compact ? 14 : 36;
+  const peopleCap = compact ? 12 : 24;
   const agents: Agent[] = [];
   const walkers: Agent[] = [];
   const vehicles: Mover[] = [];
@@ -77,32 +98,41 @@ export function createTraffic(compact: boolean) {
     return Math.max(4, Math.round(cap * 0.22));
   }
 
-  const schoolLanes = lanes.map((lane, index) => {
+  const ranked = lanes.map((lane, index) => {
     let best = 0;
     let bestDistance = Infinity;
     for (let distance = 0; distance <= lane.length; distance += 2) {
       const point = sample(lane, distance);
-      const away = Math.hypot(point.x + 3, point.z - 14);
+      const away = Math.hypot(point.x + 4, point.z - 2);
       if (away < bestDistance) {
         bestDistance = away;
         best = distance;
       }
     }
-    return {index, distance: best, near: bestDistance < 12};
-  }).filter(lane => lane.near);
+    return {index, distance: best, away: bestDistance, near: bestDistance < 14, boulevard: lane.boulevard};
+  });
+  const schoolLanes = ranked.filter(lane => lane.near);
+  const boulevardLanes = ranked
+    .filter(lane => lane.boulevard && lane.near)
+    .sort((a, b) => a.away - b.away)
+    .slice(0, 2);
 
-  function fill(list: Agent[], count: number, person: boolean) {
+  function fill(list: Agent[], count: number, person: boolean, jammed: boolean) {
     let placed = 0;
+    const homes = !person && boulevardLanes.length ? boulevardLanes : schoolLanes;
     while (list.length < count && lanes.length) {
-      const home = schoolLanes.length && placed < count * 0.75
-        ? schoolLanes[list.length % schoolLanes.length]
+      const home = homes.length && placed < count * (person ? 0.7 : 1)
+        ? homes[list.length % homes.length]
         : null;
       const lane = home ? home.index : Math.floor(Math.random() * lanes.length);
-      const distance = home ? (home.distance + list.length * (person ? 1.6 : 2.8)) % lanes[lane].length : Math.random() * lanes[lane].length;
+      const spacing = person ? 2.4 : jammed ? 2.05 : 7;
+      const slot = home ? Math.floor(list.length / homes.length) : 0;
+      const centered = person ? slot : slot - 8;
+      const distance = home ? (home.distance + centered * spacing + lanes[lane].length) % lanes[lane].length : Math.random() * lanes[lane].length;
       list.push({
         lane,
         distance,
-        speed: person ? 0.9 : 0.4,
+        speed: person ? 0.9 : jammed ? 0 : 3.2,
         kind: person ? 'person' : kinds[list.length % kinds.length],
       });
       placed++;
@@ -112,8 +142,8 @@ export function createTraffic(compact: boolean) {
 
   function stepList(list: Agent[], minutes: number, player: {x: number; z: number}, person: boolean, out: Mover[], dt: number) {
     const jammed = rush(minutes);
-    const gap = person ? 1.1 : jammed ? 2.4 : 4.2;
-    const limit = person ? 1.3 : jammed ? 1.35 : 6.2;
+    const gap = person ? 1.2 : jammed ? 3.2 : 4.2;
+    const limit = person ? 1.15 : jammed ? 0.2 : 6.2;
     out.length = 0;
     for (const agent of list) {
       const lane = lanes[agent.lane];
@@ -130,7 +160,7 @@ export function createTraffic(compact: boolean) {
       }
       const here = sample(lane, agent.distance);
       const playerDistance = Math.hypot(here.x - player.x, here.z - player.z);
-      const red = !person && Math.floor(clock / (jammed ? 4 : 7) + agent.lane) % 2 === 0 && (agent.distance % (jammed ? 14 : 22)) < 2.6;
+      const red = !person && !jammed && Math.floor(clock / 7 + agent.lane) % 2 === 0 && (agent.distance % 22) < 2.6;
       let target = limit;
       if (lead < gap) target = Math.min(target, leadSpeed * Math.max(0, (lead - 0.9) / gap));
       if (playerDistance < (person ? 1.5 : 2.6)) target = 0;
@@ -140,18 +170,27 @@ export function createTraffic(compact: boolean) {
       agent.distance += agent.speed * dt;
       if (agent.distance > lane.length) agent.distance -= lane.length;
       const pose = sample(lane, agent.distance);
-      out.push({x: pose.x, z: pose.z, rot: pose.rot, kind: agent.kind, stopped: agent.speed < 0.15});
+      let x = pose.x;
+      let z = pose.z;
+      if (person) {
+        const side = 2.7 * (agent.lane % 2 === 0 ? 1 : -1);
+        x += Math.cos(pose.rot) * side;
+        z -= Math.sin(pose.rot) * side;
+      }
+      out.push({x, z, rot: pose.rot, kind: agent.kind, stopped: agent.speed < 0.12});
     }
   }
 
   return {
     step(dt: number, player: {x: number; z: number}, minutes: number) {
       clock += dt;
-      fill(agents, wanted(minutes), false);
-      fill(walkers, Math.max(3, Math.round(wanted(minutes) * (peopleCap / cap))), true);
+      const jammed = rush(minutes);
+      fill(agents, wanted(minutes), false, jammed);
+      fill(walkers, Math.max(3, Math.round(wanted(minutes) * (peopleCap / cap))), true, jammed);
       stepList(agents, minutes, player, false, vehicles, dt);
       stepList(walkers, minutes, player, true, people, dt);
-      return {vehicles, people, jammed: rush(minutes)};
+      if (jammed) packBoulevard(vehicles);
+      return {vehicles, people, jammed};
     },
   };
 }

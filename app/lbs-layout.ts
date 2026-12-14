@@ -41,6 +41,17 @@ export const MISSION_STEPS=[
 ] as const;
 export type MissionId=typeof MISSION_STEPS[number]['id'];
 
+/** Doorways on the outdoor campus. Walking through one enters that room; the zone bar stays fast travel. */
+export const BUILDING_DOORS:[
+  {zone:'library';x:number;z:number;label:string;inside:{x:number;z:number}},
+  {zone:'preau';x:number;z:number;label:string;inside:{x:number;z:number}},
+  {zone:'hall';x:number;z:number;label:string;inside:{x:number;z:number}},
+]=[
+  {zone:'library',x:10.5,z:3.2,label:'BIBLIOTHÈQUE',inside:{x:0,z:6.2}},
+  {zone:'preau',x:4.5,z:6.3,label:'PRÉAU',inside:{x:0,z:6.2}},
+  {zone:'hall',x:10.5,z:0.4,label:'GRANDE SALLE',inside:{x:0,z:6.2}},
+];
+
 export function unlockedZones(_stepIndex:number){
   // Exploration and mission progress are deliberately independent: players may
   // visit every floor immediately, then return to the active objective.

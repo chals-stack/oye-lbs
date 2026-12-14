@@ -16,7 +16,8 @@ test('the direct mini-games route recovers existing progress without WebGL', asy
   await expect(page.getByRole('heading', {name: 'Carnet des défis · 2/4'})).toBeVisible();
   await page.getByRole('button', {name: /Mémoire des fêtes/}).click();
   await expect(page.getByRole('heading', {name: 'Mémoire des fêtes'})).toBeVisible();
-  await expect(page.getByRole('button', {name: 'Carte cachée'})).toHaveCount(16);
+  await page.getByRole('button', {name: 'Jouer', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Carte cachée'})).toHaveCount(16, {timeout: 5000});
 });
 
 test('a shared game opens directly and back returns to the arcade with the saved record', async ({page}) => {

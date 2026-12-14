@@ -135,6 +135,16 @@ export default function Campus(){
    arcadeTrigger.current=null;
   }
  },[arcade]);
+ useEffect(()=>{
+  if(!arcade)return;
+  function onKey(event:KeyboardEvent){
+   if(event.key!=='Escape')return;
+   event.preventDefault();
+   input.current.paused=error;input.current.covered=error;setArcade(false);
+  }
+  window.addEventListener('keydown',onKey);
+  return()=>window.removeEventListener('keydown',onKey);
+ },[arcade,error]);
  const mapRef=useRef<HTMLCanvasElement>(null);
  function update(patch:Partial<Preferences>){const next={...input.current.preferences,...patch};engine.current?.stop();input.current.preferences=next;setPreferences(next);try{localStorage.setItem('oye.preferences',JSON.stringify(next));}catch{/* Optional storage. */}
   try{

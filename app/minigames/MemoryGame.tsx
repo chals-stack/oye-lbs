@@ -5,6 +5,8 @@ import MiniRecord from './MiniRecord';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
 import {play} from '../audio';
+import {starsFor} from './round';
+import {armCountdown, type ShellPhase} from './countdown';
 
 function now() {
   return performance.now();
@@ -36,22 +38,40 @@ export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () =>
   const [started, setStarted] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [score, setScore] = useState(0);
+  const [shell, setShell] = useState<ShellPhase>('intro');
+  const [count, setCount] = useState(3);
   const timer = useRef<number | undefined>(undefined);
+  const cancelCount = useRef<(() => void) | undefined>(undefined);
   const startTime = useRef(0);
   const selection = useRef<number[]>([]);
   const pairs = cards.filter(card => card.matched).length / 2;
   const done = pairs === symbols.length;
   const stars = moves <= 12 ? 3 : moves <= 18 ? 2 : 1;
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => () => { window.clearTimeout(timer.current); cancelCount.current?.(); }, []);
   useEffect(() => {
     if (!started || done) return;
     const interval = window.setInterval(() => setSeconds(Math.floor((now() - startTime.current) / 1000)), 250);
     return () => window.clearInterval(interval);
   }, [started, done]);
 
+  function begin() {
+    cancelCount.current?.();
+    window.clearTimeout(timer.current);
+    startTime.current = 0;
+    selection.current = [];
+    setCards(shuffled());
+    setOpen([]);
+    setMoves(0);
+    setSeconds(0);
+    setScore(0);
+    setStarted(false);
+    setFeedback('');
+    cancelCount.current = armCountdown(setCount, setShell, () => {});
+  }
+
   function choose(index: number) {
-    if (selection.current.length === 2 || cards[index].matched || selection.current.includes(index)) return;
+    if (shell !== 'play' || selection.current.length === 2 || cards[index].matched || selection.current.includes(index)) return;
     if (!startTime.current) {
       startTime.current = now();
       setStarted(true);
@@ -83,24 +103,12 @@ export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () =>
     }, pair ? 280 : 420);
   }
 
-  function restart() {
-    window.clearTimeout(timer.current);
-    startTime.current = 0;
-    selection.current = [];
-    setCards(shuffled());
-    setOpen([]);
-    setMoves(0);
-    setSeconds(0);
-    setScore(0);
-    setStarted(false);
-    setFeedback('');
-  }
-
+  const roundStars = done ? starsFor(score, 1) : starsFor(score, 3000);
   return <section className="mini-game memory-game">
     <header className="mini-game-header">
       <button className="mini-back" onClick={onBack}>{t.arcade.back}</button>
       <div><p className="eyebrow">{t.memory.eyebrow}</p><h2 tabIndex={-1}>{t.games.memory.title}</h2></div>
-      <button className="mini-restart" onClick={restart}>{t.arcade.replay}</button>
+      <button className="mini-restart" onClick={begin}>{t.arcade.replay}</button>
     </header>
     <div className="memory-layout">
       <div className="memory-copy">
@@ -114,7 +122,13 @@ export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () =>
         </div>
         <MiniRecord score={bestScore}/>
       </div>
-      <div className="memory-board" aria-label="Cartes de mémoire">
+      {shell === 'intro' && <div className="round-card">
+        <p className="eyebrow">{t.round.rules}</p>
+        <p>{t.memory.help}</p>
+        <button className="primary-button" onClick={begin}>{t.round.play}</button>
+      </div>}
+      {shell === 'count' && <p className="round-count" role="status" aria-label={t.round.countdown}>{count}</p>}
+      {shell === 'play' && <div className="memory-board" aria-label="Cartes de mémoire">
         {cards.map((card, index) => {
           const shown = card.matched || open.includes(index);
           return <button key={card.id} aria-label={shown ? t.memory.cards[card.symbol.id] : t.memory.hidden} aria-pressed={shown}
@@ -123,14 +137,15 @@ export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () =>
             <span className="memory-face" aria-hidden="true">{card.symbol.icon}</span>
           </button>;
         })}
-      </div>
+      </div>}
     </div>
     <span className="sr-only" role="status">{feedback}</span>
-    {done && <div className="mini-result"><div>
+    {done && shell === 'play' && <div className="mini-result" role="region" aria-label={t.round.results}><div>
+      <p className="star-row" aria-label={t.round.stars(roundStars)}><b>{'★'.repeat(roundStars)}</b><span>{'☆'.repeat(3 - roundStars)}</span></p>
       <span aria-label={t.memory.stars(stars)}>{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>
       <h3>{t.memory.done}</h3><p>{t.memory.result(moves, seconds, formatNumber(locale, score))}</p>
       <MiniRecord score={bestScore}/>
-      <div className="mini-result-actions"><button onClick={restart}>{t.memory.again}</button><button onClick={onBack}>{t.arcade.backShort}</button></div>
+      <div className="mini-result-actions"><button onClick={begin}>{t.memory.again}</button><button onClick={onBack}>{t.arcade.backShort}</button></div>
     </div></div>}
   </section>;
 }
