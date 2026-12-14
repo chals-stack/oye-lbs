@@ -206,6 +206,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    }
   }
   if(!prefs.reduced){const sparkles=sparkleGeometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<sparkleCount;i++){let y=sparkles.getY(i)-frameDt*.2;if(y<0.6)y=8;sparkles.setY(i,y);}sparkles.needsUpdate=true;}
+  if(!input.paused&&!input.overview){
   const flow=traffic.step(frameDt,player.position,(input.lomeMinutes??new Date().getUTCHours()*60+new Date().getUTCMinutes()));
   const dummy=new THREE.Object3D();
   vehicleMesh.count=flow.vehicles.length;
@@ -239,6 +240,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   canvas.dataset.cars=String(flow.vehicles.length);
   canvas.dataset.lead=flow.vehicles[0]?`${flow.vehicles[0].x.toFixed(1)},${flow.vehicles[0].z.toFixed(1)}`:'';
   vehicleMesh.frustumCulled=false;personMesh.frustumCulled=false;
+  }
   for(const entry of remotes.values()){
    const blend=prefs.reduced?1:1-Math.exp(-frameDt*8);
    entry.x+=(entry.tx-entry.x)*blend;entry.z+=(entry.tz-entry.z)*blend;
