@@ -2,7 +2,7 @@ import {spawn, type ChildProcess} from 'node:child_process';
 import {expect, test} from '@playwright/test';
 import {Room} from '../realtime/room';
 
-const look = {color: '#ce4b48', skin: '#71442e', hair: 'afro' as const, accessory: 'none' as const};
+const look = {color: '#ce4b48', skin: '#71442e', hair: 'afro' as const, accessory: 'none' as const, hairColor: '#241815', bottom: '#243044', hat: 'santa'};
 
 test('the room rejects an impossible score and a teleport', () => {
   const room = new Room('TEST');

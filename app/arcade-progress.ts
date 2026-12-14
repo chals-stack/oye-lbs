@@ -6,7 +6,7 @@ import type {Game} from './minigames/Arcade';
 type Scores = Partial<Record<Game, number>>;
 type Progress = {tickets: number; stamps: Game[]; bestScores: Scores};
 const KEY = 'oye.arcade-progress';
-const activities: readonly Game[] = ['ride', 'memory', 'drop', 'match'];
+const activities: readonly Game[] = ['ride', 'memory', 'drop', 'match', 'catch', 'snowball'];
 const emptyProgress: Progress = {tickets: 0, stamps: [], bestScores: {}};
 
 function normalized(tickets: unknown, stamps: unknown, scores?: unknown): Progress {

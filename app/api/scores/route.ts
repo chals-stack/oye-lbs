@@ -1,7 +1,23 @@
 import {database} from '../../db';
-import {cleanAppearance, cleanName, cleanRoom, SCORE_LIMITS, TICKET_REWARDS, type GameId} from '../../../realtime/protocol';
+import {cleanAppearance, cleanName, cleanRoom, GAMES, SCORE_LIMITS, TICKET_REWARDS, type GameId} from '../../../realtime/protocol';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function GET(request: Request) {
+  const game = new URL(request.url).searchParams.get('game') ?? '';
+  if (!(GAMES as readonly string[]).includes(game)) return Response.json({error: 'invalid'}, {status: 400});
+  const sql = database();
+  if (!sql) return Response.json({persisted: false, rows: []});
+  const rows = await sql`
+    select players.display_name as name, scores.score
+    from scores
+    join players on players.id = scores.player_id
+    where scores.game = ${game}
+    order by scores.score desc, scores.created_at asc
+    limit 8
+  `;
+  return Response.json({persisted: true, rows});
+}
 
 export async function POST(request: Request) {
   const sql = database();
@@ -14,7 +30,7 @@ export async function POST(request: Request) {
   if (typeof body?.playerId !== 'string' || !uuid.test(body.playerId) || !name || !appearance) {
     return Response.json({error: 'invalid'}, {status: 400});
   }
-  if (game !== 'match' && game !== 'ride' && game !== 'memory' && game !== 'drop') {
+  if (typeof game !== 'string' || !(GAMES as readonly string[]).includes(game)) {
     return Response.json({error: 'invalid'}, {status: 400});
   }
   const limits = SCORE_LIMITS[game as GameId];

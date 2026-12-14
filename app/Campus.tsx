@@ -7,10 +7,11 @@ import {MISSION_STEPS,ZONE_ORDER,type MissionId,type ZoneId} from './lbs-layout'
 import Arcade, {type Game} from './minigames/Arcade';
 import {useArcadeProgress} from './arcade-progress';
 import styles from './Campus.module.css';
-import {DEFAULT_APPEARANCE,HAIR_STYLES,SKIN_TONES,type Emote} from './character';
+import {BOTTOMS,DEFAULT_APPEARANCE,HAIR_COLORS,HAIR_STYLES,HATS,SKIN_TONES,type Emote} from './character';
 import {useI18n,LanguageSwitcher} from './i18n/provider';
 import {ACCESSORIES,COATS,useWardrobe} from './wardrobe';
-import {play,setMuted,unlockAudio} from './audio';
+import {play,setMusicVolume,setMuted,unlockAudio} from './audio';
+import {drawMinimap} from './terrain';
 import OnlinePanel from './online/Panel';
 import {reportPose,reportScore} from './online/bridge';
 
@@ -20,7 +21,7 @@ const activities = {
  preau:{game:'drop' as const,icon:'🎁'},
  hall:{game:'match' as const,icon:'❄'},
 };
-const defaults:Preferences={mode:'keys',running:false,color:DEFAULT_APPEARANCE.coat,skin:DEFAULT_APPEARANCE.skin,hair:DEFAULT_APPEARANCE.hair,accessory:'none',reduced:false,zoom:22,muted:false};
+const defaults:Preferences={mode:'keys',running:false,color:DEFAULT_APPEARANCE.coat,skin:DEFAULT_APPEARANCE.skin,hair:DEFAULT_APPEARANCE.hair,hairColor:DEFAULT_APPEARANCE.hairColor,bottom:DEFAULT_APPEARANCE.bottom,hat:DEFAULT_APPEARANCE.hat,accessory:'none',reduced:false,zoom:22,muted:false,volume:0.7};
 const missionKey='oye.mission.v1';
 const giftsKey='oye.campus-gifts.v1';
 const orientationKey='oye.campus-orientation.v1';
@@ -51,10 +52,14 @@ export default function Campus(){
    color:COATS.some(c=>c.value===saved.color)?saved.color:defaults.color,
    skin:SKIN_TONES.some(c=>c.value===saved.skin)?saved.skin:defaults.skin,
    hair:HAIR_STYLES.some(c=>c.value===saved.hair)?saved.hair:defaults.hair,
+   hairColor:HAIR_COLORS.some(c=>c.value===saved.hairColor)?saved.hairColor:defaults.hairColor,
+   bottom:BOTTOMS.some(c=>c.value===saved.bottom)?saved.bottom:defaults.bottom,
+   hat:HATS.some(c=>c.value===saved.hat)?saved.hat:defaults.hat,
    accessory:ACCESSORIES.some(c=>c.id===saved.accessory)?saved.accessory:'none',
    reduced:typeof saved.reduced==='boolean'?saved.reduced:prefs.reduced,
    zoom:typeof saved.zoom==='number'&&Number.isFinite(saved.zoom)?Math.max(14,Math.min(24,saved.zoom)):22,
    muted:saved.muted===true,
+   volume:typeof saved.volume==='number'&&Number.isFinite(saved.volume)?Math.max(0,Math.min(1,saved.volume)):defaults.volume,
   };}}catch{/* Storage is optional. */}
   let initialStep=0;
   let collected:ZoneId[]=[];
@@ -84,14 +89,14 @@ export default function Campus(){
   try{
    engine.current=createGame(host,input.current,setGameState,{initialStep,collected,onGift(zones){try{localStorage.setItem(giftsKey,JSON.stringify(zones));}catch{/* Storage is optional. */}},onProgress(step){
     try{localStorage.setItem(missionKey,String(step));}catch{/* Storage is optional. */}
-   },onCue(cue){play(cue==='interact'?'tap':cue);},onPose:reportPose});
+   },onCue(cue){play(cue==='interact'?'tap':cue);},onPose(pose){reportPose(pose);if(mapRef.current)drawMinimap(mapRef.current,pose.x,pose.z);}});
    function markReady(){setReady(true);}
    markReady();
   }catch{
    host.replaceChildren();
    loseContext();
   }
-  const unlock=()=>unlockAudio(!input.current.preferences.muted);
+  const unlock=()=>{setMusicVolume(input.current.preferences.volume);unlockAudio(!input.current.preferences.muted);};
   window.addEventListener('pointerdown',unlock,{once:true});
   return()=>{
    window.removeEventListener('pointerdown',unlock);
@@ -101,7 +106,7 @@ export default function Campus(){
    engine.current=null;
   };
  },[]);
- useEffect(()=>{setMuted(preferences.muted);},[preferences.muted]);
+ useEffect(()=>{setMuted(preferences.muted);setMusicVolume(preferences.volume);},[preferences.muted,preferences.volume]);
  useEffect(()=>{
   if(arcade)arcadeRegion.current?.focus();
   else if(arcadeTrigger.current){
@@ -109,7 +114,15 @@ export default function Campus(){
    arcadeTrigger.current=null;
   }
  },[arcade]);
- function update(patch:Partial<Preferences>){const next={...input.current.preferences,...patch};engine.current?.stop();input.current.preferences=next;setPreferences(next);try{localStorage.setItem('oye.preferences',JSON.stringify(next));}catch{/* Optional storage. */}}
+ const mapRef=useRef<HTMLCanvasElement>(null);
+ function update(patch:Partial<Preferences>){const next={...input.current.preferences,...patch};engine.current?.stop();input.current.preferences=next;setPreferences(next);try{localStorage.setItem('oye.preferences',JSON.stringify(next));}catch{/* Optional storage. */}
+  try{
+   const id=localStorage.getItem('oye.player-id');
+   if(!id)return;
+   const name=localStorage.getItem('oye.online-name')||'Awa';
+   void fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,name,appearance:{color:next.color,skin:next.skin,hair:next.hair,accessory:next.accessory,hairColor:next.hairColor,bottom:next.bottom,hat:next.hat}})});
+  }catch{/* The campus keeps the local avatar when the profile route is absent. */}
+ }
  function openSettings(){engine.current?.stop();input.current.paused=true;setSettings(true);dialog.current?.showModal();}
  function closeSettings(){dialog.current?.close();input.current.paused=false;setSettings(false);settingsButton.current?.focus();}
  const activity=activities[gameState.zone];
@@ -233,6 +246,7 @@ export default function Campus(){
   </section>
   <nav className="panel zone-nav" aria-label={t.campus.zonesAria}><div className="floor-label"><span>{t.floors.ground}</span><strong>{t.floors.groundName}</strong></div>{ZONE_ORDER.slice(0,3).map((id,index)=><button key={id} aria-label={t.zones[id].name} aria-current={gameState.zone===id?'page':undefined} onClick={()=>visit(id)}><span>{index+1}</span>{t.zones[id].name}</button>)}<div className="floor-label upper"><span>{t.floors.upper}</span><strong>{t.floors.upperName}</strong></div><button aria-label={t.zones.hall.name} aria-current={gameState.zone==='hall'?'page':undefined} onClick={()=>visit('hall')}><span>↑</span>{t.zones.hall.name}</button></nav>
   <div className="panel camera-controls" aria-label={t.campus.camera}><button aria-label={t.campus.cameraLeft} onClick={()=>engine.current?.rotateCamera(-1)}>↶</button><span>{t.campus.camera}</span><button aria-label={t.campus.cameraRight} onClick={()=>engine.current?.rotateCamera(1)}>↷</button></div>
+  <canvas ref={mapRef} className="campus-minimap" width={148} height={104} aria-label={t.campus.minimap}/>
   <button ref={planButton} className="panel overview-button" aria-haspopup="dialog" aria-expanded={planOpen} onClick={openPlan}>{t.campus.plan}</button>
   {overview&&<button className={`panel ${styles.exitOverview}`} onClick={()=>{input.current.overview=false;setOverview(false);}}>{t.campus.backToCharacter}</button>}
   <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color,color:preferences.skin}}>●</span><div><strong>{t.campus.avatarTitle}</strong><small>{t.campus.avatarMeta(hairName,preferences.mode==='pointer')}</small></div></div>
@@ -269,7 +283,10 @@ export default function Campus(){
    <fieldset><legend>{t.campus.avatarTitle}</legend><div className={styles.avatarPreview} aria-label={t.campus.preview(skinName,hairName)}><span className={styles.previewHat} style={{background:preferences.color}}/><span className={styles.previewHair} data-hair={preferences.hair}/><span className={styles.previewFace} style={{background:preferences.skin}}><i/><i/></span><span className={styles.previewCoat} style={{background:preferences.color}}/></div></fieldset>
    <fieldset><legend>{t.campus.skinLegend}</legend><div className="swatches">{SKIN_TONES.map(tone=><button key={tone.value} aria-label={t.avatar.skin[tone.id]} aria-pressed={preferences.skin===tone.value} onClick={()=>update({skin:tone.value})} style={{background:tone.value}}>{preferences.skin===tone.value?'✓':''}</button>)}</div></fieldset>
    <fieldset><legend>{t.campus.hairLegend}</legend><div className={styles.hairOptions}>{HAIR_STYLES.map(hair=><button key={hair.value} aria-pressed={preferences.hair===hair.value} onClick={()=>update({hair:hair.value})}>{t.avatar.hair[hair.id]}</button>)}</div></fieldset>
+   <fieldset><legend>{t.campus.hairColorLegend}</legend><div className="swatches">{HAIR_COLORS.map(color=><button key={color.id} aria-label={t.avatar.hairColor[color.id]} aria-pressed={preferences.hairColor===color.value} onClick={()=>update({hairColor:color.value})} style={{background:color.value}}>{preferences.hairColor===color.value?'✓':''}</button>)}</div></fieldset>
+   <fieldset><legend>{t.campus.hatLegend}</legend><div className={styles.hairOptions}>{HATS.map(hat=><button key={hat.value} aria-pressed={preferences.hat===hat.value} onClick={()=>update({hat:hat.value})}>{t.avatar.hat[hat.id]}</button>)}</div></fieldset>
    <fieldset><legend>{t.campus.coatLegend}</legend><div className="swatches">{COATS.map(coat=>{const ownedCoat=unlocked(coat.id,coat.cost);const name=t.avatar.coat[coat.id];return <button key={coat.id} aria-label={ownedCoat?name:t.campus.unlock(name,coat.cost)} aria-pressed={preferences.color===coat.value} disabled={!ownedCoat&&tickets<coat.cost} onClick={()=>selectCoat(coat)} style={{background:coat.value}}>{preferences.color===coat.value?'✓':ownedCoat?'':coat.cost}</button>;})}</div></fieldset>
+   <fieldset><legend>{t.campus.bottomLegend}</legend><div className="swatches">{BOTTOMS.map(item=><button key={item.id} aria-label={t.avatar.bottom[item.id]} aria-pressed={preferences.bottom===item.value} onClick={()=>update({bottom:item.value})} style={{background:item.value}}>{preferences.bottom===item.value?'✓':''}</button>)}</div></fieldset>
    <fieldset><legend>{t.campus.accessoryLegend}</legend><div className={styles.hairOptions}>{ACCESSORIES.map(item=>{const ownedItem=unlocked(item.id,item.cost);const name=t.avatar.accessory[item.id];return <button key={item.id} aria-label={ownedItem?t.campus.equip(name):t.campus.unlock(name,item.cost)} aria-pressed={preferences.accessory===item.id} disabled={!ownedItem&&tickets<item.cost} onClick={()=>selectAccessory(item)}>{name}{item.cost&&!ownedItem?` · ${item.cost}`:''}</button>;})}</div></fieldset>
    <section className={styles.shop} aria-label={t.campus.shopTitle}>
     <h3>{t.campus.shopTitle}</h3>
@@ -279,6 +296,7 @@ export default function Campus(){
    <label className="setting-row"><span>{t.campus.runDefault}<small>{t.campus.runHint}</small></span><input type="checkbox" checked={preferences.running} onChange={e=>update({running:e.target.checked})}/></label>
    <label className="setting-row"><span>{t.campus.reduceMotion}<small>{t.campus.reduceHint}</small></span><input type="checkbox" checked={preferences.reduced} onChange={e=>update({reduced:e.target.checked})}/></label>
    <label className="setting-row"><span>{preferences.muted?t.sound.unmute:t.sound.mute}</span><input type="checkbox" checked={preferences.muted} onChange={e=>update({muted:e.target.checked})}/></label>
+   <label className="zoom-setting">{t.sound.volume}<input aria-label={t.sound.volume} type="range" min="0" max="1" step="0.05" value={preferences.volume} onChange={e=>update({volume:Number(e.target.value)})}/></label>
    <label className="zoom-setting">{t.campus.zoom}<input aria-label={t.campus.zoom} type="range" min="14" max="24" step="1" value={preferences.zoom} onChange={e=>update({zoom:Number(e.target.value)})}/><span>{t.campus.zoomNear} <span>{t.campus.zoomFar}</span></span></label>
    <button className="primary-button" onClick={closeSettings}>{t.campus.backToCampus}</button><p className="saved-note">{t.campus.saved}</p>
   </dialog>

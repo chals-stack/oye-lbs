@@ -88,6 +88,10 @@ Puis, dans Vercel, `REALTIME_URL=wss://oye-realtime.<sous-domaine>.workers.dev`.
 
 Le site publie un favicon, une icône Apple, un manifeste installable, `robots.txt`, `sitemap.xml` et une image Open Graph 1200×630 par langue (`/og/fr`, `/og/en`) pour les aperçus WhatsApp. L’adresse canonique est https://oye-lbs.vercel.app.
 
+## Musique
+
+La musique de Noël est une pièce originale synthétisée dans le navigateur (`app/music.ts`) : nappe, basse douce et cloches. Aucun enregistrement et aucune œuvre tierce. Elle ne démarre qu’après le premier clic, suit le bouton muet, se baisse pendant un mini-jeu, et le volume se règle dans les paramètres. Le code est assez court pour rester dans le chargement différé du module audio.
+
 ## Périmètre
 
 Next.js App Router, React, TypeScript, Tailwind CSS 4 et Three.js. Géométrie procédurale sans ressources externes. Les sauvegardes sont locales. Les défis de l’Arena se jouent en différé via un lien.
