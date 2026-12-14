@@ -88,6 +88,10 @@ Puis, dans Vercel, `REALTIME_URL=wss://oye-realtime.<sous-domaine>.workers.dev`.
 
 Le site publie un favicon, une icône Apple, un manifeste installable, `robots.txt`, `sitemap.xml` et une image Open Graph 1200×630 par langue (`/og/fr`, `/og/en`) pour les aperçus WhatsApp. L’adresse canonique est https://oye-lbs.vercel.app.
 
+## Carte
+
+Le quartier autour de LBS (96 boulevard Jean-Paul II, Nukafu, Lomé) est tracé d’après OpenStreetMap, sous licence ODbL. © les contributeurs d’OpenStreetMap. L’heure du jeu est celle de Lomé (UTC+0). Entre 17:00 et 18:00, ou avec `?lome=17:30`, le boulevard se charge en bouchon.
+
 ## Musique
 
 La musique de Noël est une pièce originale synthétisée dans le navigateur (`app/music.ts`) : nappe, basse douce et cloches. Aucun enregistrement et aucune œuvre tierce. Elle ne démarre qu’après le premier clic, suit le bouton muet, se baisse pendant un mini-jeu, et le volume se règle dans les paramètres. Le code est assez court pour rester dans le chargement différé du module audio.

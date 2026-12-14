@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type {ZoneId} from './lbs-layout';
-import {OUTDOOR_PROPS, groundHeight, placeOnGround} from './terrain';
+import {dressScenery} from './scenery';
 
 /** Photo-derived, stylised reconstruction. Dimensions are game proportions, not survey data. */
 export function createLbsScene(scene:THREE.Scene){
@@ -161,67 +161,7 @@ export function createLbsScene(scene:THREE.Scene){
   registerTask('projector',()=>{projectorLight.intensity=5;},()=>{projectorLight.intensity=0;});registerTask('microphone',()=>{soundRings.visible=true;},()=>{soundRings.visible=false;});registerTask('open-doors',()=>{welcome.visible=true;},()=>{welcome.visible=false;});
 
   function dressCampus(parent: THREE.Group) {
-    const width = 52, depth = 48, segments = 24;
-    const geometry = new THREE.PlaneGeometry(width, depth, segments, segments);
-    geometry.rotateX(-Math.PI / 2);
-    const position = geometry.attributes.position;
-    const snow = mat('#f4f7fb');
-    const bank = mat('#d5e3ee');
-    for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i), z = position.getZ(i);
-      position.setY(i, groundHeight(x, z) - .04);
-    }
-    geometry.computeVertexNormals();
-    const terrain = new THREE.Mesh(geometry, snow);
-    terrain.receiveShadow = true;
-    terrain.name = 'terrain';
-    parent.add(terrain);
-    const bankMesh = mesh(parent, new THREE.RingGeometry(21.5, 27, 28), bank, 0, 0, 0);
-    bankMesh.rotation.x = -Math.PI / 2;
-    bankMesh.position.y = .02;
-    const pine = new THREE.ConeGeometry(.7, 1.5, 8);
-    const trunk = new THREE.CylinderGeometry(.08, .1, .4, 6);
-    const pines = new THREE.InstancedMesh(pine, mat('#2f6a45'), 4);
-    const trunks = new THREE.InstancedMesh(trunk, mat('#6d5038'), 4);
-    const lamp = new THREE.CylinderGeometry(.05, .05, 1.4, 6);
-    const lamps = new THREE.InstancedMesh(lamp, mat('#f3e2a6'), 2);
-    const fence = new THREE.BoxGeometry(38, .55, .18);
-    const fences = new THREE.InstancedMesh(fence, mat('#8d3a32'), 4);
-    const shadow = new THREE.CircleGeometry(.55, 12);
-    const shadows = new THREE.InstancedMesh(shadow, new THREE.MeshBasicMaterial({color: '#1c2a30', transparent: true, opacity: .28, depthWrite: false}), OUTDOOR_PROPS.length);
-    const dummy = new THREE.Object3D();
-    let pineIndex = 0, lampIndex = 0, fenceIndex = 0;
-    for (const prop of OUTDOOR_PROPS) {
-      const base = placeOnGround(new THREE.Object3D(), prop.x, prop.z, prop.lift);
-      dummy.position.copy(base.position);
-      dummy.rotation.set(-Math.PI / 2, 0, 0);
-      dummy.updateMatrix();
-      shadows.setMatrixAt(fenceIndex + pineIndex + lampIndex > -1 ? OUTDOOR_PROPS.indexOf(prop) : 0, dummy.matrix);
-      if (prop.id.startsWith('pine')) {
-        dummy.rotation.set(0, 0, 0);
-        dummy.position.y = base.position.y + .2;
-        dummy.updateMatrix();
-        trunks.setMatrixAt(pineIndex, dummy.matrix);
-        dummy.position.y = base.position.y + 1.15;
-        dummy.updateMatrix();
-        pines.setMatrixAt(pineIndex, dummy.matrix);
-        pineIndex++;
-      } else if (prop.id.startsWith('lamp')) {
-        dummy.rotation.set(0, 0, 0);
-        dummy.position.y = base.position.y + .7;
-        dummy.updateMatrix();
-        lamps.setMatrixAt(lampIndex, dummy.matrix);
-        lampIndex++;
-      } else if (prop.id.startsWith('fence')) {
-        dummy.rotation.set(0, prop.id.endsWith('west') || prop.id.endsWith('east') ? Math.PI / 2 : 0, 0);
-        dummy.position.y = base.position.y + .28;
-        dummy.updateMatrix();
-        fences.setMatrixAt(fenceIndex, dummy.matrix);
-        fenceIndex++;
-      }
-    }
-    pines.castShadow = true; trunks.castShadow = true; lamps.castShadow = true; fences.castShadow = true;
-    parent.add(pines, trunks, lamps, fences, shadows);
+    dressScenery(parent, mat);
   }
 
   const quests={} as Record<ZoneId,THREE.Group>;for(const id of Object.keys(groups) as ZoneId[]){const q=groups[id].getObjectByName('quest-'+id) as THREE.Group;quests[id]=q;}
