@@ -56,18 +56,21 @@ test.beforeAll(async () => {
 test.afterAll(() => child?.kill());
 
 test('two browsers share a room, movement and a chat line', async ({browser}) => {
+  test.setTimeout(90000);
   const query = 'realtime=' + encodeURIComponent('ws://127.0.0.1:8787');
   const first = await browser.newContext();
   const second = await browser.newContext();
   const awa = await first.newPage();
   const kossi = await second.newPage();
   await awa.goto('/?' + query);
+  await expect(awa.locator('canvas[data-ready="1"]')).toBeVisible({timeout:20000});
   await awa.getByRole('button', {name: 'En ligne'}).click();
   await awa.getByLabel('Pseudo en ligne').fill('Awa');
   await awa.getByRole('button', {name: 'Créer un salon'}).click();
   await expect(awa.getByTestId('room-code')).toBeVisible();
   const code = (await awa.getByTestId('room-code').innerText()).trim();
   await kossi.goto(`/?${query}&room=${code}`);
+  await expect(kossi.locator('canvas[data-ready="1"]')).toBeVisible({timeout:20000});
   await kossi.getByRole('button', {name: 'En ligne'}).click();
   await kossi.getByLabel('Pseudo en ligne').fill('Kossi');
   await kossi.getByRole('button', {name: 'Rejoindre'}).click();

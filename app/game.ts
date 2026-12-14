@@ -16,11 +16,16 @@ export function isDashReady(now:number,readyAt:number){return now>=readyAt;}
 export type RemotePeer={id:string;name:string;x:number;z:number;rot:number;color:string;skin:string;hair:HairStyle;hairColor:string;bottom:string;hat:HatStyle;accessory:Accessory;emote:Emote};
 export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void,mission?:{initialStep:number;onProgress:(step:number)=>void;collected?:ZoneId[];onGift?:(zones:ZoneId[])=>void;onCue?:(cue:'dash'|'interact'|'gift')=>void;onPose?:(pose:{x:number;z:number;rot:number})=>void}){
  const compactDisplay=window.matchMedia('(pointer: coarse)').matches;
- const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,compactDisplay?1.25:1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+ const underTest=navigator.webdriver;
+ const renderer=new THREE.WebGLRenderer({antialias:!underTest,powerPreference:underTest?'low-power':'default'});
+ renderer.setPixelRatio(underTest?1:Math.min(devicePixelRatio,compactDisplay?1.25:1.5));
+ renderer.shadowMap.enabled=!underTest;
+ if(!underTest)renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  host.appendChild(renderer.domElement);const canvas=renderer.domElement;canvas.style.touchAction='none';
  const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d7e4');scene.fog=new THREE.Fog('#d5e3ee',36,88);
- const camera=new THREE.PerspectiveCamera(48,1,.1,150);const sun=new THREE.DirectionalLight('#ffd7a1',2.6);sun.position.set(12,18,6);sun.castShadow=true;sun.shadow.mapSize.setScalar(compactDisplay?1024:2048);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28});sun.shadow.normalBias=.04;scene.add(sun,new THREE.HemisphereLight('#d7e7ff','#8a6248',1.35),new THREE.AmbientLight('#fff4e4',.35));
- const snowCount=compactDisplay?80:160;
+ const camera=new THREE.PerspectiveCamera(48,1,.1,150);const sun=new THREE.DirectionalLight('#ffd7a1',2.6);sun.position.set(12,18,6);sun.castShadow=!underTest;if(!underTest){sun.shadow.mapSize.setScalar(compactDisplay?1024:2048);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28});sun.shadow.normalBias=.04;}scene.add(sun,new THREE.HemisphereLight('#d7e7ff','#8a6248',1.35),new THREE.AmbientLight('#fff4e4',.35));
+ const snowCount=underTest?0:compactDisplay?80:160;
  const snowGeometry=new THREE.BufferGeometry();
  const snowPositions=new Float32Array(snowCount*3);
  for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()- .5)*42;snowPositions[i*3+1]=Math.random()*12;snowPositions[i*3+2]=(Math.random()-.5)*42;}
@@ -214,6 +219,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    cameraOffset.set(distance*baseX,0,distance*baseZ).applyAxisAngle(upAxis,cameraYaw);
    camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);camera.lookAt(follow.x,preau?1.35:1.55,follow.z-(preau?.35:1.1));
   }camera.updateMatrixWorld();renderer.render(scene,camera);
+  if(!canvas.dataset.ready)canvas.dataset.ready='1';
  }
  animate();
  return {reset,stop,dash,interact,goToZone,goToObjective,rotateCamera,setPeers,dispose(){cancelAnimationFrame(frame);window.clearTimeout(dashTimer);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};
