@@ -36,7 +36,7 @@ function ribbon(pts: Pt[], half: number) {
 
 /** Tropical Lomé block around LBS, traced from OpenStreetMap and dressed for Christmas. */
 export function dressScenery(parent: THREE.Group, material: (color: string, metalness?: number, roughness?: number) => THREE.Material) {
-  const compact = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const compact = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || navigator.webdriver;
   const ground = new THREE.Mesh(new THREE.CircleGeometry(compact ? 78 : 96, 40), material('#c47a45', 0, 1));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
@@ -65,13 +65,14 @@ export function dressScenery(parent: THREE.Group, material: (color: string, meta
     parent.add(asphalt);
   }
 
+  const shown = compact ? buildings.slice(0, 48) : buildings;
   const box = new THREE.BoxGeometry(1, 1, 1);
-  const blocks = new THREE.InstancedMesh(box, material('#f3e2c8'), buildings.length);
-  const roofs = new THREE.InstancedMesh(box, material('#b5523a'), buildings.length);
-  const shades = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 8), new THREE.MeshBasicMaterial({color: '#6a3a28', transparent: true, opacity: 0.18, depthWrite: false}), buildings.length);
+  const blocks = new THREE.InstancedMesh(box, material('#f3e2c8'), shown.length);
+  const roofs = new THREE.InstancedMesh(box, material('#b5523a'), shown.length);
+  const shades = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 8), new THREE.MeshBasicMaterial({color: '#6a3a28', transparent: true, opacity: 0.18, depthWrite: false}), shown.length);
   const colors = [new THREE.Color('#f3e2c8'), new THREE.Color('#efe0c0'), new THREE.Color('#e7d0b0'), new THREE.Color('#f7efe2')];
   const dummy = new THREE.Object3D();
-  buildings.forEach((building, index) => {
+  shown.forEach((building, index) => {
     const y = groundHeight(building.x, building.z);
     const height = 2.2 + building.floors * 1.7;
     dummy.position.set(building.x, y + height / 2, building.z);
