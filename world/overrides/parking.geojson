@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "parking",
+        "verified": true,
+        "way": 227967957,
+        "approachWay": 578614282,
+        "rejectedWay": 227967953,
+        "source": "Charbel, 14/12/2026 : le parking est à l'embouchure de la rue sud (way 227967957), directement adjacente à l'entrée de l'école. Les voitures quittent le boulevard côté LBS (way 578614282, sud vers nord) et tournent dans cette rue. La rue nord 227967953 n'est pas retenue.",
+        "crs": "local metres, x=east, y=north, origin 6.1636914 N, 1.2347113 E"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-24.18, -57.5],
+            [-12.19, -56.95],
+            [-11.95, -62.14],
+            [-23.94, -62.7],
+            [-24.18, -57.5]
+          ]
+        ]
+      }
+    }
+  ]
+}

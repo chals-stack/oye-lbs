@@ -1,0 +1,327 @@
+ROADS (nearest 25):
+{"id":227967953,"h":"residential","d":12.628436819330599,"n":5,"len":256.29016426744454}
+{"id":578614282,"h":"secondary","name":"Boulevard Jean-Paul II","ref":"N34","surface":"asphalt","oneway":"yes","d":20.880676547189168,"n":18,"len":1057.5099707539464}
+{"id":447590199,"h":"secondary","name":"Boulevard Jean-Paul II","ref":"N34","lanes":"2","surface":"asphalt","oneway":"yes","ms":"70","d":27.918638594608858,"n":129,"len":7098.058742031869}
+{"id":227967952,"h":"residential","surface":"sand","d":37.52862445820942,"n":12,"len":868.7180870633381}
+{"id":227967957,"h":"residential","d":58.926977642382965,"n":11,"len":583.8166764734917}
+{"id":229238821,"h":"residential","d":85.0180543936546,"n":5,"len":376.35850248218236}
+{"id":253917539,"h":"residential","surface":"sand","d":86.39142665797341,"n":2,"len":134.48527726111882}
+{"id":227967956,"h":"residential","d":90.4132788919858,"n":15,"len":745.6187099465301}
+{"id":227967954,"h":"residential","d":97.03564330597145,"n":7,"len":581.5236918959191}
+{"id":229238727,"h":"residential","d":105.18347018424521,"n":19,"len":1124.6479078662742}
+{"id":229238694,"h":"residential","d":129.00118797902599,"n":2,"len":102.35573896953703}
+{"id":256769836,"h":"residential","surface":"sand","d":162.68176326804428,"n":2,"len":69.28942848660249}
+{"id":227967948,"h":"residential","d":163.54380145300038,"n":3,"len":169.5610221536994}
+{"id":238544022,"h":"residential","d":164.29169729478116,"n":10,"len":503.3994164127306}
+{"id":318141062,"h":"residential","name":"Rue Agbessia","ref":"135TKW","surface":"sand","d":183.95124292060393,"n":13,"len":619.7676133939152}
+{"id":578614280,"h":"secondary","name":"Boulevard Jean-Paul II","ref":"N34","surface":"asphalt","oneway":"yes","d":185.4721685321008,"n":2,"len":67.0640663843164}
+{"id":664373048,"h":"residential","d":185.4721685321008,"n":4,"len":132.0431285091277}
+{"id":256769832,"h":"residential","surface":"sand","d":186.37081316558127,"n":5,"len":182.38739365235602}
+{"id":253917558,"h":"residential","surface":"sand","d":186.64510119475412,"n":2,"len":120.10513394522316}
+{"id":227967951,"h":"residential","d":198.3428438336004,"n":5,"len":361.17508719948955}
+{"id":229238758,"h":"residential","name":"Rue Konfess","surface":"dirt","d":212.04953669275133,"n":17,"len":1100.2165775879196}
+{"id":229238701,"h":"residential","d":214.32929897706472,"n":5,"len":341.5722269558755}
+{"id":229238718,"h":"residential","d":218.81028676110768,"n":10,"len":623.5305170593031}
+{"id":229238778,"h":"residential","d":220.22967216067866,"n":28,"len":1025.2676518223109}
+{"id":227967946,"h":"residential","d":235.15648551346825,"n":3,"len":176.52921614812038}
+{
+  residential: 70,
+  secondary: 4,
+  tertiary: 6,
+  service: 3,
+  unclassified: 1
+}
+named [
+  'Boulevard Jean-Paul II (secondary)',
+  'Rue Agbessia (residential)',
+  'Rue Konfess (residential)',
+  'Avenue des Kondona (tertiary)',
+  'Rue Edzenunye (residential)',
+  'Rue des Joncs (residential)'
+]
+surface tags { none: 49, asphalt: 5, sand: 25, dirt: 1, paved: 3, ground: 1 }
+lanes { '2': 1, none: 83 }
+boulevard points [{"id":447590199,"t":{"osm_id":447590199,"highway":"secondary","horse":"unknown","lanes":"2","loc_ref":"118TKW","maxspeed":"70","name":"Boulevard Jean-Paul II","oneway":"yes","ref":"N34","smoothness":"good","source":"Survey","surface":"asphalt"},"c":[[-13.13,112.66],[-20.1,55.46],[-26.78,9.02],[-42.67,-83.72]]},{"id":578614279,"t":{"osm_id":578614279,"admin_level":"10","boundary":"administrative","highway":"secondary","loc_ref":"118TKW","name":"Boulevard Jean-Paul II","oneway":"yes","ref":"N34","surface":"asphalt"},"c":[]},{"id":578614280,"t":{"osm_id":578614280,"admin_level":"10","boundary":"administrative","highway":"secondary","loc_ref":"118TKW","name":"Boulevard Jean-Paul II","oneway":"yes","ref":"N34","surface":"asphalt"},"c":[]},{"id":578614282,"t":{"osm_id":578614282,"highway":"secondary","loc_ref":"118TKW","name":"Boulevard Jean-Paul II","oneway":"yes","ref":"N34","smoothness":"good","source":"Survey","surface":"asphalt"},"c":[[-32.05,-60.47],[-19.07,11.96],[-14.02,49.7],[-8.53,90.01]]}]
+nearest buildings
+{"id":1333673857,"b":"yes","c":[-7,-2],"d":7.100229292072194}
+{"id":1333673858,"b":"yes","c":[-4,6],"d":7.190461737607676}
+{"id":1333673863,"b":"yes","c":[3,-7],"d":7.353822968014525}
+{"id":1333673851,"b":"yes","c":[10,-2],"d":10.500591411915808}
+{"id":1333673856,"b":"yes","c":[10,5],"d":11.30938813552705}
+{"id":1333673860,"b":"yes","c":[-4,-17],"d":17.16912065545678}
+{"id":1333673862,"b":"yes","c":[11,-15],"d":18.74966218362347}
+{"id":1333673850,"b":"yes","c":[19,1],"d":19.370933379679975}
+{"id":1333673855,"b":"yes","c":[19,5],"d":19.429378373998485}
+{"id":1333673859,"b":"yes","c":[-12,-16],"d":19.534477930059968}
+{"id":1333673853,"b":"yes","c":[20,-4],"d":20.78935314048997}
+{"id":1333673854,"b":"yes","c":[23,1],"d":22.9155347308327}
+{"id":1333673861,"b":"yes","c":[18,-23],"d":29.255000940010238}
+{"id":1333673852,"b":"yes","c":[30,-2],"d":29.6604606842173}
+{"id":227983681,"b":"yes","c":[1,-33],"d":33.230744477768056}
+named buildings [["Ecobank Nukafou","yes",-40,-231],["Bureau","yes",-307,-121],["Maison de Nai","house",-384,150],["Grand Magazin","yes",-426,2],["Ambassade des Répubmiques Centrafricaines","yes",-415,129]]
+{ yes: 2627, house: 53, church: 1 }
+levels tagged 37 of 2681
+POIs
+tree|||-121|344
+tree|||-66|361
+marketplace|Marché de Noukafu||168|-449
+fuel|T-Oil||-85|-456
+clinic|Clinique des Mères||-322|290
+tree|||145|-160
+tree|||155|-168
+tree|||371|-214
+tree|||295|-201
+tree|||287|-185
+tree|||360|-163
+tree|||56|-488
+tree|||118|-483
+tree|||18|-466
+tree|||8|-464
+place_of_worship|Église catholique Sainte Rita de wuiti||-32|327
+restaurant|Primo Resto||-22|196
+school|EPP Hounkpati||-259|-334
+boutique|||-23|-315
+boutique|||368|-242
+boutique|Kevla||12|-401
+boutique|Ets Duta||124|-463
+boutique|Ets Aladji Doubai||-75|-350
+hairdresser|Coiffure||237|-267
+restaurant|California||142|-395
+bus_station|Sotral L8 : Rex-Hédzanawoé-kégué||-79|-381
+boutique|||-21|-461
+place_of_worship|||230|-421
+boutique|ETS UCHESON AUTO||-60|-254
+place_of_worship|Église pentecôtiste de la restauration||-38|-410
+hairdresser|Yolande tresse||234|-323
+hairdresser|Coiffure tresse la grâce||93|-467
+car_repair|Réparation d'engins||82|-326
+studio|Studio dewilda||-39|-423
+hairdresser|Coiffure||286|-362
+music_school|Collège saint Albert le grand||358|-307
+computer|Ets Epino||87|-466
+boutique|Boutique pièces détachés||-85|-438
+boutique|||-72|-421
+estate_agent|||-78|-390
+school|Hamsini internationale||107|-205
+motorcycle_repair|Atelier||-12|-306
+dry_cleaning|Berakiah pressing||220|-393
+fast_food|Snake-alif||-52|-244
+hairdresser|Hubert le coiffeur||143|-316
+boutique|Boutique de pièces de moto||-75|-364
+boutique|Tech alu plus||-45|-207
+cafe|Saint pérez||117|-264
+boutique|Solution informatique||-59|-279
+cosmetics|Fast fresh||-46|-185
+clothes|||-72|-331
+school|Collège Saint Albert||258|-424
+beauty|Salon||-61|-284
+school|EPL LA MARTINIÈRE||-29|-375
+boutique|||-212|-379
+boutique|||-74|-356
+restaurant|Dialo restaurant||-40|-443
+mobile_money_agent|Kiosque||217|-358
+mall|Ordinateur portable||-82|-415
+beauty|Salon||-21|-337
+dry_cleaning|Good Angel 2||-18|-445
+hairdresser|Salon de coiffure||114|-228
+boutique|Alimentation général||117|-473
+boutique|Textile de Paris||-28|-335
+pharmacy|Pharmacie de la Providence||-100|-333
+boutique|||311|148
+boutique|||-22|-401
+boutique|||-13|-404
+boutique|Bel-store||-79|-386
+boutique|Rts panaxe||-81|-409
+boutique|Maison des epi||-21|-401
+photo_studio|Fabio studio||-76|-360
+boutique|||-11|-404
+bakery|Ets FILFIL||183|175
+beauty|Caprice de femmes||-32|-396
+bakery|L'escale gourmet||-34|-398
+boutique|Mil or||-77|-398
+advertising_agency|Maison Gadjé||-271|-14
+place_of_worship|Eglise pentecôtiste||-25|-134
+bank|Nukafu microfinance||120|-443
+bank|CECA||-101|-311
+place_of_worship|Église Pentecôte du Togo Nukafu||-178|-89
+restaurant|||-117|-176
+bar|Catimini||-264|124
+hairdresser|L'Oréal Coiffure||-445|-121
+computer|Numeris-TSP||-416|-185
+place_of_worship|Église méthodiste de Wuiti||-301|-135
+car_repair|Garage automobile||-302|-57
+security|Service de sécurité Tas||-416|-210
+boutique|Boutique Ste Jeanne||-381|-127
+yes|||-343|76
+ticket|||-340|53
+clothes|||-341|52
+yes|||-328|-5
+restaurant|Chez DJODJINO||-318|-10
+prep_school|EPE Méthodiste||-335|-156
+clothes|Magazin de Vêtements||-307|65
+boutique|||-332|42
+kiosk|Kiosque Lonato||-190|-171
+restaurant|Bar Djodjino||-321|-4
+restaurant|Paloma Snack||-58|-110
+childcare|Northwood||-190|-183
+telecommunication|Agence Togocel Nukafu||-33|93
+beverages|The ONE||-23|468
+bank|BSIC-TOGO||18|285
+financial|Fusec Togo||-32|-161
+wholesale|Établissement YEWA||-238|-290
+clothes|Adawi||11|459
+school|LBS||-8|-7
+clothes|Amira||-47|-219
+beauty|Mercy luxury||13|462
+dry_cleaning|Boom Pressing||-41|-18
+clothes|Touche Finale||-111|-427
+clothes|Prêt à porter||16|222
+boutique|||-232|-221
+boutique|EPI||-56|-268
+boutique|Caroline shop||-212|-137
+restaurant|Schischa awarma||-123|-213
+car_repair|Garage Éternel est mon partage||-118|-444
+kiosk|Moulin||-295|-95
+kiosk|Kiosque Orabank||14|376
+gift|Maison du joue||-121|-465
+guest_house|Logement des Sœurs||-218|-68
+clinic|Gynicologie Dr Mawuli TEKOU||-63|99
+beauty|Midéa||-120|-402
+boutique|KARIS FASHION||-110|-406
+boutique|Établissement Pascal Auto||-211|-237
+mobile_money_agent|PSDTT Sarl||24|382
+restaurant|La Suite de Sika||-124|-477
+company|Ste ORE'A Sarl||-121|-457
+boutique|||-115|-446
+clothes|||-332|46
+financial|Cecav fraternité||-56|-261
+government|BRMN TOGO Bureau de Restitution et de la mise à niveau de l'industrie||-338|233
+boutique|Alimentation générale||-313|-3
+pub|Ayimolou Zozo Choco||-368|0
+department_store|Magasin de stockage||-424|-10
+dry_cleaning|Pressing de Forever||-366|-47
+boutique|Alimentation générale||-269|11
+bank|Kiosque Ecobank||-77|-184
+government|Consulat de la Tchécoslovaquie||-177|256
+hairdresser|Coiffure||-382|3
+hairdresser|Coiffure||-291|189
+bakery|Boulangerie||-469|-28
+government|BRMN TOGO||-351|228
+boutique|||-289|188
+beauty|Salon de beauté||-377|-2
+beauty|DI-n@ils Beauty||-346|196
+pub|Bar VIP 3éme MI-TEMPS||-443|-37
+pub|Bar chez Djodjino||-311|-7
+fabric|Mercerie||-265|112
+pub|Cafétéria||-327|-4
+boutique|Alimentation générale||-360|4
+motorcycle_repair|Atelier Yema||-420|-31
+pub|Bar||-251|32
+restaurant|Oumouno (Ayimolou)||-350|-118
+foundation|B & K Fondation||-426|165
+kiosk|Akoss Délice||-279|-85
+beauty|Salon de coiffure||-368|-3
+boutique|Alimentation générale||-461|154
+boutique|Alimentation générale||-280|7
+hairdresser|Coiffure||-381|-3
+restaurant|||-456|86
+beverages|Boutique de Liqueur||-357|4
+consulting|ValKen's Consulting||-58|-114
+boutique|Alimentation générale||-383|-120
+restaurant|||-166|-227
+hardware|Ets ACCA||-63|-124
+hairdresser|Romantique coiffure||-128|-225
+boutique|||-183|-241
+kiosk|Kiosque||-247|-87
+boutique|Diego Sport||-61|-128
+boutique|Alimentation générale||-123|-259
+beauty|Mariam Beauty||-126|-226
+architect|ABN Construction||-123|-226
+clothes|Haute Couture Chez Madame Thiam||-58|-116
+deli|KDB||-66|-133
+boutique|Alimentation générale||-240|-199
+hotel|Hôtel||-110|-97
+restaurant|Oriental Fast Food||-141|-216
+car_repair|FREDO VANOS||-29|-138
+place_of_worship|Eglise Adventiste||-314|-356
+drinking_water|Kiosque à eau||-82|-175
+boutique|Ste Noura & Sœur||-156|-223
+mobile_money_agent|Nadia et Frère services||-163|-223
+boutique|||-48|-47
+deli|Alimentation générale||-27|-85
+boutique|Ets New Technology||-176|-269
+car_parts|AFFORD||-24|-71
+car_parts|Ets Ejiofor Auto||-48|-43
+boutique|||-123|-259
+dry_cleaning|Lavage à Sec Don de Dieu||-182|-223
+architect|Sarose Bat||-195|-69
+deli|Alimentation générale||-160|-264
+restaurant|Fusion plus||-100|-2
+restaurant|Bar Chéché||-42|-29
+car_parts|||-190|-245
+beauty|Salon de Beauté Plus||-47|-41
+estate_agent|Agence immobilière||-182|-44
+car_wash|Lavage automobile||-185|-270
+dry_cleaning|Pressing||-172|-271
+car_repair|Garage Automobile||-110|-54
+restaurant|Kom Chez Maman Bamba||-27|-83
+computer|Ets Jah Lives||-137|-262
+hairdresser|Coiffure||-168|-272
+beauty|Boutique de Beauté||-189|-245
+art|Lengend Art||-176|-200
+restaurant|Mao Presta Service||-51|-50
+boutique|||-225|-41
+deli|Maman Conteneur||-88|-27
+restaurant|Armony Restaurant||-458|83
+car_parts|AFFORD Togo SARL||-16|-73
+boutique|Danlo services||-270|-11
+electrical|St Echinmo||-21|440
+perfumery|Le Chic Bazar||-21|444
+cafe|Cafétéria||-384|-45
+AREAS
+{"id":238543913,"leisure":"pitch","c":[266,313]}
+{"id":354211417,"amenity":"bank","name":"Ecobank Nukafou","c":[-40,-231]}
+{"id":379745283,"landuse":"residential","c":[88,-258]}
+{"id":380241719,"leisure":"swimming_pool","c":[-265,-252]}
+{"id":380244785,"natural":"wetland","c":[-360,-274]}
+{"id":380339340,"leisure":"swimming_pool","c":[16,-274]}
+{"id":728426711,"amenity":"school","name":"École primaire publique Wuiti Atsati","c":[169,492]}
+{"id":946832273,"landuse":"fuel","name":"T-Oil","name:fr":"T-oil","c":[-82,-456]}
+{"id":1053975984,"leisure":"swimming_pool","c":[-180,215]}
+{"id":1053975986,"leisure":"swimming_pool","c":[-168,218]}
+{"id":1053975990,"leisure":"swimming_pool","c":[-172,224]}
+{"id":1053975992,"leisure":"swimming_pool","c":[-110,226]}
+{"id":1053975994,"leisure":"swimming_pool","c":[-121,235]}
+{"id":1053975996,"leisure":"swimming_pool","c":[-114,238]}
+{"id":1053975999,"leisure":"swimming_pool","c":[-81,238]}
+{"id":1053976004,"leisure":"swimming_pool","c":[-136,221]}
+{"id":1053976005,"leisure":"swimming_pool","c":[-125,224]}
+{"id":1053976006,"leisure":"swimming_pool","c":[-97,232]}
+{"id":1053976007,"leisure":"swimming_pool","c":[-89,235]}
+{"id":1053976009,"leisure":"swimming_pool","c":[-209,205]}
+{"id":1053976010,"leisure":"swimming_pool","c":[-204,199]}
+{"id":1053976011,"leisure":"swimming_pool","c":[-190,201]}
+{"id":1053976012,"leisure":"swimming_pool","c":[-179,205]}
+{"id":1053976013,"leisure":"swimming_pool","c":[-167,208]}
+{"id":1053976014,"leisure":"swimming_pool","c":[-160,214]}
+{"id":1053976015,"leisure":"swimming_pool","c":[-148,218]}
+{"id":1053976023,"landuse":"residential","name":"Les Citeales Residence","operator":"HeildelbergCement Group","c":[-156,223]}
+{"id":1199993172,"leisure":"swimming_pool","c":[-296,31]}
+{"id":1199993207,"shop":"hairdresser","c":[-340,353]}
+{"id":1200002908,"leisure":"swimming_pool","c":[-390,132]}
+{"id":1200002958,"amenity":"restaurant","c":[-318,-5]}
+BARRIERS
+{"id":379735913,"barrier":"wall","c":[382.14,-79.23]}
+{"id":379735914,"barrier":"wall","c":[267.6,-122.67]}
+{"id":379745277,"barrier":"wall","c":[69.86,-146.6]}
+{"id":379867699,"barrier":"wall","c":[-315.38,-411.53]}
+{"id":380091575,"barrier":"wall","c":[-213.1,147.33]}
+{"id":380242309,"barrier":"wall","c":[309.52,-209.94]}
+{"id":381465770,"barrier":"wall","c":[-29.15,-101.73]}
+{"id":504545551,"barrier":"wall","c":[-261.83,171.26]}
+{"id":504545552,"barrier":"wall","c":[-268.2,193.23]}
+{"id":504545555,"barrier":"wall","c":[-220.89,228.98]}
+{"id":504546334,"barrier":"wall","c":[-10.6,304.18]}
+{"id":1200002910,"barrier":"wall","c":[-409.87,169.06]}
+{"id":1200002920,"barrier":"wall","c":[-493.9,147.58]}
+{"id":1200002954,"barrier":"wall","c":[-414.3,6.45]}

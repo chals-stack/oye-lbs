@@ -300,6 +300,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   ring.position.set(player.position.x,player.position.y+.02,player.position.z);if(!still)follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
   const portrait=new URLSearchParams(location.search).has('portrait');
   if(portrait&&zone==='facade'){camera.fov=28;camera.position.set(follow.x,1.7,follow.z-.82);camera.lookAt(follow.x,1.66,follow.z);}
+  // Third person is the primary view. The campus plan (overview) is optional, never the default.
   else if(input.overview){camera.fov=42;camera.position.set(18,26,20);camera.lookAt(-4,1,1);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
    const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:4.4+(prefs.zoom-14)*.1;

@@ -152,7 +152,7 @@ const fr = {
     bottomLegend: 'Bas de la tenue',
     hatLegend: 'Chapeau',
     minimap: 'Plan du quartier',
-    mapCredit: 'Carte © les contributeurs d’OpenStreetMap',
+    mapCredit: 'Carte © OpenStreetMap contributors',
     lomeTime: (clock: string) => `${clock} · Lomé`,
     rush: 'Bouchon sur le boulevard',
     accelerate: 'Accélérer l’heure',

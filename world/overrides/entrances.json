@@ -1,0 +1,12 @@
+{
+  "verified": true,
+  "source": "Charbel, 14/12/2026 : l'entrée piétonne principale est sur la devanture, la façade qui fait face au boulevard (ouest). Il n'y a ni entrée ni portail pour les voitures.",
+  "pedestrian": {
+    "facing": "west",
+    "osmWay": 1333673857,
+    "placement": "Milieu de l'arête ouest du volume le plus proche du boulevard. Le côté est confirmé ; le point est dérivé de l'emprise OSM, pas d'un relevé de porte.",
+    "east": -12.11,
+    "north": -3.11
+  },
+  "vehicleGate": null
+}

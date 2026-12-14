@@ -1,0 +1,7 @@
+{
+  samples: 6412,
+  onCampusWalkableArea: 408,
+  insideFacadeBuildingFootprint: 56
+}
+Boulevard Jean-Paul II first [ -4.34, -3.73 ] last [ -0.77, -3.72 ] count 56
+jam vehicles 26 all inside forecourt strip x[-16,14], z in {2.65,5.15}; player spawn is (0,7) per lbs-layout.ts:15 spawn

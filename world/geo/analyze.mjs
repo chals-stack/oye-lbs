@@ -1,0 +1,24 @@
+import fs from 'node:fs';
+const r = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
+const roads = r('local_roads.json').features, blds = r('local_buildings.json').features, pois = r('local_pois.json').features, areas=r('local_areas.json').features, bars=r('local_barriers.json').features;
+const dseg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1];const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+const dline=(p,c)=>{let m=1e9;for(let i=0;i<c.length-1;i++)m=Math.min(m,dseg(p,c[i],c[i+1]));return m};
+const O=[0,0];
+const rs=roads.map(f=>({id:f.properties.osm_id,h:f.properties.highway,name:f.properties.name,ref:f.properties.ref,lanes:f.properties.lanes,surface:f.properties.surface,oneway:f.properties.oneway,sw:f.properties.sidewalk,ms:f.properties.maxspeed,d:dline(O,f.geometry.coordinates),n:f.geometry.coordinates.length,len:f.geometry.coordinates.reduce((s,p,i,a)=>i?s+Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1]):0,0)})).sort((a,b)=>a.d-b.d);
+console.log('ROADS (nearest 25):');
+for(const x of rs.slice(0,25)) console.log(JSON.stringify(x));
+const cnt={};for(const x of rs){const k=x.h;cnt[k]=(cnt[k]||0)+1}console.log(cnt);
+const named=new Set(rs.filter(x=>x.name).map(x=>x.name+' ('+x.h+')'));console.log('named',[...named]);
+const surf={};for(const x of rs){surf[x.surface||'none']=(surf[x.surface||'none']||0)+1}console.log('surface tags',surf);
+const lanes={};for(const x of rs){lanes[x.lanes||'none']=(lanes[x.lanes||'none']||0)+1}console.log('lanes',lanes);
+console.log('boulevard points', JSON.stringify(roads.filter(f=>f.properties.name==='Boulevard Jean-Paul II').map(f=>({id:f.properties.osm_id,t:f.properties, c:f.geometry.coordinates.filter(p=>Math.hypot(p[0],p[1])<120)}))));
+const cen=f=>{const c=f.geometry.coordinates[0];const s=c.reduce((a,p)=>[a[0]+p[0],a[1]+p[1]],[0,0]);return [s[0]/c.length,s[1]/c.length]};
+const nb=blds.map(f=>({id:f.properties.osm_id,b:f.properties.building,name:f.properties.name,levels:f.properties['building:levels'],amen:f.properties.amenity,c:cen(f)})).map(x=>({...x,d:Math.hypot(x.c[0],x.c[1])})).sort((a,b)=>a.d-b.d);
+console.log('nearest buildings');for(const x of nb.slice(0,15))console.log(JSON.stringify({...x,c:x.c.map(v=>Math.round(v))}));
+console.log('named buildings', JSON.stringify(nb.filter(x=>x.name).map(x=>[x.name,x.b,Math.round(x.c[0]),Math.round(x.c[1])]).slice(0,40)));
+const tags={};for(const x of nb){tags[x.b]=(tags[x.b]||0)+1}console.log(tags);
+console.log('levels tagged',nb.filter(x=>x.levels).length,'of',nb.length);
+console.log('POIs');
+for(const f of pois){const t=f.properties;const k=t.amenity||t.shop||t.office||t.tourism||t.leisure||t.highway||t.public_transport||t.natural||t.man_made||t.barrier;if(!k||/street_lamp|crossing/.test(k)&&false)continue;console.log([k,t.name||'',t.operator||'',Math.round(f.geometry.coordinates[0]),Math.round(f.geometry.coordinates[1])].join('|'))}
+console.log('AREAS');for(const f of areas)console.log(JSON.stringify({id:f.properties.osm_id,...Object.fromEntries(Object.entries(f.properties).filter(([k])=>/name|amenity|landuse|leisure|shop|natural|operator/.test(k))),c:cen(f).map(Math.round)}));
+console.log('BARRIERS');for(const f of bars)console.log(JSON.stringify({id:f.properties.osm_id,barrier:f.properties.barrier,c:f.geometry.coordinates[0]}));
