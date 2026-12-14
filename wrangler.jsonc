@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "oye-realtime",
+  "main": "realtime/worker.ts",
+  "compatibility_date": "2026-12-13",
+  "compatibility_flags": ["nodejs_compat"],
+  // SQLite-backed Durable Objects are included on the Workers free plan.
+  // Do not add paid bindings (queues, analytics, AI, or a paid custom domain).
+  "durable_objects": {
+    "bindings": [{ "name": "Main", "class_name": "OyeRoom" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["OyeRoom"] }
+  ]
+}

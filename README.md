@@ -64,7 +64,27 @@ npm run build
 npm start
 ```
 
-Déployer sur Vercel en important le dépôt (preset Next.js), ou sur un hébergement Node.js avec les commandes ci-dessus. Aucune variable d’environnement requise.
+Déployer sur Vercel en important le dépôt (preset Next.js), ou sur un hébergement Node.js avec les commandes ci-dessus. Le campus solo ne demande aucune variable. Le jeu en ligne est optionnel : voir `.env.example`.
+
+## Jeu en ligne
+
+Deux joueurs peuvent partager un salon : avatars, pseudos, chat, emotes et scores validés par le serveur de salon. Sans `REALTIME_URL`, le bouton **En ligne** explique que le solo continue. Sans `DATABASE_URL`, les profils restent dans le navigateur.
+
+Le serveur de salon de développement (aucun compte Cloudflare) :
+
+```sh
+node --experimental-strip-types realtime/dev-server.ts
+```
+
+Les tests Playwright lancent ce serveur et s’y connectent en `ws://127.0.0.1:8787`.
+
+En production, les fonctions Vercel ne gardent pas de WebSocket. Le salon est un Worker Cloudflare **PartyServer** (`oye-realtime`, objets durables SQLite, plan gratuit). Le premier déploiement a besoin d’un jeton **Workers Admin** (périmètre produit). Les suivants se contentent de **Workers Editor** sur `oye-realtime`. Sur l’ancien écran de jetons : **Account → Workers Scripts → Edit**. Les objets durables suivent la permission du Worker ; aucun droit de zone n’est nécessaire pour `*.workers.dev`.
+
+```sh
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... npm run deploy:realtime
+```
+
+Puis, dans Vercel, `REALTIME_URL=wss://oye-realtime.<sous-domaine>.workers.dev`. Le navigateur ouvre `/parties/main/<code>`. Sans cette variable, le campus reste solo. Neon Postgres conserve les profils et les scores (`db/migrations/001_init.sql`) quand `DATABASE_URL` est défini. Le développement local du Worker, si vous avez un compte, est `npx wrangler dev`.
 
 Le site publie un favicon, une icône Apple, un manifeste installable, `robots.txt`, `sitemap.xml` et une image Open Graph 1200×630 par langue (`/og/fr`, `/og/en`) pour les aperçus WhatsApp. L’adresse canonique est https://oye-lbs.vercel.app.
 

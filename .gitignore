@@ -3,6 +3,7 @@ node_modules/
 out/
 *.tsbuildinfo
 .env*
+!.env.example
 test-results/
 playwright-report/
 reference-photos/
@@ -12,3 +13,4 @@ reference-sheets/
 .tools-gh.zip
 
 .vercel
+.wrangler/

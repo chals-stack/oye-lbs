@@ -11,6 +11,8 @@ import {DEFAULT_APPEARANCE,HAIR_STYLES,SKIN_TONES,type Emote} from './character'
 import {useI18n,LanguageSwitcher} from './i18n/provider';
 import {ACCESSORIES,COATS,useWardrobe} from './wardrobe';
 import {play,setMuted,unlockAudio} from './audio';
+import OnlinePanel from './online/Panel';
+import {reportPose,reportScore} from './online/bridge';
 
 const activities = {
  facade:{game:'ride' as const,icon:'🏍'},
@@ -82,7 +84,7 @@ export default function Campus(){
   try{
    engine.current=createGame(host,input.current,setGameState,{initialStep,collected,onGift(zones){try{localStorage.setItem(giftsKey,JSON.stringify(zones));}catch{/* Storage is optional. */}},onProgress(step){
     try{localStorage.setItem(missionKey,String(step));}catch{/* Storage is optional. */}
-   },onCue(cue){play(cue==='interact'?'tap':cue);}});
+   },onCue(cue){play(cue==='interact'?'tap':cue);},onPose:reportPose});
    function markReady(){setReady(true);}
    markReady();
   }catch{
@@ -159,6 +161,7 @@ export default function Campus(){
   window.clearTimeout(emoteTimer.current);
   emoteTimer.current=window.setTimeout(()=>{input.current.emote=null;},1600);
  }
+ function reward(amount:number, game:Game, score:number){rewardTickets(amount,game,score);reportScore(game,score);}
  function selectCoat(coat:typeof COATS[number]){
   if(!unlocked(coat.id,coat.cost)){
    if(tickets<coat.cost||!spendTickets(coat.cost))return;
@@ -207,7 +210,7 @@ export default function Campus(){
    </div>
    <button className={styles.retry} onClick={()=>window.location.reload()}>{t.campus.retry3d}</button>
   </section> : <>
-  <header className="game-header"><div className="panel brand"><Image className="brand-mark" src="/brand/oye-logo.png" alt="" width={40} height={40}/><span className="text-4xl font-black tracking-tighter">oye<span className="text-red-400">.</span></span><span className="brand-subtitle">{t.campus.brand}</span></div><div className="header-actions"><LanguageSwitcher/><button className="panel settings-button" aria-pressed={preferences.muted} aria-label={preferences.muted?t.sound.unmute:t.sound.mute} onClick={()=>update({muted:!preferences.muted})}>{preferences.muted?'🔇':'🔊'}</button><Link href="/esport" className="panel arcade-button arena-entry">{t.campus.esport}</Link><button aria-label={t.campus.gamesAria(tickets)} onClick={()=>launch('hub')} className="panel arcade-button">▦ <span>{t.campus.games}</span><small>{tickets}</small></button><button aria-label={t.campus.settings} ref={settingsButton} onClick={openSettings} className="panel settings-button" aria-haspopup="dialog" aria-expanded={settings}>⚙ <span>{t.campus.settings}</span></button></div></header>
+  <header className="game-header"><div className="panel brand"><Image className="brand-mark" src="/brand/oye-logo.png" alt="" width={40} height={40}/><span className="text-4xl font-black tracking-tighter">oye<span className="text-red-400">.</span></span><span className="brand-subtitle">{t.campus.brand}</span></div><div className="header-actions"><LanguageSwitcher/><OnlinePanel appearance={preferences} onPeers={peers=>engine.current?.setPeers(peers)}/><button className="panel settings-button" aria-pressed={preferences.muted} aria-label={preferences.muted?t.sound.unmute:t.sound.mute} onClick={()=>update({muted:!preferences.muted})}>{preferences.muted?'🔇':'🔊'}</button><Link href="/esport" className="panel arcade-button arena-entry">{t.campus.esport}</Link><button aria-label={t.campus.gamesAria(tickets)} onClick={()=>launch('hub')} className="panel arcade-button">▦ <span>{t.campus.games}</span><small>{tickets}</small></button><button aria-label={t.campus.settings} ref={settingsButton} onClick={openSettings} className="panel settings-button" aria-haspopup="dialog" aria-expanded={settings}>⚙ <span>{t.campus.settings}</span></button></div></header>
   <section className="panel mission">
    <p className="eyebrow">{gameState.completed?t.mission.doneEyebrow:t.mission.stepEyebrow(gameState.stepIndex+1,gameState.totalSteps)}</p>
    <h1>{gameState.completed?t.mission.doneTitle:stepCopy?.title}</h1>
@@ -283,6 +286,6 @@ export default function Campus(){
   {gameState.completed&&!settings&&!celebrationDismissed&&<div className={`completion ${styles.celebration}`}><section className="panel"><p className="text-4xl">✦</p><h2>{t.mission.celebrationTitle}</h2><p>{t.mission.celebrationBody}</p><button className="primary-button" onClick={()=>setCelebrationDismissed(true)}>{t.mission.continue}</button></section></div>}
   </>}
   </div>
-  {arcade&&<div ref={arcadeRegion} tabIndex={-1} role="region" aria-label={t.arcade.region} onKeyDown={event=>{if(event.key==='Escape')closeArcade();}}><Arcade tickets={tickets} stamps={stamps} bestScores={bestScores} onReward={rewardTickets} onClose={closeArcade} initialGame={selectedGame}/></div>}
+  {arcade&&<div ref={arcadeRegion} tabIndex={-1} role="region" aria-label={t.arcade.region} onKeyDown={event=>{if(event.key==='Escape')closeArcade();}}><Arcade tickets={tickets} stamps={stamps} bestScores={bestScores} onReward={reward} onClose={closeArcade} initialGame={selectedGame}/></div>}
  </main>;
 }
