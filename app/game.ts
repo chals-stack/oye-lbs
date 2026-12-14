@@ -6,7 +6,7 @@ import {findRoute,isWalkable,type Point} from './movement';
 import {groundHeight} from './terrain';
 import {createTraffic} from './traffic';
 import {play} from './audio';
-import {vehicleGeometry} from './vehicles';
+import {brakeGeometry, vehicleGeometry} from './vehicles';
 
 export type Preferences={mode:'keys'|'pointer';running:boolean;color:string;skin:string;hair:HairStyle;hairColor:string;bottom:string;hat:HatStyle;accessory:Accessory;reduced:boolean;zoom:number;muted:boolean;volume:number};
 export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean;covered?:boolean;emote?:Emote;lomeMinutes?:number};
@@ -36,15 +36,16 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  const sparkle=new THREE.Points(sparkleGeometry,new THREE.PointsMaterial({color:'#ffe7a8',size:0.16,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending}));
  scene.add(sparkle);
  const traffic=createTraffic(compactDisplay);
- const vehicleCap=compactDisplay?12:28;
- const personCap=compactDisplay?8:18;
+ const vehicleCap=compactDisplay?14:36;
+ const personCap=compactDisplay?12:24;
+ const vehicleMaterial=(color:string)=>new THREE.MeshStandardMaterial({color,roughness:.5,vertexColors:true});
  const vehicleMeshes={
-  zem:new THREE.InstancedMesh(vehicleGeometry('zem'),new THREE.MeshStandardMaterial({color:'#e0b23a',roughness:.55}),vehicleCap),
-  car:new THREE.InstancedMesh(vehicleGeometry('car'),new THREE.MeshStandardMaterial({color:'#d5dbe2',roughness:.5}),vehicleCap),
-  taxi:new THREE.InstancedMesh(vehicleGeometry('taxi'),new THREE.MeshStandardMaterial({color:'#f2d23a',roughness:.45}),vehicleCap),
-  bus:new THREE.InstancedMesh(vehicleGeometry('bus'),new THREE.MeshStandardMaterial({color:'#2f6d62',roughness:.55}),vehicleCap),
+  zem:new THREE.InstancedMesh(vehicleGeometry('zem'),vehicleMaterial('#e0b23a'),vehicleCap),
+  car:new THREE.InstancedMesh(vehicleGeometry('car'),vehicleMaterial('#d5dbe2'),vehicleCap),
+  taxi:new THREE.InstancedMesh(vehicleGeometry('taxi'),vehicleMaterial('#ffe14a'),vehicleCap),
+  bus:new THREE.InstancedMesh(vehicleGeometry('bus'),vehicleMaterial('#2f6d62'),vehicleCap),
  };
- const brakes=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.12,.08),new THREE.MeshBasicMaterial({color:'#ff3b30'}),vehicleCap);
+ const brakes=new THREE.InstancedMesh(brakeGeometry(),new THREE.MeshBasicMaterial({color:'#ff2a22',vertexColors:true}),vehicleCap);
  Object.values(vehicleMeshes).forEach(mesh=>{mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);});
  brakes.count=0;brakes.frustumCulled=false;scene.add(brakes);
  const personMesh=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.16,.45,3,5),new THREE.MeshStandardMaterial({color:'#c9844a',roughness:.8}),personCap);
@@ -235,8 +236,10 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
       if(isWalkable(nx,nz,ZONE_LAYOUTS[zone].obstacles)){player.position.x=nx;player.position.z=nz;velocity.multiplyScalar(.2);}
     }
     if(item.stopped){
-      dummy.position.set(item.x-Math.sin(item.rot)*1.15,groundHeight(item.x,item.z)+.45,item.z-Math.cos(item.rot)*1.15);
-      dummy.scale.set(1.4,1,1);
+      const rear=item.kind==='zem' ? 0.9 : item.kind==='bus' ? 1.45 : 1.2;
+      dummy.position.set(item.x-Math.sin(item.rot)*rear,groundHeight(item.x,item.z)+.55,item.z-Math.cos(item.rot)*rear);
+      dummy.rotation.set(0,item.rot,0);
+      dummy.scale.set(item.kind==='bus' ? 1.15 : item.kind==='zem' ? 0.7 : 1, 1, 1);
       dummy.updateMatrix();
       brakes.setMatrixAt(brakeCount++,dummy.matrix);
     }
@@ -247,10 +250,10 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   });
   brakes.count=brakeCount;
   brakes.instanceMatrix.needsUpdate=true;
-  if(flow.jammed&&!prefs.muted&&elapsed-lastHonk>2.6){lastHonk=elapsed;play('honk');}
+  if(flow.jammed&&!prefs.muted&&elapsed-lastHonk>1.8){lastHonk=elapsed;play('honk');}
   personMesh.count=flow.people.length;
   flow.people.forEach((item,index)=>{
-    dummy.position.set(item.x,groundHeight(item.x,item.z)+0.55,item.z);
+    dummy.position.set(item.x,groundHeight(item.x,item.z)+0.4,item.z);
     dummy.rotation.set(0,item.rot,0);
     dummy.scale.set(1,1,1);
     dummy.updateMatrix();
@@ -273,16 +276,21 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   canvas.dataset.playerX=player.position.x.toFixed(2);
   canvas.dataset.playerZ=player.position.z.toFixed(2);
   drawGuide();
-  for(const id of Object.keys(giftObjects) as ZoneId[])if(giftObjects[id].visible)giftObjects[id].rotation.y=prefs.reduced?0:elapsed*.8;
-  campus.animate(elapsed,prefs.reduced);if(objective.visible){objectiveRing.rotation.z=elapsed*.65;objectiveBeam.material.opacity=.15+(prefs.reduced?0:Math.sin(elapsed*3)*.06);}ring.position.set(player.position.x,player.position.y+.02,player.position.z);follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
-  if(input.overview){camera.position.set(6,32,2);camera.lookAt(-2,0,18);}else{
+  for(const id of Object.keys(giftObjects) as ZoneId[])if(giftObjects[id].visible)giftObjects[id].rotation.y=prefs.reduced||input.paused||input.overview?0:elapsed*.8;
+  const still=input.paused||input.overview;
+  if(!still)campus.animate(elapsed,prefs.reduced);
+  if(objective.visible){objectiveRing.rotation.z=still||prefs.reduced?0:elapsed*.65;objectiveBeam.material.opacity=.15+(still||prefs.reduced?0:Math.sin(elapsed*3)*.06);}
+  ring.position.set(player.position.x,player.position.y+.02,player.position.z);if(!still)follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
+  if(input.overview){camera.fov=42;camera.position.set(18,26,20);camera.lookAt(-4,1,1);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
-   const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:8.6+(prefs.zoom-14)*.3;
-   const height=preau?5.2:indoor?7.2:5.1+(prefs.zoom-14)*.18;
-   const baseX=preau?.1:.18,baseZ=preau?.58:indoor?.76:.62;
+   const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:4.4+(prefs.zoom-14)*.1;
+   const height=preau?5.2:indoor?7.2:2.65+(prefs.zoom-14)*.03;
+   const baseX=preau?.1:indoor?.23:.42,baseZ=preau?.58:indoor?.76:.74;
+   camera.fov=indoor?48:62;
    cameraOffset.set(distance*baseX,0,distance*baseZ).applyAxisAngle(upAxis,cameraYaw);
-   camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);camera.lookAt(follow.x,preau?1.35:indoor?1.55:1.05,follow.z-(preau?.35:indoor?1.1:4.2));
-  }camera.updateMatrixWorld();renderer.render(scene,camera);
+   camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);
+   camera.lookAt(follow.x-(preau?0:indoor?0:6.4),preau?1.35:indoor?1.55:1.15,follow.z-(preau?.35:indoor?1.1:2.4));
+  }camera.updateProjectionMatrix();camera.updateMatrixWorld();renderer.render(scene,camera);
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
  }
  animate();

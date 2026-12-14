@@ -33,9 +33,11 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   await page.getByRole('button',{name:'Paramètres'}).click();
   await page.waitForTimeout(200);
   // Mask the modal: keyboard focus outlines may change while the world is paused.
-  const paused=await page.locator('canvas[data-ready="1"]').screenshot({mask:[page.getByRole('dialog')]});
+  const world=page.locator('canvas[data-ready="1"]');
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(undefined)))));
+  const paused=await world.screenshot({mask:[page.getByRole('dialog')],animations:'disabled'});
   await page.keyboard.press('ArrowUp');await page.waitForTimeout(300);
-  expect((await page.locator('canvas[data-ready="1"]').screenshot({mask:[page.getByRole('dialog')]})).equals(paused)).toBe(true);
+  expect((await world.screenshot({mask:[page.getByRole('dialog')],animations:'disabled'})).equals(paused)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();await expect(page.locator('canvas[data-ready="1"]')).toBeVisible();
