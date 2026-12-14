@@ -60,6 +60,22 @@ function buildLanes() {
 
 const kinds: Mover['kind'][] = ['zem', 'zem', 'car', 'taxi', 'car', 'bus'];
 
+/** Two stopped lanes across the forecourt the default camera looks along. */
+function packBoulevard(vehicles: Mover[]) {
+  vehicles.length = 0;
+  const rows = [
+    {z: 2.65, rot: -Math.PI / 2},
+    {z: 5.15, rot: Math.PI / 2},
+  ];
+  let index = 0;
+  for (const row of rows) {
+    for (let x = -16; x <= 14.01; x += 2.4) {
+      vehicles.push({x, z: row.z, rot: row.rot, kind: kinds[index % kinds.length], stopped: true});
+      index++;
+    }
+  }
+}
+
 export function createTraffic(compact: boolean) {
   const lanes = buildLanes();
   const cap = compact ? 14 : 36;
@@ -173,7 +189,8 @@ export function createTraffic(compact: boolean) {
       fill(walkers, Math.max(3, Math.round(wanted(minutes) * (peopleCap / cap))), true, jammed);
       stepList(agents, minutes, player, false, vehicles, dt);
       stepList(walkers, minutes, player, true, people, dt);
-      return {vehicles, people, jammed: rush(minutes)};
+      if (jammed) packBoulevard(vehicles);
+      return {vehicles, people, jammed};
     },
   };
 }

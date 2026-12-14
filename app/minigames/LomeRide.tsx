@@ -3,6 +3,8 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
 import {play} from '../audio';
+import {starsFor} from './round';
+import {armCountdown, type ShellPhase} from './countdown';
 
 type Phase='ready'|'playing'|'paused'|'over';
 type RoadObject={id:number;lane:number;y:number;type:'car'|'pothole'|'coin';color:string;hit?:boolean};
@@ -16,11 +18,14 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
  const districts=useRef(t.ride.districts);
  const canvas=useRef<HTMLCanvasElement>(null),run=useRef<Run>({lane:1,target:1,objects:[],time:0,score:0,lives:3,spawn:0,speed:.38,phase:'ready',rewarded:false}),touchX=useRef(0);
  const [phase,setPhase]=useState<Phase>('ready'),[score,setScore]=useState(0),[lives,setLives]=useState(3),[district,setDistrict]=useState(t.ride.districts[0]),[seconds,setSeconds]=useState(FINISH_SECONDS);
+ const [shell,setShell]=useState<ShellPhase>('intro'),[count,setCount]=useState(3);
+ const cancelCount=useRef<(() => void)|undefined>(undefined);
  const reward=useRef(onReward);
  useEffect(()=>{reward.current=onReward; districts.current=t.ride.districts;},[onReward,t]);
  const sync=useCallback(()=>{const g=run.current;setPhase(g.phase);setScore(Math.floor(g.score));setLives(g.lives);setDistrict(districts.current[Math.floor(g.time/7)%districts.current.length]);setSeconds(Math.max(0,Math.ceil(FINISH_SECONDS-g.time)));},[]);
  const start=useCallback(()=>{run.current={lane:1,target:1,objects:[],time:0,score:0,lives:3,spawn:0,speed:.38,phase:'playing',rewarded:false};sync();},[sync]);
- const steer=useCallback((direction:number)=>{const g=run.current;if(g.phase==='ready'||g.phase==='over'){start();return;}if(g.phase!=='playing')return;g.target=Math.max(0,Math.min(2,g.target+direction));},[start]);
+ const steer=useCallback((direction:number)=>{const g=run.current;if(g.phase!=='playing')return;g.target=Math.max(0,Math.min(2,g.target+direction));},[]);
+ const begin=useCallback(()=>{cancelCount.current?.();cancelCount.current=armCountdown(setCount,setShell,()=>start());},[start]);
  const togglePause=useCallback(()=>{const g=run.current;if(g.phase==='playing')g.phase='paused';else if(g.phase==='paused')g.phase='playing';sync();},[sync]);
  useEffect(()=>{
   function key(e:KeyboardEvent){
@@ -28,12 +33,12 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
    if(['arrowleft','q','a'].includes(e.key.toLowerCase())){e.preventDefault();steer(-1);}
    if(['arrowright','d'].includes(e.key.toLowerCase())){e.preventDefault();steer(1);}
    if(e.code==='Space'&&e.target instanceof HTMLElement&&e.target.tagName!=='BUTTON'){e.preventDefault();togglePause();}
-   if(e.key.toLowerCase()==='r')start();
+   if(e.key.toLowerCase()==='r')begin();
   }
   function pauseOnBackground(){if(document.hidden&&run.current.phase==='playing'){run.current.phase='paused';sync();}}
   window.addEventListener('keydown',key);document.addEventListener('visibilitychange',pauseOnBackground);
   return()=>{window.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',pauseOnBackground);};
- },[steer,togglePause,start,sync]);
+ },[steer,togglePause,begin,sync]);
  useEffect(()=>{const c=canvas.current!;let frame=0,last=performance.now(),nextId=1,lastUi=0;const ctx=c.getContext('2d')!;
   function resize(){const box=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio,2);c.width=Math.round(box.width*dpr);c.height=Math.round(box.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}const observer=new ResizeObserver(resize);observer.observe(c);resize();
   function roadX(lane:number,y:number,w:number){const top=w*.18,bottom=w*.36,half=top+(bottom-top)*y;return w/2-half+(lane+.5)*(half*2/3);}
@@ -86,12 +91,16 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
    const grad=ctx.createLinearGradient(0,0,0,70);grad.addColorStop(0,'rgba(10,22,26,.88)');grad.addColorStop(1,'rgba(10,22,26,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,w,75);ctx.fillStyle='#fff';ctx.font='800 20px sans-serif';ctx.textAlign='center';ctx.fillText(districts.current[zone] ?? '',w/2,30);ctx.font='700 14px sans-serif';ctx.fillStyle='#f2c66d';ctx.fillText(`${Math.floor(g.score)} pts  ·  ${'●'.repeat(g.lives)}${'○'.repeat(3-g.lives)}`,w/2,53);
   }
   function loop(now:number){const dt=Math.min(.035,(now-last)/1000);last=now;update(dt);draw();if(now-lastUi>120){lastUi=now;sync();}frame=requestAnimationFrame(loop);}frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[sync]);
- return <section className="mini-game ride-game"><header className="mini-game-header"><button className="mini-back" onClick={onBack}>{t.arcade.back}</button><div><p className="eyebrow">{t.ride.eyebrow}</p><h2>{t.games.ride.title}</h2></div><button className="mini-restart" onClick={start}>{t.arcade.replay}</button></header><div className="ride-stage"><canvas ref={canvas} aria-label={t.ride.canvas} onPointerDown={e=>{touchX.current=e.clientX}} onPointerUp={e=>{const delta=e.clientX-touchX.current;if(Math.abs(delta)>24)steer(delta>0?1:-1);}}/>
-  {(phase==='ready'||phase==='over')&&<div className="ride-overlay">
-    <span className="mini-kicker">{phase==='ready'?t.ride.ready:lives?t.ride.finish:t.ride.noLives}</span>
-    <h3>{phase==='over'?t.ride.points(formatNumber(locale, score)):t.ride.title}</h3>
-    <p>{phase==='ready'?t.ride.help:lives?t.ride.won:t.ride.lost}</p>
-    <button onClick={start}>{phase==='over'?t.ride.again:t.ride.start}</button>
+ const rideStars=starsFor(score,SCORE_TARGET);
+ return <section className="mini-game ride-game"><header className="mini-game-header"><button className="mini-back" onClick={onBack}>{t.arcade.back}</button><div><p className="eyebrow">{t.ride.eyebrow}</p><h2>{t.games.ride.title}</h2></div><button className="mini-restart" onClick={begin}>{t.arcade.replay}</button></header><div className="ride-stage"><canvas ref={canvas} aria-label={t.ride.canvas} onPointerDown={e=>{touchX.current=e.clientX}} onPointerUp={e=>{const delta=e.clientX-touchX.current;if(Math.abs(delta)>24)steer(delta>0?1:-1);}}/>
+  {shell==='intro'&&<div className="ride-overlay"><p className="eyebrow">{t.round.rules}</p><h3>{t.ride.title}</h3><p>{t.ride.help}</p><button onClick={begin}>{t.round.play}</button></div>}
+  {shell==='count'&&<div className="ride-overlay"><p className="round-count" role="status" aria-label={t.round.countdown}>{count}</p></div>}
+  {phase==='over'&&<div className="ride-overlay" role="region" aria-label={t.round.results}>
+    <p className="star-row" aria-label={t.round.stars(rideStars)}><b>{'★'.repeat(rideStars)}</b><span>{'☆'.repeat(3-rideStars)}</span></p>
+    <span className="mini-kicker">{lives?t.ride.finish:t.ride.noLives}</span>
+    <h3>{t.ride.points(formatNumber(locale, score))}</h3>
+    <p>{lives?t.ride.won:t.ride.lost}</p>
+    <button onClick={begin}>{t.round.again}</button>
   </div>}
   {phase==='paused'&&<div className="ride-overlay"><h3>{t.ride.pause}</h3><button onClick={togglePause}>{t.ride.resume}</button></div>}
   <div className="ride-hud"><span>{district}</span><strong>{score} pts · {seconds}s</strong><span aria-label={t.ride.lives(lives)}>{'●'.repeat(lives)}{'○'.repeat(3-lives)}</span></div>

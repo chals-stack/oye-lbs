@@ -70,6 +70,9 @@ export function dressScenery(parent: THREE.Group, material: (color: string, meta
     asphalt.receiveShadow = true;
     parent.add(asphalt);
   }
+  const forecourt = new THREE.Mesh(ribbon([[-18, 3.9], [16, 3.9]], 2.2), material('#3a4450', 0, 0.9));
+  forecourt.receiveShadow = true;
+  parent.add(forecourt);
 
   const shown = compact ? buildings.slice(0, 48) : buildings;
   const box = new THREE.BoxGeometry(1, 1, 1);

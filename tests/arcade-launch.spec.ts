@@ -20,6 +20,8 @@ test('memory awards two tickets and one persistent stamp after all eight pairs',
   await page.goto('/jeux');
   await page.clock.install();
   await page.getByRole('button', {name: /Mémoire des fêtes/}).click();
+  await page.getByRole('button', {name: 'Jouer', exact: true}).click();
+  await page.clock.runFor(2100);
   await expect(page.getByRole('button', {name: 'Carte cachée'})).toHaveCount(16);
   // Fisher–Yates keeps the two lists in place with this deterministic random source.
   for (let index = 0; index < 8; index++) {

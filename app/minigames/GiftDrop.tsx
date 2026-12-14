@@ -2,6 +2,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useI18n} from '../i18n/provider';
 import {play} from '../audio';
+import {starsFor} from './round';
+import {armCountdown, type ShellPhase} from './countdown';
 
 type Drop={id:number;x:number;y:number;speed:number;kind:'gift'|'star'|'coal';spin:number};
 type Game={phase:'ready'|'playing'|'paused'|'over';basket:number;drops:Drop[];score:number;time:number;spawn:number;rewarded:boolean;nextId:number};
@@ -11,10 +13,13 @@ export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(sc
  const {t}=useI18n();
  const canvas=useRef<HTMLCanvasElement>(null),game=useRef<Game>({phase:'ready',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false,nextId:1});
  const [phase,setPhase]=useState<Game['phase']>('ready'),[score,setScore]=useState(0),[time,setTime]=useState(30);
+ const [shell,setShell]=useState<ShellPhase>('intro'),[count,setCount]=useState(3);
+ const cancelCount=useRef<(() => void)|undefined>(undefined);
  const reward=useRef(onReward);
  useEffect(()=>{reward.current=onReward;},[onReward]);
  const sync=useCallback(()=>{setPhase(game.current.phase);setScore(game.current.score);setTime(Math.max(0,Math.ceil(game.current.time)));},[]);
  const start=useCallback(()=>{game.current={phase:'playing',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false,nextId:1};sync();},[sync]);
+ const begin=useCallback(()=>{cancelCount.current?.();cancelCount.current=armCountdown(setCount,setShell,()=>start());},[start]);
  const move=useCallback((direction:number)=>{
   if(game.current.phase==='playing')game.current.basket=Math.max(.09,Math.min(.91,game.current.basket+direction*.09));
  },[]);
@@ -77,17 +82,20 @@ export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(sc
   game.current.basket=Math.max(.09,Math.min(.91,(event.clientX-left)/width));
  }
  return <section className="mini-game drop-game">
-  <header className="mini-game-header"><button className="mini-back" onClick={onBack}>{t.arcade.back}</button><div><p className="eyebrow">{t.drop.eyebrow}</p><h2>{t.games.drop.title}</h2></div><button className="mini-restart" onClick={start}>{t.arcade.replay}</button></header>
+  <header className="mini-game-header"><button className="mini-back" onClick={onBack}>{t.arcade.back}</button><div><p className="eyebrow">{t.drop.eyebrow}</p><h2>{t.games.drop.title}</h2></div><button className="mini-restart" onClick={begin}>{t.arcade.replay}</button></header>
   <div className="drop-stage">
    <canvas ref={canvas} aria-label={t.drop.canvas} onPointerDown={point} onPointerMove={event=>{if(event.pointerType==='mouse'||event.buttons)point(event);}}/>
    <div className="drop-hud"><span>{t.drop.time} <strong>{time}s</strong></span><span>{t.drop.score} <strong>{score}/12</strong></span></div>
    <div className="drop-controls"><button aria-label={t.drop.left} onClick={()=>move(-1)}>←</button><button aria-label={phase==='paused'?t.drop.resumeRun:t.drop.pause} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label={t.drop.right} onClick={()=>move(1)}>→</button></div>
    {phase==='paused'&&<div className="ride-overlay"><h3>{t.drop.pause}</h3><button onClick={togglePause}>{t.drop.resume}</button></div>}
-   {(phase==='ready'||phase==='over')&&<div className="ride-overlay">
-    <span className="mini-kicker">{phase==='over'?t.drop.over:t.drop.ready}</span>
-    <h3>{phase==='over'?t.drop.points(score):t.drop.save}</h3>
-    <p>{phase==='ready'?t.drop.help:score>=12?t.drop.won:t.drop.leftToWin(12-score)}</p>
-    <button onClick={start}>{phase==='over'?t.drop.again:t.drop.start}</button>
+   {shell==='intro'&&<div className="ride-overlay"><p className="eyebrow">{t.round.rules}</p><h3>{t.drop.save}</h3><p>{t.drop.help}</p><button onClick={begin}>{t.round.play}</button></div>}
+   {shell==='count'&&<div className="ride-overlay"><p className="round-count" role="status" aria-label={t.round.countdown}>{count}</p></div>}
+   {phase==='over'&&<div className="ride-overlay" role="region" aria-label={t.round.results}>
+    <p className="star-row" aria-label={t.round.stars(starsFor(score,12))}><b>{'★'.repeat(starsFor(score,12))}</b><span>{'☆'.repeat(3-starsFor(score,12))}</span></p>
+    <span className="mini-kicker">{t.drop.over}</span>
+    <h3>{t.drop.points(score)}</h3>
+    <p>{score>=12?t.drop.won:t.drop.leftToWin(12-score)}</p>
+    <button onClick={begin}>{t.round.again}</button>
    </div>}
   </div>
  </section>;

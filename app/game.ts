@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {createCharacter,type Accessory,type Emote,type HairStyle,type HatStyle} from './character';
 import {createLbsScene} from './lbs-scene';
-import {MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type MissionId,type ZoneId} from './lbs-layout';
+import {BUILDING_DOORS,MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type MissionId,type ZoneId} from './lbs-layout';
 import {findRoute,isWalkable,type Point} from './movement';
 import {groundHeight} from './terrain';
 import {createTraffic} from './traffic';
@@ -167,6 +167,9 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  for(const step of MISSION_STEPS.slice(0,stepIndex))campus.completeStep(step.id);
  goToZone(currentStep().zone);
  const clock=new THREE.Clock(),upAxis=new THREE.Vector3(0,1,0),cameraOffset=new THREE.Vector3();
+ let heldFrame=false,doorLock=0,enteredDoor:typeof BUILDING_DOORS[number]|null=null;
+ function placeAt(x:number,z:number){player.position.set(x,groundHeight(x,z),z);follow.copy(player.position);}
+ function crossDoor(next:ZoneId,x:number,z:number){if(!goToZone(next))return;placeAt(x,z);doorLock=performance.now()+700;}
  function animate(){
   frame=requestAnimationFrame(animate);
   // Slow software WebGL can take well over 40ms a frame. Catch up in fixed
@@ -174,6 +177,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   // huge step skipping a doorway.
   const frameDt=Math.min(clock.getDelta(),.5);
   if(input.covered||document.hidden||renderer.getContext().isContextLost())return;
+  if((input.paused||input.overview)&&heldFrame)return;
   const steps=Math.max(1,Math.round(frameDt/.05));
   const dt=frameDt/steps;
   elapsed+=frameDt;const prefs=input.preferences;const now=performance.now();
@@ -213,6 +217,15 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    avatar.animate(dt,moving,elapsed,prefs.reduced,input.emote??null,dashing);
    if(mission?.onPose&&now-lastPose>120){lastPose=now;mission.onPose({x:player.position.x,z:player.position.z,rot:player.rotation.y});}
    if(stepIndex<MISSION_STEPS.length){const step=currentStep(),near=step.zone===zone&&Math.hypot(player.position.x-step.position.x,player.position.z-step.position.z)<1.65;if(near!==canInteract){canInteract=near;state();}}
+   }
+   if(now>doorLock){
+    if(zone==='facade'){
+     const door=BUILDING_DOORS.find(entry=>Math.hypot(player.position.x-entry.x,player.position.z-entry.z)<1.15);
+     if(door){enteredDoor=door;crossDoor(door.zone,door.inside.x,door.inside.z);}
+    }else if(player.position.z>9.15){
+     const back=enteredDoor??BUILDING_DOORS.find(entry=>entry.zone===zone)??BUILDING_DOORS[0];
+     enteredDoor=null;crossDoor('facade',back.x,back.z+1.7);
+    }
    }
   }
   if(!prefs.reduced){const sparkles=sparkleGeometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<sparkleCount;i++){let y=sparkles.getY(i)-frameDt*.2;if(y<0.6)y=8;sparkles.setY(i,y);}sparkles.needsUpdate=true;}
@@ -281,7 +294,9 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   if(!still)campus.animate(elapsed,prefs.reduced);
   if(objective.visible){objectiveRing.rotation.z=still||prefs.reduced?0:elapsed*.65;objectiveBeam.material.opacity=.15+(still||prefs.reduced?0:Math.sin(elapsed*3)*.06);}
   ring.position.set(player.position.x,player.position.y+.02,player.position.z);if(!still)follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
-  if(input.overview){camera.fov=42;camera.position.set(18,26,20);camera.lookAt(-4,1,1);}else{
+  const portrait=new URLSearchParams(location.search).has('portrait');
+  if(portrait&&zone==='facade'){camera.fov=28;camera.position.set(follow.x,1.7,follow.z-.82);camera.lookAt(follow.x,1.66,follow.z);}
+  else if(input.overview){camera.fov=42;camera.position.set(18,26,20);camera.lookAt(-4,1,1);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
    const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:4.4+(prefs.zoom-14)*.1;
    const height=preau?5.2:indoor?7.2:2.65+(prefs.zoom-14)*.03;
@@ -292,6 +307,8 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    camera.lookAt(follow.x-(preau?0:indoor?0:6.4),preau?1.35:indoor?1.55:1.15,follow.z-(preau?.35:indoor?1.1:2.4));
   }camera.updateProjectionMatrix();camera.updateMatrixWorld();renderer.render(scene,camera);
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
+  canvas.dataset.zone=zone;
+  heldFrame=!!(input.paused||input.overview);
  }
  animate();
  return {reset,stop,dash,interact,goToZone,goToObjective,rotateCamera,setPeers,dispose(){cancelAnimationFrame(frame);window.clearTimeout(dashTimer);observer.disconnect();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',stop);document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerCancel);canvas.removeEventListener('lostpointercapture',pointerUp);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach((m:THREE.Material)=>mats.add(m));}});geometries.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());campus.dispose();renderer.dispose();canvas.remove();}};

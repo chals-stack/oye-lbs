@@ -6,6 +6,8 @@ import MiniRecord from './MiniRecord';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
 import {play} from '../audio';
+import {starsFor} from './round';
+import {armCountdown, type ShellPhase} from './countdown';
 
 const MOVES = 20;
 const GOAL = 2400;
@@ -29,17 +31,33 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
   const [moves, setMoves] = useState(MOVES);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [shell, setShell] = useState<ShellPhase>('intro');
+  const [count, setCount] = useState(3);
   const timer = useRef<number | undefined>(undefined);
+  const cancelCount = useRef<(() => void) | undefined>(undefined);
   const locked = useRef(false);
   const won = score >= GOAL;
   const finished = !busy && (moves <= 0 || won);
   const status = won ? t.match.done : finished ? t.match.noMoves
     : busy ? t.match.cascading : message || (selected !== null ? t.match.pickNeighbor : t.match.align);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => () => { window.clearTimeout(timer.current); cancelCount.current?.(); }, []);
+
+  function begin() {
+    cancelCount.current?.();
+    window.clearTimeout(timer.current);
+    locked.current = false;
+    setBoard(makeBoard());
+    setSelected(null);
+    setMoves(MOVES);
+    setScore(0);
+    setBusy(false);
+    setMessage('');
+    cancelCount.current = armCountdown(setCount, setShell, () => {});
+  }
 
   function pick(index: number) {
-    if (locked.current || finished) return;
+    if (shell !== 'play' || locked.current || finished) return;
     setMessage('');
     if (selected === null || !adjacent(selected, index)) {
       setSelected(selected === index ? null : index);
@@ -62,6 +80,7 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
     setBusy(true);
     setBoard(swapped.map((cell, i) => hit.has(i) ? {...cell, type: -1} : cell));
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ending = total >= GOAL || moves <= 1;
     timer.current = window.setTimeout(() => {
       setBoard(reshuffle ? makeBoard() : resolution.board);
       setScore(total);
@@ -69,25 +88,16 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
       locked.current = false;
       if (reshuffle) setMessage(t.match.shuffled);
       if (total >= GOAL) {play('win'); onReward(total);}
+      if (ending) setShell('results');
     }, reducedMotion ? 0 : 240);
   }
 
-  function restart() {
-    window.clearTimeout(timer.current);
-    locked.current = false;
-    setBoard(makeBoard());
-    setSelected(null);
-    setMoves(MOVES);
-    setScore(0);
-    setBusy(false);
-    setMessage('');
-  }
-
+  const stars = starsFor(score, GOAL);
   return <section className="mini-game match-game" aria-label={t.match.label}>
     <header className="mini-game-header">
       <button className="mini-back" onClick={onBack}>{t.arcade.back}</button>
       <div><p className="eyebrow">{t.match.eyebrow}</p><h2 tabIndex={-1}>{t.games.match.title}</h2></div>
-      <button className="mini-restart" onClick={restart}>{t.arcade.replay}</button>
+      <button className="mini-restart" onClick={begin}>{t.arcade.replay}</button>
     </header>
     <div className="match-layout">
       <aside className="match-brief">
@@ -102,7 +112,13 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
         <MiniRecord score={bestScore}/>
       </aside>
       <div>
-        <div className={'match-board ' + (busy ? 'is-busy' : '')} role="grid" aria-label={t.match.grid} aria-busy={busy}>
+        {shell === 'intro' && <div className="round-card">
+          <p className="eyebrow">{t.round.rules}</p>
+          <p>{t.match.help}</p>
+          <button className="primary-button" onClick={begin}>{t.round.play}</button>
+        </div>}
+        {shell === 'count' && <p className="round-count" role="status" aria-label={t.round.countdown}>{count}</p>}
+        {shell === 'play' && <div className={'match-board ' + (busy ? 'is-busy' : '')} role="grid" aria-label={t.match.grid} aria-busy={busy}>
           {board.map((cell, index) => {
             const gem = gems[cell.type];
             return <button key={index} role="gridcell" aria-label={gem ? t.match.gems[gem.id] : t.match.combo} aria-selected={selected === index}
@@ -111,16 +127,17 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
               <span>{gem?.icon}</span>
             </button>;
           })}
-        </div>
-        <p className="match-status" aria-live="polite">{status}</p>
+        </div>}
+        {shell === 'play' && <p className="match-status" aria-live="polite">{status}</p>}
       </div>
     </div>
-    {finished && <div className="mini-result"><div>
+    {shell === 'results' && <div className="mini-result" role="region" aria-label={t.round.results}><div>
+      <p className="star-row" aria-label={t.round.stars(stars)}><b>{'★'.repeat(stars)}</b><span>{'☆'.repeat(3 - stars)}</span></p>
       <span>{won ? '✦' : '◇'}</span>
       <h3>{won ? t.match.validated : t.match.noMoves}</h3>
       <p>{t.match.result(formatNumber(locale, score), won)}</p>
       <MiniRecord score={bestScore}/>
-      <div className="mini-result-actions"><button onClick={restart}>{t.match.again}</button><button onClick={onBack}>{t.arcade.backShort}</button></div>
+      <div className="mini-result-actions"><button onClick={begin}>{t.match.again}</button><button onClick={onBack}>{t.arcade.backShort}</button></div>
     </div></div>}
   </section>;
 }
