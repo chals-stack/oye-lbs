@@ -70,7 +70,7 @@ export function dressScenery(parent: THREE.Group, material: (color: string, meta
   const blocks = new THREE.InstancedMesh(box, material('#f3e2c8'), shown.length);
   const roofs = new THREE.InstancedMesh(box, material('#b5523a'), shown.length);
   const shades = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 8), new THREE.MeshBasicMaterial({color: '#6a3a28', transparent: true, opacity: 0.18, depthWrite: false}), shown.length);
-  const colors = [new THREE.Color('#f3e2c8'), new THREE.Color('#efe0c0'), new THREE.Color('#e7d0b0'), new THREE.Color('#f7efe2')];
+  const colors = [new THREE.Color('#f4e2c4'), new THREE.Color('#f2d15a'), new THREE.Color('#7fbfb0'), new THREE.Color('#e07a6a'), new THREE.Color('#f7efe2'), new THREE.Color('#6ea0c8')];
   const dummy = new THREE.Object3D();
   shown.forEach((building, index) => {
     const y = groundHeight(building.x, building.z);
@@ -93,6 +93,7 @@ export function dressScenery(parent: THREE.Group, material: (color: string, meta
   });
   if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
   parent.add(blocks, roofs, shades);
+  addFacades(parent, shown, material);
 
   addPalms(parent, material, compact);
   addBoulevardLights(parent, compact);
@@ -123,6 +124,64 @@ function merge(parts: THREE.BufferGeometry[]) {
   return geometry;
 }
 
+function addFacades(parent: THREE.Group, shown: Building[], material: (color: string, metalness?: number, roughness?: number) => THREE.Material) {
+  const windowCount = shown.length * 3;
+  const windows = new THREE.InstancedMesh(new THREE.PlaneGeometry(.42, .55), new THREE.MeshBasicMaterial({color: '#1d3344'}), windowCount);
+  const doors = new THREE.InstancedMesh(new THREE.BoxGeometry(.55, .95, .08), material('#5c3a28'), shown.length);
+  const signs = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, .28, .08), material('#f2d23a', 0, .4), shown.length);
+  const balconies = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, .08, .45), material('#efe6d4'), shown.length);
+  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .7, .12), material('#e7d7b0'), shown.length * 2);
+  const dummy = new THREE.Object3D();
+  let windowIndex = 0;
+  let doorIndex = 0;
+  let signIndex = 0;
+  let balconyIndex = 0;
+  let wallIndex = 0;
+  shown.forEach(building => {
+    const y = groundHeight(building.x, building.z);
+    const faceZ = building.z + building.d / 2 + 0.05;
+    for (let column = 0; column < 3 && windowIndex < windows.count; column++) {
+      dummy.position.set(building.x - building.w * .28 + column * building.w * .28, y + 1.5 + (building.floors > 1 ? .9 : 0), faceZ);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      windows.setMatrixAt(windowIndex++, dummy.matrix);
+    }
+    dummy.position.set(building.x, y + .5, faceZ);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    doors.setMatrixAt(doorIndex++, dummy.matrix);
+    if (Math.abs(building.z) < 28) {
+      dummy.position.set(building.x, y + 2.15, faceZ + .02);
+      dummy.scale.set(Math.min(1.4, building.w * .45), 1, 1);
+      dummy.updateMatrix();
+      signs.setMatrixAt(signIndex, dummy.matrix);
+      signIndex++;
+    }
+    if (building.floors > 1 && balconyIndex < balconies.count) {
+      dummy.position.set(building.x, y + 1.7, faceZ + .15);
+      dummy.scale.set(Math.min(building.w * .7, 2.2), 1, 1);
+      dummy.updateMatrix();
+      balconies.setMatrixAt(balconyIndex++, dummy.matrix);
+    }
+    if (wallIndex + 1 < walls.count && Math.hypot(building.x, building.z) > 16) {
+      dummy.position.set(building.x - building.w * .35, y + .35, faceZ + .8);
+      dummy.scale.set(building.w * .4, 1, 1);
+      dummy.updateMatrix();
+      walls.setMatrixAt(wallIndex++, dummy.matrix);
+      dummy.position.x = building.x + building.w * .35;
+      dummy.updateMatrix();
+      walls.setMatrixAt(wallIndex++, dummy.matrix);
+    }
+  });
+  windows.count = windowIndex;
+  doors.count = doorIndex;
+  signs.count = signIndex;
+  balconies.count = balconyIndex;
+  walls.count = wallIndex;
+  parent.add(windows, doors, signs, balconies, walls);
+}
+
 function addPalms(parent: THREE.Group, material: (color: string, metalness?: number, roughness?: number) => THREE.Material, compact: boolean) {
   const spots: Pt[] = [];
   for (const road of roads) {
@@ -134,7 +193,9 @@ function addPalms(parent: THREE.Group, material: (color: string, metalness?: num
       const dz = b[1] - a[1];
       const len = Math.hypot(dx, dz) || 1;
       const side = road.kind === 'secondary' ? 4.6 : 3.2;
-      spots.push([a[0] + -dz / len * side, a[1] + dx / len * side]);
+      const spot: Pt = [a[0] + -dz / len * side, a[1] + dx / len * side];
+      if (Math.hypot(spot[0], spot[1] - 7) < 6) continue;
+      spots.push(spot);
       if (spots.length > (compact ? 36 : 70)) break;
     }
   }
@@ -145,7 +206,7 @@ function addPalms(parent: THREE.Group, material: (color: string, metalness?: num
   spots.forEach((spot, index) => {
     const y = groundHeight(spot[0], spot[1]);
     dummy.position.set(spot[0], y + 1.2, spot[1]);
-    dummy.rotation.set(0, 0, 0.08);
+    dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     trunks.setMatrixAt(index, dummy.matrix);
@@ -164,7 +225,7 @@ function addPalms(parent: THREE.Group, material: (color: string, metalness?: num
 }
 
 function addBoulevardLights(parent: THREE.Group, compact: boolean) {
-  const boulevard = roads.find(road => road.name === 'Boulevard Jean-Paul II' && road.pts.some(point => point[1] > 8 && point[1] < 40));
+  const boulevard = roads.find(road => road.name === 'Boulevard Jean-Paul II' && road.pts.some(point => point[1] > -2 && point[1] < 30));
   if (!boulevard) return;
   const count = compact ? 14 : 24;
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({color: '#ffe7a3'}), count);
@@ -188,6 +249,17 @@ function addBoulevardLights(parent: THREE.Group, compact: boolean) {
   }
   if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true;
   parent.add(bulbs);
+  const across = compact ? 10 : 16;
+  const span = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 6, 6), new THREE.MeshBasicMaterial({color: '#fff1b0'}), across);
+  for (let i = 0; i < across; i++) {
+    const t = i / (across - 1);
+    dummy.position.set(-8 + t * 12, 4.3 - Math.sin(t * Math.PI) * 0.55, 2);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    span.setMatrixAt(i, dummy.matrix);
+  }
+  parent.add(span);
   const glow = new THREE.PointLight('#ffc98a', 0.9, 18, 2);
   glow.position.set(-3, 3.2, 14);
   parent.add(glow);
@@ -226,7 +298,7 @@ function addYas(parent: THREE.Group, material: (color: string, metalness?: numbe
 
 function addChristmasPalm(parent: THREE.Group, material: (color: string, metalness?: number, roughness?: number) => THREE.Material) {
   const tree = new THREE.Group();
-  tree.position.set(1.2, groundHeight(1.2, 11), 11);
+  tree.position.set(8.4, groundHeight(8.4, 4.2), 4.2);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 2.8, 6), material('#8a6434'));
   trunk.position.y = 1.4;
   const crown = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), material('#217a3c'));

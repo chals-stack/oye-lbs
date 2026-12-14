@@ -57,7 +57,7 @@ const kinds: Mover['kind'][] = ['zem', 'zem', 'car', 'taxi', 'car', 'bus'];
 
 export function createTraffic(compact: boolean) {
   const lanes = buildLanes();
-  const cap = compact ? 16 : 34;
+  const cap = compact ? 14 : 28;
   const peopleCap = compact ? 10 : 22;
   const agents: Agent[] = [];
   const walkers: Agent[] = [];
@@ -82,7 +82,7 @@ export function createTraffic(compact: boolean) {
     let bestDistance = Infinity;
     for (let distance = 0; distance <= lane.length; distance += 2) {
       const point = sample(lane, distance);
-      const away = Math.hypot(point.x + 3, point.z - 14);
+      const away = Math.hypot(point.x, point.z - 3);
       if (away < bestDistance) {
         bestDistance = away;
         best = distance;
@@ -112,8 +112,8 @@ export function createTraffic(compact: boolean) {
 
   function stepList(list: Agent[], minutes: number, player: {x: number; z: number}, person: boolean, out: Mover[], dt: number) {
     const jammed = rush(minutes);
-    const gap = person ? 1.1 : jammed ? 2.4 : 4.2;
-    const limit = person ? 1.3 : jammed ? 1.35 : 6.2;
+    const gap = person ? 1.1 : jammed ? 1.9 : 4.2;
+    const limit = person ? 1.3 : jammed ? 0.85 : 6.2;
     out.length = 0;
     for (const agent of list) {
       const lane = lanes[agent.lane];

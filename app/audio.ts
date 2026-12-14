@@ -1,4 +1,4 @@
-type Cue = 'tap' | 'dash' | 'gift' | 'win' | 'buy' | 'hit';
+type Cue = 'tap' | 'dash' | 'gift' | 'win' | 'buy' | 'hit' | 'honk';
 
 let context: AudioContext | null = null;
 let muted = true;
@@ -88,4 +88,8 @@ export function play(cue: Cue) {
   }
   if (cue === 'buy') tone(880, 0.1, 'sine', 0.04);
   if (cue === 'hit') tone(196, 0.09, 'triangle', 0.03);
+  if (cue === 'honk') {
+    tone(340, 0.14, 'square', 0.025);
+    tone(290, 0.18, 'sawtooth', 0.018);
+  }
 }

@@ -5,6 +5,8 @@ import {MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type MissionId,type ZoneId} fro
 import {findRoute,isWalkable,type Point} from './movement';
 import {groundHeight} from './terrain';
 import {createTraffic} from './traffic';
+import {play} from './audio';
+import {vehicleGeometry} from './vehicles';
 
 export type Preferences={mode:'keys'|'pointer';running:boolean;color:string;skin:string;hair:HairStyle;hairColor:string;bottom:string;hat:HatStyle;accessory:Accessory;reduced:boolean;zoom:number;muted:boolean;volume:number};
 export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean;covered?:boolean;emote?:Emote;lomeMinutes?:number};
@@ -33,14 +35,21 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  sparkleGeometry.setAttribute('position',new THREE.BufferAttribute(sparklePositions,3));
  const sparkle=new THREE.Points(sparkleGeometry,new THREE.PointsMaterial({color:'#ffe7a8',size:0.16,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending}));
  scene.add(sparkle);
- const traffic=createTraffic(compactDisplay||underTest);
- const vehicleCap=compactDisplay?16:34;
- const personCap=compactDisplay?10:22;
- const vehicleMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.7,1.8),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.55}),vehicleCap);
+ const traffic=createTraffic(compactDisplay);
+ const vehicleCap=compactDisplay?12:28;
+ const personCap=compactDisplay?8:18;
+ const vehicleMeshes={
+  zem:new THREE.InstancedMesh(vehicleGeometry('zem'),new THREE.MeshStandardMaterial({color:'#e0b23a',roughness:.55}),vehicleCap),
+  car:new THREE.InstancedMesh(vehicleGeometry('car'),new THREE.MeshStandardMaterial({color:'#d5dbe2',roughness:.5}),vehicleCap),
+  taxi:new THREE.InstancedMesh(vehicleGeometry('taxi'),new THREE.MeshStandardMaterial({color:'#f2d23a',roughness:.45}),vehicleCap),
+  bus:new THREE.InstancedMesh(vehicleGeometry('bus'),new THREE.MeshStandardMaterial({color:'#2f6d62',roughness:.55}),vehicleCap),
+ };
+ const brakes=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.12,.08),new THREE.MeshBasicMaterial({color:'#ff3b30'}),vehicleCap);
+ Object.values(vehicleMeshes).forEach(mesh=>{mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);});
+ brakes.count=0;brakes.frustumCulled=false;scene.add(brakes);
  const personMesh=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.16,.45,3,5),new THREE.MeshStandardMaterial({color:'#c9844a',roughness:.8}),personCap);
- vehicleMesh.count=0;personMesh.count=0;
- scene.add(vehicleMesh,personMesh);
- const paint:Record<string,THREE.Color>={zem:new THREE.Color('#e0b23a'),car:new THREE.Color('#d5dbe2'),taxi:new THREE.Color('#f2d23a'),bus:new THREE.Color('#2f6d62'),person:new THREE.Color('#c9844a')};
+ personMesh.count=0;personMesh.frustumCulled=false;scene.add(personMesh);
+ let lastHonk=0;
  const campus=createLbsScene(scene),avatar=createCharacter(),player=avatar.root;scene.add(player);
  const remotes=new Map<string,{avatar:ReturnType<typeof createCharacter>;label:THREE.Sprite;name:string;x:number;z:number;rot:number;tx:number;tz:number;trot:number}>();
  function nameLabel(name:string){
@@ -140,7 +149,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  function up(e:KeyboardEvent){input.keys.delete(e.key.toLowerCase());}
  const visibility=()=>{if(document.hidden)stop();};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',visibility);
  let viewW=0,viewH=0;const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h||(w===viewW&&h===viewH))return;viewW=w;viewH=h;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
- function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);for(const id of Object.keys(giftObjects) as ZoneId[])giftObjects[id].visible=id===next&&!collected.has(id);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,groundHeight(spawn.x,spawn.z),spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#c3cdd2':'#c9b7a4');scene.fog=new THREE.Fog(interior?'#c3cdd2':'#d7c4b0',interior?32:28,interior?70:110);sparkle.visible=!interior;vehicleMesh.visible=!interior;personMesh.visible=!interior;syncObjective();state();return true;}
+ function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);for(const id of Object.keys(giftObjects) as ZoneId[])giftObjects[id].visible=id===next&&!collected.has(id);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,groundHeight(spawn.x,spawn.z),spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#c3cdd2':'#c9b7a4');scene.fog=new THREE.Fog(interior?'#c3cdd2':'#d7c4b0',interior?32:28,interior?70:110);sparkle.visible=!interior;personMesh.visible=!interior;Object.values(vehicleMeshes).forEach(mesh=>{mesh.visible=!interior;});brakes.visible=!interior;syncObjective();state();return true;}
  function reset(){campus.resetTasks();stepIndex=0;mission?.onProgress(0);canInteract=false;goToZone('facade');}
  function rotateCamera(direction:number){cameraYaw+=direction*Math.PI/2;stop();}
  function goToObjective(){
@@ -209,24 +218,36 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   if(!input.paused&&!input.overview){
   const flow=traffic.step(frameDt,player.position,(input.lomeMinutes??new Date().getUTCHours()*60+new Date().getUTCMinutes()));
   const dummy=new THREE.Object3D();
-  vehicleMesh.count=flow.vehicles.length;
-  flow.vehicles.forEach((item,index)=>{
-    const long=item.kind==='bus'?4.2:item.kind==='zem'?1.5:2.6;
-    const wide=item.kind==='zem'?0.7:item.kind==='bus'?1.7:1.25;
-    dummy.position.set(item.x,groundHeight(item.x,item.z)+0.45,item.z);
+  const counts={zem:0,car:0,taxi:0,bus:0};
+  let brakeCount=0;
+  for(const item of flow.vehicles){
+    if(item.kind==='person')continue;
+    const mesh=vehicleMeshes[item.kind];
+    const index=counts[item.kind]++;
+    dummy.position.set(item.x,groundHeight(item.x,item.z),item.z);
     dummy.rotation.set(0,item.rot,0);
-    dummy.scale.set(wide,item.kind==='bus'?1.15:0.7,long);
+    dummy.scale.set(1,1,1);
     dummy.updateMatrix();
-    vehicleMesh.setMatrixAt(index,dummy.matrix);
-    vehicleMesh.setColorAt(index,paint[item.kind]);
-    if(Math.hypot(item.x-player.position.x,item.z-player.position.z)<1.35){
+    mesh.setMatrixAt(index,dummy.matrix);
+    if(Math.hypot(item.x-player.position.x,item.z-player.position.z)<1.6){
       const away=Math.atan2(player.position.x-item.x,player.position.z-item.z);
-      const nx=player.position.x+Math.sin(away)*0.35,nz=player.position.z+Math.cos(away)*0.35;
-      if(isWalkable(nx,nz,ZONE_LAYOUTS[zone].obstacles)){player.position.x=nx;player.position.z=nz;velocity.multiplyScalar(0.2);}
+      const nx=player.position.x+Math.sin(away)*.4,nz=player.position.z+Math.cos(away)*.4;
+      if(isWalkable(nx,nz,ZONE_LAYOUTS[zone].obstacles)){player.position.x=nx;player.position.z=nz;velocity.multiplyScalar(.2);}
     }
+    if(item.stopped){
+      dummy.position.set(item.x-Math.sin(item.rot)*1.15,groundHeight(item.x,item.z)+.45,item.z-Math.cos(item.rot)*1.15);
+      dummy.scale.set(1.4,1,1);
+      dummy.updateMatrix();
+      brakes.setMatrixAt(brakeCount++,dummy.matrix);
+    }
+  }
+  (Object.keys(vehicleMeshes) as Array<keyof typeof vehicleMeshes>).forEach(kind=>{
+    vehicleMeshes[kind].count=counts[kind];
+    vehicleMeshes[kind].instanceMatrix.needsUpdate=true;
   });
-  vehicleMesh.instanceMatrix.needsUpdate=true;
-  if(vehicleMesh.instanceColor)vehicleMesh.instanceColor.needsUpdate=true;
+  brakes.count=brakeCount;
+  brakes.instanceMatrix.needsUpdate=true;
+  if(flow.jammed&&!prefs.muted&&elapsed-lastHonk>2.6){lastHonk=elapsed;play('honk');}
   personMesh.count=flow.people.length;
   flow.people.forEach((item,index)=>{
     dummy.position.set(item.x,groundHeight(item.x,item.z)+0.55,item.z);
@@ -239,7 +260,6 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   canvas.dataset.jam=flow.jammed?'1':'0';
   canvas.dataset.cars=String(flow.vehicles.length);
   canvas.dataset.lead=flow.vehicles[0]?`${flow.vehicles[0].x.toFixed(1)},${flow.vehicles[0].z.toFixed(1)}`:'';
-  vehicleMesh.frustumCulled=false;personMesh.frustumCulled=false;
   }
   for(const entry of remotes.values()){
    const blend=prefs.reduced?1:1-Math.exp(-frameDt*8);
@@ -257,10 +277,11 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   campus.animate(elapsed,prefs.reduced);if(objective.visible){objectiveRing.rotation.z=elapsed*.65;objectiveBeam.material.opacity=.15+(prefs.reduced?0:Math.sin(elapsed*3)*.06);}ring.position.set(player.position.x,player.position.y+.02,player.position.z);follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
   if(input.overview){camera.position.set(6,32,2);camera.lookAt(-2,0,18);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
-   const distance=prefs.zoom*(preau?.58:indoor?.66:.8),height=preau?5.2:indoor?7.2:prefs.zoom*.68;
-   const baseX=preau?.1:.23,baseZ=preau?.58:.76;
+   const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:8.6+(prefs.zoom-14)*.3;
+   const height=preau?5.2:indoor?7.2:5.1+(prefs.zoom-14)*.18;
+   const baseX=preau?.1:.18,baseZ=preau?.58:indoor?.76:.62;
    cameraOffset.set(distance*baseX,0,distance*baseZ).applyAxisAngle(upAxis,cameraYaw);
-   camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);camera.lookAt(follow.x,preau?1.35:1.55,follow.z-(preau?.35:1.1));
+   camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);camera.lookAt(follow.x,preau?1.35:indoor?1.55:1.05,follow.z-(preau?.35:indoor?1.1:4.2));
   }camera.updateMatrixWorld();renderer.render(scene,camera);
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
  }
