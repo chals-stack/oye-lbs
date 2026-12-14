@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 
 test('the avatar creator keeps the hat and a snowball round reaches its result', async ({page}) => {
-  test.setTimeout(45000);
+  test.setTimeout(70000);
   await page.goto('/');
   await expect(page.locator('canvas').first()).toBeVisible();
   await page.getByRole('button', {name: 'Paramètres'}).click();

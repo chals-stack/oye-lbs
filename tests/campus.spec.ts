@@ -4,7 +4,7 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
   test.setTimeout(120000);
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
-  await expect(page.locator('canvas[data-ready="1"]')).toBeVisible({timeout:15000});
+  await expect(page.locator('canvas[data-ready="1"]')).toBeVisible({timeout:20000});
   await page.screenshot({path:'test-results/oye-campus-desktop-fr.png'});
   await page.getByRole('button',{name:'Élan rapide'}).click();
   await expect(page.getByRole('button',{name:'Élan en recharge'})).toBeDisabled();

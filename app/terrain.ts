@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import map from './data/lome-map.json';
 
 /** Walkable campus. The fence and the movement check share these edges. */
 export const CAMPUS_LIMIT_X = 20;
@@ -13,9 +14,10 @@ export function groundHeight(x: number, z: number) {
   const az = Math.abs(z);
   if (ax < 15.5 && az < 10.5) return 0;
   const edge = Math.max(0, Math.max(ax - 16, az - 11));
-  const bank = Math.min(1.8, edge * edge * 0.22);
-  const roll = Math.sin(x * 0.18) * Math.cos(z * 0.16) * 0.12 * Math.min(1, edge);
-  return bank + roll;
+  const bank = Math.min(2.4, edge * 0.07);
+  const hills = Math.sin(x * 0.065) * Math.cos(z * 0.05) * 0.9 * Math.min(1, edge / 10);
+  const far = Math.sin(x * 0.02 + 1.3) * Math.cos(z * 0.018) * 1.4 * Math.min(1, Math.max(0, edge - 18) / 24);
+  return bank + hills + far;
 }
 
 export type GroundedProp = {id: string; x: number; z: number; lift: number};
@@ -53,17 +55,30 @@ export function drawMinimap(canvas: HTMLCanvasElement, x: number, z: number) {
   const width = canvas.width;
   const height = canvas.height;
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = '#16343c';
+  ctx.fillStyle = '#c47a45';
   ctx.fillRect(0, 0, width, height);
-  ctx.strokeStyle = '#f2ca87';
+  const span = 70;
+  const project = (px: number, pz: number) => [width / 2 + (px / span) * (width / 2 - 8), height / 2 - (pz / span) * (height / 2 - 8)];
+  ctx.strokeStyle = '#3c4650';
   ctx.lineWidth = 2;
-  ctx.strokeRect(8, 8, width - 16, height - 16);
-  const px = 8 + ((x + CAMPUS_LIMIT_X) / (CAMPUS_LIMIT_X * 2)) * (width - 16);
-  const py = 8 + ((z + CAMPUS_LIMIT_Z) / (CAMPUS_LIMIT_Z * 2)) * (height - 16);
-  ctx.fillStyle = '#e7f6ff';
-  ctx.fillRect(width / 2 - 10, 10, 20, 6);
+  for (const road of map.roads) {
+    ctx.beginPath();
+    road.pts.forEach((point, index) => {
+      const [sx, sy] = project(point[0], point[1]);
+      if (index === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    });
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#f3e2c8';
+  for (const building of map.buildings) {
+    if (Math.hypot(building.x, building.z) > span) continue;
+    const [sx, sy] = project(building.x, building.z);
+    ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+  }
+  const [sx, sy] = project(x, z);
   ctx.fillStyle = '#ce4b48';
   ctx.beginPath();
-  ctx.arc(px, py, 4, 0, Math.PI * 2);
+  ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
   ctx.fill();
 }

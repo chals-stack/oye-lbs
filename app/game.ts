@@ -4,9 +4,10 @@ import {createLbsScene} from './lbs-scene';
 import {MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type MissionId,type ZoneId} from './lbs-layout';
 import {findRoute,isWalkable,type Point} from './movement';
 import {groundHeight} from './terrain';
+import {createTraffic} from './traffic';
 
 export type Preferences={mode:'keys'|'pointer';running:boolean;color:string;skin:string;hair:HairStyle;hairColor:string;bottom:string;hat:HatStyle;accessory:Accessory;reduced:boolean;zoom:number;muted:boolean;volume:number};
-export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean;covered?:boolean;emote?:Emote};
+export type GameInput={keys:Set<string>;preferences:Preferences;paused:boolean;overview?:boolean;covered?:boolean;emote?:Emote;lomeMinutes?:number};
 export type GameState={zone:ZoneId;stepIndex:number;totalSteps:number;stepId:MissionId|null;canInteract:boolean;completed:boolean;unlocked:ZoneId[];guiding:boolean;dashReady:boolean;gifts:number;giftHere:boolean};
 export const DASH_MS=650;
 export const DASH_COOLDOWN_MS=2500;
@@ -23,15 +24,23 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  if(!underTest)renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  host.appendChild(renderer.domElement);const canvas=renderer.domElement;canvas.style.touchAction='none';
- const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d7e4');scene.fog=new THREE.Fog('#d5e3ee',36,88);
- const camera=new THREE.PerspectiveCamera(48,1,.1,150);const sun=new THREE.DirectionalLight('#ffd7a1',2.6);sun.position.set(12,18,6);sun.castShadow=!underTest;if(!underTest){sun.shadow.mapSize.setScalar(compactDisplay?1024:2048);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28});sun.shadow.normalBias=.04;}scene.add(sun,new THREE.HemisphereLight('#d7e7ff','#8a6248',1.35),new THREE.AmbientLight('#fff4e4',.35));
- const snowCount=underTest?0:compactDisplay?80:160;
- const snowGeometry=new THREE.BufferGeometry();
- const snowPositions=new Float32Array(snowCount*3);
- for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()- .5)*42;snowPositions[i*3+1]=Math.random()*12;snowPositions[i*3+2]=(Math.random()-.5)*42;}
- snowGeometry.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
- const snow=new THREE.Points(snowGeometry,new THREE.PointsMaterial({color:'#fffaf2',size:compactDisplay ? 0.08 : 0.1,transparent:true,opacity:.85,depthWrite:false}));
- scene.add(snow);
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#c9b7a4');scene.fog=new THREE.Fog('#d7c4b0',28,110);
+ const camera=new THREE.PerspectiveCamera(48,1,.1,420);const sun=new THREE.DirectionalLight('#ffc27a',2.15);sun.position.set(-16,12,10);sun.castShadow=!underTest;if(!underTest){sun.shadow.mapSize.setScalar(compactDisplay?1024:2048);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28});sun.shadow.normalBias=.04;}scene.add(sun,new THREE.HemisphereLight('#ffd8c2','#6e5344',1.15),new THREE.AmbientLight('#fff1df',.28));
+ const sparkleGeometry=new THREE.BufferGeometry();
+ const sparkleCount=underTest?0:compactDisplay?24:48;
+ const sparklePositions=new Float32Array(sparkleCount*3);
+ for(let i=0;i<sparkleCount;i++){sparklePositions[i*3]=(Math.random()-.5)*24;sparklePositions[i*3+1]=1+Math.random()*6;sparklePositions[i*3+2]=(Math.random()-.5)*24;}
+ sparkleGeometry.setAttribute('position',new THREE.BufferAttribute(sparklePositions,3));
+ const sparkle=new THREE.Points(sparkleGeometry,new THREE.PointsMaterial({color:'#ffe7a8',size:0.16,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending}));
+ scene.add(sparkle);
+ const traffic=createTraffic(compactDisplay||underTest);
+ const vehicleCap=compactDisplay?16:34;
+ const personCap=compactDisplay?10:22;
+ const vehicleMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.7,1.8),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.55}),vehicleCap);
+ const personMesh=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.16,.45,3,5),new THREE.MeshStandardMaterial({color:'#c9844a',roughness:.8}),personCap);
+ vehicleMesh.count=0;personMesh.count=0;
+ scene.add(vehicleMesh,personMesh);
+ const paint:Record<string,THREE.Color>={zem:new THREE.Color('#e0b23a'),car:new THREE.Color('#d5dbe2'),taxi:new THREE.Color('#f2d23a'),bus:new THREE.Color('#2f6d62'),person:new THREE.Color('#c9844a')};
  const campus=createLbsScene(scene),avatar=createCharacter(),player=avatar.root;scene.add(player);
  const remotes=new Map<string,{avatar:ReturnType<typeof createCharacter>;label:THREE.Sprite;name:string;x:number;z:number;rot:number;tx:number;tz:number;trot:number}>();
  function nameLabel(name:string){
@@ -131,7 +140,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  function up(e:KeyboardEvent){input.keys.delete(e.key.toLowerCase());}
  const visibility=()=>{if(document.hidden)stop();};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',visibility);
  let viewW=0,viewH=0;const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h||(w===viewW&&h===viewH))return;viewW=w;viewH=h;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
- function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);for(const id of Object.keys(giftObjects) as ZoneId[])giftObjects[id].visible=id===next&&!collected.has(id);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,groundHeight(spawn.x,spawn.z),spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#c3cdd2':'#c5d7e4');scene.fog=new THREE.Fog(interior?'#c3cdd2':'#d5e3ee',interior?32:36,interior?70:88);snow.visible=!interior;syncObjective();state();return true;}
+ function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);for(const id of Object.keys(giftObjects) as ZoneId[])giftObjects[id].visible=id===next&&!collected.has(id);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,groundHeight(spawn.x,spawn.z),spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#c3cdd2':'#c9b7a4');scene.fog=new THREE.Fog(interior?'#c3cdd2':'#d7c4b0',interior?32:28,interior?70:110);sparkle.visible=!interior;vehicleMesh.visible=!interior;personMesh.visible=!interior;syncObjective();state();return true;}
  function reset(){campus.resetTasks();stepIndex=0;mission?.onProgress(0);canInteract=false;goToZone('facade');}
  function rotateCamera(direction:number){cameraYaw+=direction*Math.PI/2;stop();}
  function goToObjective(){
@@ -196,8 +205,42 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    if(stepIndex<MISSION_STEPS.length){const step=currentStep(),near=step.zone===zone&&Math.hypot(player.position.x-step.position.x,player.position.z-step.position.z)<1.65;if(near!==canInteract){canInteract=near;state();}}
    }
   }
-  const positions=snowGeometry.attributes.position as THREE.BufferAttribute;
-  if(!prefs.reduced){for(let i=0;i<snowCount;i++){let y=positions.getY(i)-frameDt*(.6+(i%5)*.15);if(y<0)y=12;positions.setY(i,y);}positions.needsUpdate=true;}
+  if(!prefs.reduced){const sparkles=sparkleGeometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<sparkleCount;i++){let y=sparkles.getY(i)-frameDt*.2;if(y<0.6)y=8;sparkles.setY(i,y);}sparkles.needsUpdate=true;}
+  if(!input.paused&&!input.overview){
+  const flow=traffic.step(frameDt,player.position,(input.lomeMinutes??new Date().getUTCHours()*60+new Date().getUTCMinutes()));
+  const dummy=new THREE.Object3D();
+  vehicleMesh.count=flow.vehicles.length;
+  flow.vehicles.forEach((item,index)=>{
+    const long=item.kind==='bus'?4.2:item.kind==='zem'?1.5:2.6;
+    const wide=item.kind==='zem'?0.7:item.kind==='bus'?1.7:1.25;
+    dummy.position.set(item.x,groundHeight(item.x,item.z)+0.45,item.z);
+    dummy.rotation.set(0,item.rot,0);
+    dummy.scale.set(wide,item.kind==='bus'?1.15:0.7,long);
+    dummy.updateMatrix();
+    vehicleMesh.setMatrixAt(index,dummy.matrix);
+    vehicleMesh.setColorAt(index,paint[item.kind]);
+    if(Math.hypot(item.x-player.position.x,item.z-player.position.z)<1.35){
+      const away=Math.atan2(player.position.x-item.x,player.position.z-item.z);
+      const nx=player.position.x+Math.sin(away)*0.35,nz=player.position.z+Math.cos(away)*0.35;
+      if(isWalkable(nx,nz,ZONE_LAYOUTS[zone].obstacles)){player.position.x=nx;player.position.z=nz;velocity.multiplyScalar(0.2);}
+    }
+  });
+  vehicleMesh.instanceMatrix.needsUpdate=true;
+  if(vehicleMesh.instanceColor)vehicleMesh.instanceColor.needsUpdate=true;
+  personMesh.count=flow.people.length;
+  flow.people.forEach((item,index)=>{
+    dummy.position.set(item.x,groundHeight(item.x,item.z)+0.55,item.z);
+    dummy.rotation.set(0,item.rot,0);
+    dummy.scale.set(1,1,1);
+    dummy.updateMatrix();
+    personMesh.setMatrixAt(index,dummy.matrix);
+  });
+  personMesh.instanceMatrix.needsUpdate=true;
+  canvas.dataset.jam=flow.jammed?'1':'0';
+  canvas.dataset.cars=String(flow.vehicles.length);
+  canvas.dataset.lead=flow.vehicles[0]?`${flow.vehicles[0].x.toFixed(1)},${flow.vehicles[0].z.toFixed(1)}`:'';
+  vehicleMesh.frustumCulled=false;personMesh.frustumCulled=false;
+  }
   for(const entry of remotes.values()){
    const blend=prefs.reduced?1:1-Math.exp(-frameDt*8);
    entry.x+=(entry.tx-entry.x)*blend;entry.z+=(entry.tz-entry.z)*blend;
@@ -212,7 +255,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   drawGuide();
   for(const id of Object.keys(giftObjects) as ZoneId[])if(giftObjects[id].visible)giftObjects[id].rotation.y=prefs.reduced?0:elapsed*.8;
   campus.animate(elapsed,prefs.reduced);if(objective.visible){objectiveRing.rotation.z=elapsed*.65;objectiveBeam.material.opacity=.15+(prefs.reduced?0:Math.sin(elapsed*3)*.06);}ring.position.set(player.position.x,player.position.y+.02,player.position.z);follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
-  if(input.overview){camera.position.set(18,24,24);camera.lookAt(0,1,-1);}else{
+  if(input.overview){camera.position.set(6,32,2);camera.lookAt(-2,0,18);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
    const distance=prefs.zoom*(preau?.58:indoor?.66:.8),height=preau?5.2:indoor?7.2:prefs.zoom*.68;
    const baseX=preau?.1:.23,baseZ=preau?.58:.76;

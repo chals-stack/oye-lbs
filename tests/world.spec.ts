@@ -4,6 +4,7 @@ import {createCharacter} from '../app/character';
 import {isWalkable} from '../app/movement';
 import {starsFor} from '../app/minigames/round';
 import {CAMPUS_LIMIT_X, CAMPUS_LIMIT_Z, OUTDOOR_PROPS, groundHeight, placeOnGround, propBaseY} from '../app/terrain';
+import map from '../app/data/lome-map.json';
 
 test('outdoor props sit on the snow and the player cannot leave the fence', () => {
   for (const prop of OUTDOOR_PROPS) {
@@ -32,6 +33,15 @@ test('the avatar feet rest on the ground', () => {
   });
   expect(lowest).toBeGreaterThan(-0.04);
   expect(lowest).toBeLessThan(0.06);
+});
+
+test('the neighbourhood map includes Boulevard Jean-Paul II beside LBS', () => {
+  const boulevard = map.roads.filter(road => road.name === 'Boulevard Jean-Paul II');
+  expect(boulevard.length).toBeGreaterThan(0);
+  const near = boulevard.some(road => road.pts.some(point => Math.hypot(point[0], point[1]) < 20));
+  expect(near).toBe(true);
+  expect(map.attribution).toContain('OpenStreetMap');
+  expect(map.yas?.name).toBe('Yas');
 });
 
 test('a finished round turns a score into stars', () => {
