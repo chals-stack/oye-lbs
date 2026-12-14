@@ -33,7 +33,7 @@ export function createLbsScene(scene:THREE.Scene){
   function registerTask(id:string,complete:()=>void,reset:()=>void){taskVisuals.set(id,{complete,reset});reset();}
 
   // FAÇADE — arched terracotta bays and embossed cream tiles from IMG_9277–9290.
-  const facade=group('facade');tiledFloor(facade,'#c9b99d');box(facade,44,.08,8,'#5b6668',0,-.01,15);for(let x=-20;x<=20;x+=4)box(facade,1.7,.02,.12,'#f3dc9b',x,.04,15);
+  const facade=group('facade');tiledFloor(facade,'#c9b99d');
   box(facade,32,7.7,7,mats.cream,0,3.85,-7);box(facade,32.5,.28,7.4,mats.terracotta,0,7.8,-7);box(facade,10,3.1,7,mats.cream,-11,9.25,-7);box(facade,10.4,.3,7.4,mats.terracotta,-11,10.82,-7);
   for(let y=.55;y<7.5;y+=.55)box(facade,32,.018,.035,'#cabd9e',0,y,-3.45);
   for(let i=0;i<10;i++){const x=-14.2+i*3.05;arch(facade,2.25,4.55,mats.terracotta,x,3.2,-3.38);box(facade,1.82,1.45,.1,'#80989b',x,4.8,-3.19);box(facade,.06,1.45,.07,mats.cream,x,4.8,-3.1);box(facade,1.82,.06,.07,mats.cream,x,4.8,-3.1);}

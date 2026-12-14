@@ -1,0 +1,6 @@
+{
+  "verified": false,
+  "question": "Presque aucun bâtiment OSM n'a de hauteur. Quand building:levels est présent, le niveau OSM est conservé. Sinon le nombre d'étages est 1, 2 ou 3 selon l'identifiant OSM (hypothèse, pas un relevé).",
+  "metersPerLevel": 3.1,
+  "groundFloorM": 3.2
+}

@@ -1,0 +1,13 @@
+{
+  "verified": true,
+  "source": "Charbel, 14/12/2026 : les rues latérales sont en sable ; seul le boulevard (l'autoroute) est goudronné. Sur le sable, la vitesse cible reste inférieure ou égale à 60 % de la vitesse du boulevard.",
+  "boulevard": {
+    "name": "Boulevard Jean-Paul II",
+    "highway": "secondary",
+    "surface": "asphalt"
+  },
+  "residential": {
+    "surface": "sand",
+    "speedKmh": 30
+  }
+}

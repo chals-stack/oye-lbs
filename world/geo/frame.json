@@ -1,0 +1,12 @@
+{
+ "origin": {
+  "lat": 6.1636914,
+  "lon": 1.2347113
+ },
+ "lbsOsmNode": {
+  "lat": 6.1636248,
+  "lon": 1.2346404
+ },
+ "axes": "local metres: x=east, y=north (game z = -north suggested)",
+ "formula": "east=(lon-lon0)*111320*cos(lat0), north=(lat-lat0)*110574"
+}

@@ -1,0 +1,28 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "school-grounds",
+        "verified": false,
+        "question": "Le tracé de la clôture et de la parcelle LBS n'est pas dans OSM. Cette enveloppe provisoire couvre les emprises 1333673850 à 1333673866 et un parvis ouest, sans atteindre le boulevard ni la rue du parking (way 227967957). À dessiner par Charbel sur l'imagerie.",
+        "crs": "local metres, x=east, y=north, origin 6.1636914 N, 1.2347113 E"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-16.2, 8.2],
+            [32.2, 8.2],
+            [32.2, -8],
+            [24, -32],
+            [19, -56.4],
+            [-16.2, -56.4],
+            [-16.2, 8.2]
+          ]
+        ]
+      }
+    }
+  ]
+}

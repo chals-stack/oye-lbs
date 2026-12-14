@@ -1,0 +1,3176 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-14T08:58:44Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 2378600806,
+  "lat": 6.1667981,
+  "lon": 1.2336135,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 2378600855,
+  "lat": 6.1669525,
+  "lon": 1.2341188,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 2730903125,
+  "lat": 6.1596337,
+  "lon": 1.2362292,
+  "tags": {
+    "amenity": "marketplace",
+    "name": "Marché de Noukafu",
+    "source": "Note by Otis Messio"
+  }
+},
+{
+  "type": "node",
+  "id": 3517903898,
+  "lat": 6.1595645,
+  "lon": 1.2339438,
+  "tags": {
+    "amenity": "fuel",
+    "brand": "T-Oil",
+    "name": "T-Oil",
+    "name:fr": "T-oil"
+  }
+},
+{
+  "type": "node",
+  "id": 3823476869,
+  "lat": 6.1663184,
+  "lon": 1.2318060,
+  "tags": {
+    "amenity": "clinic",
+    "name": "Clinique des Mères",
+    "source": "notes"
+  }
+},
+{
+  "type": "node",
+  "id": 3835727728,
+  "lat": 6.1622443,
+  "lon": 1.2360186,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3835800211,
+  "lat": 6.1621676,
+  "lon": 1.2361130,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3835858296,
+  "lat": 6.1617564,
+  "lon": 1.2380672,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3835881784,
+  "lat": 6.1618740,
+  "lon": 1.2373804,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3835881800,
+  "lat": 6.1620200,
+  "lon": 1.2373047,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3835881810,
+  "lat": 6.1622136,
+  "lon": 1.2379680,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3836508673,
+  "lat": 6.1592771,
+  "lon": 1.2352203,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3836508675,
+  "lat": 6.1593194,
+  "lon": 1.2357788,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3836508676,
+  "lat": 6.1594789,
+  "lon": 1.2348726,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 3836508677,
+  "lat": 6.1594946,
+  "lon": 1.2347876,
+  "tags": {
+    "natural": "tree",
+    "source": "bing"
+  }
+},
+{
+  "type": "node",
+  "id": 4946934978,
+  "lat": 6.1666463,
+  "lon": 1.2344257,
+  "tags": {
+    "amenity": "place_of_worship",
+    "denomination": "catholic",
+    "name": "Église catholique Sainte Rita de wuiti",
+    "religion": "christian"
+  }
+},
+{
+  "type": "node",
+  "id": 5834851638,
+  "lat": 6.1654632,
+  "lon": 1.2345108,
+  "tags": {
+    "amenity": "restaurant",
+    "capacity": "20",
+    "cuisine": "african",
+    "delivery": "no",
+    "name": "Primo Resto",
+    "opening_hours": "16:00-00:00",
+    "outdoor_seating": "yes",
+    "smoking": "no",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6298035386,
+  "lat": 6.1606687,
+  "lon": 1.2323755,
+  "tags": {
+    "amenity": "school",
+    "name": "EPP Hounkpati"
+  }
+},
+{
+  "type": "node",
+  "id": 8755618407,
+  "lat": 6.1608421,
+  "lon": 1.2345001,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755618408,
+  "lat": 6.1615046,
+  "lon": 1.2380359,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755645693,
+  "lat": 6.1600606,
+  "lon": 1.2348160,
+  "tags": {
+    "name": "Kevla",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755645972,
+  "lat": 6.1594999,
+  "lon": 1.2358337,
+  "tags": {
+    "description": "vente de poisson",
+    "name": "Ets Duta",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755660013,
+  "lat": 6.1605240,
+  "lon": 1.2340331,
+  "tags": {
+    "description": "vente des appareils venus ordinateurs,portables...",
+    "name": "Ets Aladji Doubai",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755674598,
+  "lat": 6.1612794,
+  "lon": 1.2368519,
+  "tags": {
+    "name": "Coiffure",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 8755679574,
+  "lat": 6.1601150,
+  "lon": 1.2359984,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "California"
+  }
+},
+{
+  "type": "node",
+  "id": 8755680159,
+  "lat": 6.1602428,
+  "lon": 1.2340017,
+  "tags": {
+    "amenity": "bus_station",
+    "description": "Arrêt : Shell Nukafu",
+    "name": "Sotral L8 : Rex-Hédzanawoé-kégué"
+  }
+},
+{
+  "type": "node",
+  "id": 8755680536,
+  "lat": 6.1595257,
+  "lon": 1.2345258,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755681951,
+  "lat": 6.1598842,
+  "lon": 1.2367872,
+  "tags": {
+    "amenity": "place_of_worship",
+    "religion": "muslim"
+  }
+},
+{
+  "type": "node",
+  "id": 8755687865,
+  "lat": 6.1613981,
+  "lon": 1.2341711,
+  "tags": {
+    "name": "ETS UCHESON AUTO",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755687866,
+  "lat": 6.1599859,
+  "lon": 1.2343722,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Église pentecôtiste de la restauration",
+    "religion": "christian"
+  }
+},
+{
+  "type": "node",
+  "id": 8755687868,
+  "lat": 6.1607743,
+  "lon": 1.2368276,
+  "tags": {
+    "name": "Yolande tresse",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 8755692322,
+  "lat": 6.1594686,
+  "lon": 1.2355471,
+  "tags": {
+    "name": "Coiffure tresse la grâce",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 8755693416,
+  "lat": 6.1607443,
+  "lon": 1.2354531,
+  "tags": {
+    "name": "Réparation d'engins",
+    "shop": "car_repair"
+  }
+},
+{
+  "type": "node",
+  "id": 8755693888,
+  "lat": 6.1598638,
+  "lon": 1.2343602,
+  "tags": {
+    "amenity": "studio",
+    "name": "Studio dewilda"
+  }
+},
+{
+  "type": "node",
+  "id": 8755693889,
+  "lat": 6.1604214,
+  "lon": 1.2372995,
+  "tags": {
+    "name": "Coiffure",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 8755696255,
+  "lat": 6.1609190,
+  "lon": 1.2379423,
+  "tags": {
+    "amenity": "music_school",
+    "name": "Collège saint Albert le grand",
+    "phone": "+22891447857"
+  }
+},
+{
+  "type": "node",
+  "id": 8755699706,
+  "lat": 6.1594765,
+  "lon": 1.2354966,
+  "tags": {
+    "name": "Ets Epino",
+    "shop": "computer"
+  }
+},
+{
+  "type": "node",
+  "id": 8755700914,
+  "lat": 6.1597347,
+  "lon": 1.2339472,
+  "tags": {
+    "name": "Boutique pièces détachés",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755702201,
+  "lat": 6.1598829,
+  "lon": 1.2340633,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755703167,
+  "lat": 6.1601610,
+  "lon": 1.2340078,
+  "tags": {
+    "office": "estate_agent"
+  }
+},
+{
+  "type": "node",
+  "id": 8755703305,
+  "lat": 6.1618334,
+  "lon": 1.2356754,
+  "tags": {
+    "amenity": "school",
+    "name": "Hamsini internationale",
+    "phone": "+22893709449",
+    "website": "https://www.hamsinigroup.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 8755705789,
+  "lat": 6.1609229,
+  "lon": 1.2346040,
+  "tags": {
+    "name": "Atelier",
+    "shop": "motorcycle_repair"
+  }
+},
+{
+  "type": "node",
+  "id": 8755705790,
+  "lat": 6.1601356,
+  "lon": 1.2367033,
+  "tags": {
+    "name": "Berakiah pressing",
+    "shop": "dry_cleaning"
+  }
+},
+{
+  "type": "node",
+  "id": 8755707878,
+  "lat": 6.1614822,
+  "lon": 1.2342398,
+  "tags": {
+    "addr:housenumber": "92173045",
+    "amenity": "fast_food",
+    "name": "Snake-alif"
+  }
+},
+{
+  "type": "node",
+  "id": 8755707946,
+  "lat": 6.1608330,
+  "lon": 1.2360054,
+  "tags": {
+    "name": "Hubert le coiffeur",
+    "phone": "+22891434803",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 8755708124,
+  "lat": 6.1603990,
+  "lon": 1.2340332,
+  "tags": {
+    "name": "Boutique de pièces de moto",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755708223,
+  "lat": 6.1618164,
+  "lon": 1.2343020,
+  "tags": {
+    "name": "Tech alu plus",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755708224,
+  "lat": 6.1613071,
+  "lon": 1.2357709,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Saint pérez"
+  }
+},
+{
+  "type": "node",
+  "id": 8755709249,
+  "lat": 6.1611669,
+  "lon": 1.2341761,
+  "tags": {
+    "description": "boutique de vente de matériels informatiques",
+    "name": "Solution informatique",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755709516,
+  "lat": 6.1620209,
+  "lon": 1.2342990,
+  "tags": {
+    "name": "Fast fresh",
+    "shop": "cosmetics"
+  }
+},
+{
+  "type": "node",
+  "id": 8755709576,
+  "lat": 6.1606965,
+  "lon": 1.2340604,
+  "tags": {
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 8755709577,
+  "lat": 6.1598534,
+  "lon": 1.2370387,
+  "tags": {
+    "amenity": "school",
+    "name": "Collège Saint Albert"
+  }
+},
+{
+  "type": "node",
+  "id": 8755710330,
+  "lat": 6.1611256,
+  "lon": 1.2341603,
+  "tags": {
+    "name": "Salon",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 8755710331,
+  "lat": 6.1603008,
+  "lon": 1.2344500,
+  "tags": {
+    "amenity": "school",
+    "name": "EPL LA MARTINIÈRE"
+  }
+},
+{
+  "type": "node",
+  "id": 8755712277,
+  "lat": 6.1602635,
+  "lon": 1.2327923,
+  "tags": {
+    "description": "pièces détachées",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755713319,
+  "lat": 6.1604703,
+  "lon": 1.2340414,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755713321,
+  "lat": 6.1596873,
+  "lon": 1.2343506,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Dialo restaurant"
+  }
+},
+{
+  "type": "node",
+  "id": 8755713323,
+  "lat": 6.1604504,
+  "lon": 1.2366757,
+  "tags": {
+    "amenity": "mobile_money_agent",
+    "name": "Kiosque"
+  }
+},
+{
+  "type": "node",
+  "id": 8755713417,
+  "lat": 6.1599375,
+  "lon": 1.2339660,
+  "tags": {
+    "name": "Ordinateur portable",
+    "shop": "mall"
+  }
+},
+{
+  "type": "node",
+  "id": 8755713418,
+  "lat": 6.1606462,
+  "lon": 1.2345215,
+  "tags": {
+    "name": "Salon",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 8755713617,
+  "lat": 6.1596701,
+  "lon": 1.2345492,
+  "tags": {
+    "name": "Good Angel 2",
+    "shop": "dry_cleaning"
+  }
+},
+{
+  "type": "node",
+  "id": 8755714417,
+  "lat": 6.1616262,
+  "lon": 1.2357415,
+  "tags": {
+    "name": "Salon de coiffure",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 8755714517,
+  "lat": 6.1594173,
+  "lon": 1.2357718,
+  "tags": {
+    "name": "Alimentation général",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755714631,
+  "lat": 6.1606607,
+  "lon": 1.2344543,
+  "tags": {
+    "name": "Textile de Paris",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755714632,
+  "lat": 6.1606822,
+  "lon": 1.2338052,
+  "tags": {
+    "amenity": "pharmacy",
+    "name": "Pharmacie de la Providence"
+  }
+},
+{
+  "type": "node",
+  "id": 8755716241,
+  "lat": 6.1650258,
+  "lon": 1.2375231,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755716927,
+  "lat": 6.1600610,
+  "lon": 1.2345157,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755716928,
+  "lat": 6.1600404,
+  "lon": 1.2345898,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755719435,
+  "lat": 6.1602008,
+  "lon": 1.2339938,
+  "tags": {
+    "name": "Bel-store",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755724942,
+  "lat": 6.1599894,
+  "lon": 1.2339761,
+  "tags": {
+    "name": "Rts panaxe",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755724943,
+  "lat": 6.1600620,
+  "lon": 1.2345174,
+  "tags": {
+    "name": "Maison des epi",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755728065,
+  "lat": 6.1604332,
+  "lon": 1.2340255,
+  "tags": {
+    "name": "Fabio studio",
+    "shop": "photo_studio"
+  }
+},
+{
+  "type": "node",
+  "id": 8755728625,
+  "lat": 6.1600335,
+  "lon": 1.2346131,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8755732167,
+  "lat": 6.1652776,
+  "lon": 1.2363677,
+  "tags": {
+    "name": "Ets FILFIL",
+    "shop": "bakery"
+  }
+},
+{
+  "type": "node",
+  "id": 8755732168,
+  "lat": 6.1601119,
+  "lon": 1.2344238,
+  "tags": {
+    "name": "Caprice de femmes",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 8755732282,
+  "lat": 6.1600927,
+  "lon": 1.2343996,
+  "tags": {
+    "name": "L'escale gourmet",
+    "shop": "bakery"
+  }
+},
+{
+  "type": "node",
+  "id": 8755732283,
+  "lat": 6.1600884,
+  "lon": 1.2340113,
+  "tags": {
+    "name": "Mil or",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 8756178980,
+  "lat": 6.1635650,
+  "lon": 1.2322617,
+  "tags": {
+    "addr:street": "Aképé 100 TKW",
+    "name": "Maison Gadjé",
+    "office": "advertising_agency",
+    "phone": "+22896113572",
+    "toilets": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8760721921,
+  "lat": 6.1624791,
+  "lon": 1.2344827,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Eglise pentecôtiste",
+    "religion": "christian"
+  }
+},
+{
+  "type": "node",
+  "id": 8762539788,
+  "lat": 6.1596822,
+  "lon": 1.2357983,
+  "tags": {
+    "amenity": "bank",
+    "name": "Nukafu microfinance"
+  }
+},
+{
+  "type": "node",
+  "id": 8880553742,
+  "lat": 6.1608826,
+  "lon": 1.2337947,
+  "tags": {
+    "amenity": "bank",
+    "name": "CECA"
+  }
+},
+{
+  "type": "node",
+  "id": 8905193214,
+  "lat": 6.1628840,
+  "lon": 1.2330997,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Église Pentecôte du Togo Nukafu",
+    "religion": "christian"
+  }
+},
+{
+  "type": "node",
+  "id": 9403147618,
+  "lat": 6.1620977,
+  "lon": 1.2336537,
+  "tags": {
+    "amenity": "restaurant"
+  }
+},
+{
+  "type": "node",
+  "id": 9403147717,
+  "lat": 6.1648125,
+  "lon": 1.2323274,
+  "tags": {
+    "amenity": "bar",
+    "name": "Catimini"
+  }
+},
+{
+  "type": "node",
+  "id": 9808873706,
+  "lat": 6.1625991,
+  "lon": 1.2306923,
+  "tags": {
+    "name": "L'Oréal Coiffure",
+    "opening_hours": "Tu-Su 08:30-21:00",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 9808933658,
+  "lat": 6.1620217,
+  "lon": 1.2309485,
+  "tags": {
+    "name": "Numeris-TSP",
+    "shop": "computer"
+  }
+},
+{
+  "type": "node",
+  "id": 9808937473,
+  "lat": 6.1624699,
+  "lon": 1.2319933,
+  "tags": {
+    "addr:housenumber": "100",
+    "addr:street": "Aképé",
+    "amenity": "place_of_worship",
+    "name": "Église méthodiste de Wuiti",
+    "religion": "christian"
+  }
+},
+{
+  "type": "node",
+  "id": 9808961526,
+  "lat": 6.1631726,
+  "lon": 1.2319782,
+  "tags": {
+    "name": "Garage automobile",
+    "shop": "car_repair"
+  }
+},
+{
+  "type": "node",
+  "id": 9808971395,
+  "lat": 6.1617932,
+  "lon": 1.2309550,
+  "tags": {
+    "name": "Service de sécurité Tas",
+    "shop": "security"
+  }
+},
+{
+  "type": "node",
+  "id": 9808974545,
+  "lat": 6.1625397,
+  "lon": 1.2312696,
+  "tags": {
+    "name": "Boutique Ste Jeanne",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11128793481,
+  "lat": 6.1643826,
+  "lon": 1.2316152,
+  "tags": {
+    "shop": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11128793490,
+  "lat": 6.1641687,
+  "lon": 1.2316356,
+  "tags": {
+    "shop": "ticket"
+  }
+},
+{
+  "type": "node",
+  "id": 11128793491,
+  "lat": 6.1641612,
+  "lon": 1.2316276,
+  "tags": {
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 11128793496,
+  "lat": 6.1636466,
+  "lon": 1.2317508,
+  "tags": {
+    "shop": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11128793497,
+  "lat": 6.1636034,
+  "lon": 1.2318407,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Chez DJODJINO"
+  }
+},
+{
+  "type": "node",
+  "id": 11128793515,
+  "lat": 6.1622822,
+  "lon": 1.2316800,
+  "tags": {
+    "amenity": "prep_school",
+    "name": "EPE Méthodiste"
+  }
+},
+{
+  "type": "node",
+  "id": 11137342181,
+  "lat": 6.1642836,
+  "lon": 1.2319364,
+  "tags": {
+    "name": "Magazin de Vêtements",
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 11139902042,
+  "lat": 6.1640678,
+  "lon": 1.2317113,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11151870378,
+  "lat": 6.1621413,
+  "lon": 1.2329912,
+  "tags": {
+    "name": "Kiosque Lonato",
+    "shop": "kiosk"
+  }
+},
+{
+  "type": "node",
+  "id": 11151870379,
+  "lat": 6.1636568,
+  "lon": 1.2318073,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Bar Djodjino"
+  }
+},
+{
+  "type": "node",
+  "id": 11151900759,
+  "lat": 6.1626958,
+  "lon": 1.2341848,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Paloma Snack"
+  }
+},
+{
+  "type": "node",
+  "id": 11151900760,
+  "lat": 6.1620381,
+  "lon": 1.2329929,
+  "tags": {
+    "amenity": "childcare",
+    "name": "Northwood",
+    "phone": "92930101",
+    "website": "www.nortwood.org"
+  }
+},
+{
+  "type": "node",
+  "id": 11151921586,
+  "lat": 6.1645336,
+  "lon": 1.2344143,
+  "tags": {
+    "name": "Agence Togocel Nukafu",
+    "shop": "telecommunication"
+  }
+},
+{
+  "type": "node",
+  "id": 11151922557,
+  "lat": 6.1679241,
+  "lon": 1.2345011,
+  "tags": {
+    "name": "The ONE",
+    "shop": "beverages"
+  }
+},
+{
+  "type": "node",
+  "id": 11151924843,
+  "lat": 6.1662678,
+  "lon": 1.2348696,
+  "tags": {
+    "amenity": "bank",
+    "name": "BSIC-TOGO"
+  }
+},
+{
+  "type": "node",
+  "id": 11151924844,
+  "lat": 6.1622386,
+  "lon": 1.2344213,
+  "tags": {
+    "name": "Fusec Togo",
+    "office": "financial"
+  }
+},
+{
+  "type": "node",
+  "id": 11151924845,
+  "lat": 6.1610649,
+  "lon": 1.2325587,
+  "tags": {
+    "name": "Établissement YEWA",
+    "shop": "wholesale"
+  }
+},
+{
+  "type": "node",
+  "id": 11151927641,
+  "lat": 6.1678408,
+  "lon": 1.2348144,
+  "tags": {
+    "name": "Adawi",
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 11151927642,
+  "lat": 6.1636248,
+  "lon": 1.2346404,
+  "tags": {
+    "amenity": "school",
+    "name": "LBS"
+  }
+},
+{
+  "type": "node",
+  "id": 11151927643,
+  "lat": 6.1617116,
+  "lon": 1.2342894,
+  "tags": {
+    "name": "Amira",
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 11151929367,
+  "lat": 6.1678735,
+  "lon": 1.2348294,
+  "tags": {
+    "name": "Mercy luxury",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 11151931394,
+  "lat": 6.1635251,
+  "lon": 1.2343432,
+  "tags": {
+    "name": "Boom Pressing",
+    "shop": "dry_cleaning"
+  }
+},
+{
+  "type": "node",
+  "id": 11151931396,
+  "lat": 6.1598259,
+  "lon": 1.2337075,
+  "tags": {
+    "name": "Touche Finale",
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 11151933224,
+  "lat": 6.1657023,
+  "lon": 1.2348578,
+  "tags": {
+    "name": "Prêt à porter",
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 11151933225,
+  "lat": 6.1616966,
+  "lon": 1.2326157,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11151933226,
+  "lat": 6.1612699,
+  "lon": 1.2342019,
+  "tags": {
+    "name": "EPI",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11151933393,
+  "lat": 6.1624568,
+  "lon": 1.2327991,
+  "tags": {
+    "name": "Caroline shop",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11151933633,
+  "lat": 6.1617636,
+  "lon": 1.2335989,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Schischa awarma"
+  }
+},
+{
+  "type": "node",
+  "id": 11151933634,
+  "lat": 6.1596764,
+  "lon": 1.2336493,
+  "tags": {
+    "name": "Garage Éternel est mon partage",
+    "shop": "car_repair"
+  }
+},
+{
+  "type": "node",
+  "id": 11151933635,
+  "lat": 6.1628309,
+  "lon": 1.2320432,
+  "tags": {
+    "name": "Moulin",
+    "shop": "kiosk"
+  }
+},
+{
+  "type": "node",
+  "id": 11151933953,
+  "lat": 6.1670921,
+  "lon": 1.2348416,
+  "tags": {
+    "name": "Kiosque Orabank",
+    "shop": "kiosk"
+  }
+},
+{
+  "type": "node",
+  "id": 11151936156,
+  "lat": 6.1594822,
+  "lon": 1.2336178,
+  "tags": {
+    "name": "Maison du joue",
+    "shop": "gift"
+  }
+},
+{
+  "type": "node",
+  "id": 11151936157,
+  "lat": 6.1630728,
+  "lon": 1.2327414,
+  "tags": {
+    "name": "Logement des Sœurs",
+    "tourism": "guest_house"
+  }
+},
+{
+  "type": "node",
+  "id": 11151936444,
+  "lat": 6.1645845,
+  "lon": 1.2341378,
+  "tags": {
+    "amenity": "clinic",
+    "name": "Gynicologie Dr Mawuli TEKOU"
+  }
+},
+{
+  "type": "node",
+  "id": 11151936445,
+  "lat": 6.1600602,
+  "lon": 1.2336309,
+  "tags": {
+    "name": "Midéa",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 11151936541,
+  "lat": 6.1600177,
+  "lon": 1.2337166,
+  "tags": {
+    "name": "KARIS FASHION",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11151936734,
+  "lat": 6.1615507,
+  "lon": 1.2328051,
+  "tags": {
+    "name": "Établissement Pascal Auto",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11151940011,
+  "lat": 6.1671460,
+  "lon": 1.2349254,
+  "tags": {
+    "amenity": "mobile_money_agent",
+    "name": "PSDTT Sarl"
+  }
+},
+{
+  "type": "node",
+  "id": 11151940012,
+  "lat": 6.1593780,
+  "lon": 1.2335930,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "La Suite de Sika"
+  }
+},
+{
+  "type": "node",
+  "id": 11151940143,
+  "lat": 6.1595627,
+  "lon": 1.2336177,
+  "tags": {
+    "name": "Ste ORE'A Sarl",
+    "office": "company"
+  }
+},
+{
+  "type": "node",
+  "id": 11151941179,
+  "lat": 6.1596554,
+  "lon": 1.2336693,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11151942522,
+  "lat": 6.1641051,
+  "lon": 1.2317083,
+  "tags": {
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 11151945169,
+  "lat": 6.1613296,
+  "lon": 1.2342044,
+  "tags": {
+    "name": "Cecav fraternité",
+    "office": "financial"
+  }
+},
+{
+  "type": "node",
+  "id": 11171584897,
+  "lat": 6.1657975,
+  "lon": 1.2316543,
+  "tags": {
+    "name": "BRMN TOGO Bureau de Restitution et de la mise à niveau de l'industrie",
+    "office": "government",
+    "phone": "22266015"
+  }
+},
+{
+  "type": "node",
+  "id": 11200515088,
+  "lat": 6.1636644,
+  "lon": 1.2318831,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11200515089,
+  "lat": 6.1636941,
+  "lon": 1.2313871,
+  "tags": {
+    "amenity": "pub",
+    "name": "Ayimolou Zozo Choco"
+  }
+},
+{
+  "type": "node",
+  "id": 11200515090,
+  "lat": 6.1636019,
+  "lon": 1.2308761,
+  "tags": {
+    "name": "Magasin de stockage",
+    "shop": "department_store"
+  }
+},
+{
+  "type": "node",
+  "id": 11200539590,
+  "lat": 6.1632699,
+  "lon": 1.2314079,
+  "tags": {
+    "name": "Pressing de Forever",
+    "shop": "dry_cleaning"
+  }
+},
+{
+  "type": "node",
+  "id": 11200543660,
+  "lat": 6.1637891,
+  "lon": 1.2322831,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11200545067,
+  "lat": 6.1620231,
+  "lon": 1.2340119,
+  "tags": {
+    "amenity": "bank",
+    "name": "Kiosque Ecobank"
+  }
+},
+{
+  "type": "node",
+  "id": 11200545069,
+  "lat": 6.1660058,
+  "lon": 1.2331085,
+  "tags": {
+    "name": "Consulat de la Tchécoslovaquie",
+    "office": "government"
+  }
+},
+{
+  "type": "node",
+  "id": 11200545156,
+  "lat": 6.1637166,
+  "lon": 1.2312618,
+  "tags": {
+    "name": "Coiffure",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 11200545486,
+  "lat": 6.1654011,
+  "lon": 1.2320819,
+  "tags": {
+    "name": "Coiffure",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 11200550414,
+  "lat": 6.1634396,
+  "lon": 1.2304736,
+  "tags": {
+    "name": "Boulangerie",
+    "shop": "bakery"
+  }
+},
+{
+  "type": "node",
+  "id": 11200550622,
+  "lat": 6.1657521,
+  "lon": 1.2315386,
+  "tags": {
+    "name": "BRMN TOGO",
+    "office": "government"
+  }
+},
+{
+  "type": "node",
+  "id": 11200550847,
+  "lat": 6.1653900,
+  "lon": 1.2321014,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11200551327,
+  "lat": 6.1636734,
+  "lon": 1.2313066,
+  "tags": {
+    "name": "Salon de beauté",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 11200552381,
+  "lat": 6.1654630,
+  "lon": 1.2315859,
+  "tags": {
+    "name": "DI-n@ils Beauty",
+    "phone": "97767863",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 11200552614,
+  "lat": 6.1633599,
+  "lon": 1.2307103,
+  "tags": {
+    "amenity": "pub",
+    "name": "Bar VIP 3éme MI-TEMPS"
+  }
+},
+{
+  "type": "node",
+  "id": 11200559179,
+  "lat": 6.1636284,
+  "lon": 1.2319047,
+  "tags": {
+    "amenity": "pub",
+    "name": "Bar chez Djodjino"
+  }
+},
+{
+  "type": "node",
+  "id": 11200559180,
+  "lat": 6.1647071,
+  "lon": 1.2323181,
+  "tags": {
+    "name": "Mercerie",
+    "shop": "fabric"
+  }
+},
+{
+  "type": "node",
+  "id": 11200570203,
+  "lat": 6.1636563,
+  "lon": 1.2317609,
+  "tags": {
+    "amenity": "pub",
+    "name": "Cafétéria"
+  }
+},
+{
+  "type": "node",
+  "id": 11200571309,
+  "lat": 6.1637249,
+  "lon": 1.2314563,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11200571310,
+  "lat": 6.1634086,
+  "lon": 1.2309167,
+  "tags": {
+    "name": "Atelier Yema",
+    "phone": "90212323",
+    "shop": "motorcycle_repair"
+  }
+},
+{
+  "type": "node",
+  "id": 11200571313,
+  "lat": 6.1639803,
+  "lon": 1.2324479,
+  "tags": {
+    "amenity": "pub",
+    "name": "Bar"
+  }
+},
+{
+  "type": "node",
+  "id": 11223250083,
+  "lat": 6.1626213,
+  "lon": 1.2315525,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Oumouno (Ayimolou)"
+  }
+},
+{
+  "type": "node",
+  "id": 11223298002,
+  "lat": 6.1651800,
+  "lon": 1.2308635,
+  "tags": {
+    "name": "B & K Fondation",
+    "office": "foundation"
+  }
+},
+{
+  "type": "node",
+  "id": 11223327919,
+  "lat": 6.1629231,
+  "lon": 1.2321869,
+  "tags": {
+    "name": "Akoss Délice",
+    "shop": "kiosk"
+  }
+},
+{
+  "type": "node",
+  "id": 11223331507,
+  "lat": 6.1636686,
+  "lon": 1.2313864,
+  "tags": {
+    "name": "Salon de coiffure",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 11223332243,
+  "lat": 6.1650830,
+  "lon": 1.2305465,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11223335421,
+  "lat": 6.1637508,
+  "lon": 1.2321834,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11223345367,
+  "lat": 6.1636656,
+  "lon": 1.2312672,
+  "tags": {
+    "name": "Coiffure",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 11223346292,
+  "lat": 6.1644666,
+  "lon": 1.2305888,
+  "tags": {
+    "amenity": "restaurant"
+  }
+},
+{
+  "type": "node",
+  "id": 11223356643,
+  "lat": 6.1637261,
+  "lon": 1.2314870,
+  "tags": {
+    "name": "Boutique de Liqueur",
+    "shop": "beverages"
+  }
+},
+{
+  "type": "node",
+  "id": 11234559387,
+  "lat": 6.1626648,
+  "lon": 1.2341891,
+  "tags": {
+    "name": "ValKen's Consulting",
+    "office": "consulting"
+  }
+},
+{
+  "type": "node",
+  "id": 11234567030,
+  "lat": 6.1626044,
+  "lon": 1.2312511,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11234584091,
+  "lat": 6.1616392,
+  "lon": 1.2332115,
+  "tags": {
+    "amenity": "restaurant"
+  }
+},
+{
+  "type": "node",
+  "id": 11234584093,
+  "lat": 6.1625699,
+  "lon": 1.2341417,
+  "tags": {
+    "name": "Ets ACCA",
+    "shop": "hardware"
+  }
+},
+{
+  "type": "node",
+  "id": 11234587487,
+  "lat": 6.1616544,
+  "lon": 1.2335587,
+  "tags": {
+    "name": "Romantique coiffure",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 11234589514,
+  "lat": 6.1615116,
+  "lon": 1.2330537,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11234589516,
+  "lat": 6.1629066,
+  "lon": 1.2324802,
+  "tags": {
+    "name": "Kiosque",
+    "shop": "kiosk"
+  }
+},
+{
+  "type": "node",
+  "id": 11234599888,
+  "lat": 6.1625293,
+  "lon": 1.2341575,
+  "tags": {
+    "name": "Diego Sport",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11234604839,
+  "lat": 6.1613511,
+  "lon": 1.2335959,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11234609157,
+  "lat": 6.1616517,
+  "lon": 1.2335734,
+  "tags": {
+    "name": "Mariam Beauty",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 11234610128,
+  "lat": 6.1616489,
+  "lon": 1.2335954,
+  "tags": {
+    "name": "ABN Construction",
+    "office": "architect"
+  }
+},
+{
+  "type": "node",
+  "id": 11234613514,
+  "lat": 6.1626436,
+  "lon": 1.2341866,
+  "tags": {
+    "name": "Haute Couture Chez Madame Thiam",
+    "phone": "90329664 / 93931842",
+    "shop": "clothes"
+  }
+},
+{
+  "type": "node",
+  "id": 11234614480,
+  "lat": 6.1624873,
+  "lon": 1.2341132,
+  "tags": {
+    "name": "KDB",
+    "shop": "deli"
+  }
+},
+{
+  "type": "node",
+  "id": 11234615506,
+  "lat": 6.1618951,
+  "lon": 1.2325456,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11234618477,
+  "lat": 6.1628161,
+  "lon": 1.2337162,
+  "tags": {
+    "name": "Hôtel",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 11234623648,
+  "lat": 6.1617339,
+  "lon": 1.2334368,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Oriental Fast Food"
+  }
+},
+{
+  "type": "node",
+  "id": 11234623652,
+  "lat": 6.1624446,
+  "lon": 1.2344491,
+  "tags": {
+    "name": "FREDO VANOS",
+    "shop": "car_repair"
+  }
+},
+{
+  "type": "node",
+  "id": 11234624928,
+  "lat": 6.1604702,
+  "lon": 1.2318777,
+  "tags": {
+    "amenity": "place_of_worship",
+    "denomination": "adventist",
+    "name": "Eglise Adventiste",
+    "religion": "christian"
+  }
+},
+{
+  "type": "node",
+  "id": 11234624930,
+  "lat": 6.1621067,
+  "lon": 1.2339710,
+  "tags": {
+    "amenity": "drinking_water",
+    "name": "Kiosque à eau"
+  }
+},
+{
+  "type": "node",
+  "id": 11234625752,
+  "lat": 6.1616716,
+  "lon": 1.2332980,
+  "tags": {
+    "name": "Ste Noura & Sœur",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11234627152,
+  "lat": 6.1616714,
+  "lon": 1.2332413,
+  "tags": {
+    "amenity": "mobile_money_agent",
+    "name": "Nadia et Frère services"
+  }
+},
+{
+  "type": "node",
+  "id": 11239987287,
+  "lat": 6.1632681,
+  "lon": 1.2342768,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11240012662,
+  "lat": 6.1629184,
+  "lon": 1.2344671,
+  "tags": {
+    "description": "l'",
+    "name": "Alimentation générale",
+    "shop": "deli"
+  }
+},
+{
+  "type": "node",
+  "id": 11240033407,
+  "lat": 6.1612619,
+  "lon": 1.2331168,
+  "tags": {
+    "name": "Ets New Technology",
+    "phone": "91112957/99942950",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11240050574,
+  "lat": 6.1630529,
+  "lon": 1.2344919,
+  "tags": {
+    "name": "AFFORD",
+    "shop": "car_parts"
+  }
+},
+{
+  "type": "node",
+  "id": 11240061101,
+  "lat": 6.1632989,
+  "lon": 1.2342797,
+  "tags": {
+    "name": "Ets Ejiofor Auto",
+    "shop": "car_parts"
+  }
+},
+{
+  "type": "node",
+  "id": 11240061102,
+  "lat": 6.1613449,
+  "lon": 1.2336017,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11240075146,
+  "lat": 6.1616779,
+  "lon": 1.2330702,
+  "tags": {
+    "name": "Lavage à Sec Don de Dieu",
+    "shop": "dry_cleaning"
+  }
+},
+{
+  "type": "node",
+  "id": 11240083022,
+  "lat": 6.1630706,
+  "lon": 1.2329453,
+  "tags": {
+    "name": "Sarose Bat",
+    "office": "architect"
+  }
+},
+{
+  "type": "node",
+  "id": 11240083023,
+  "lat": 6.1613036,
+  "lon": 1.2332663,
+  "tags": {
+    "name": "Alimentation générale",
+    "shop": "deli"
+  }
+},
+{
+  "type": "node",
+  "id": 11240083634,
+  "lat": 6.1636723,
+  "lon": 1.2338108,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Fusion plus"
+  }
+},
+{
+  "type": "node",
+  "id": 11240083635,
+  "lat": 6.1634248,
+  "lon": 1.2343310,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Bar Chéché"
+  }
+},
+{
+  "type": "node",
+  "id": 11240083636,
+  "lat": 6.1614776,
+  "lon": 1.2329904,
+  "tags": {
+    "shop": "car_parts"
+  }
+},
+{
+  "type": "node",
+  "id": 11240086215,
+  "lat": 6.1633213,
+  "lon": 1.2342839,
+  "tags": {
+    "addr:housenumber": "90798441",
+    "name": "Salon de Beauté Plus",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 11240086873,
+  "lat": 6.1632978,
+  "lon": 1.2330661,
+  "tags": {
+    "name": "Agence immobilière",
+    "office": "estate_agent"
+  }
+},
+{
+  "type": "node",
+  "id": 11240087680,
+  "lat": 6.1612519,
+  "lon": 1.2330358,
+  "tags": {
+    "amenity": "car_wash",
+    "name": "Lavage automobile",
+    "phone": "90135698"
+  }
+},
+{
+  "type": "node",
+  "id": 11240092463,
+  "lat": 6.1612381,
+  "lon": 1.2331590,
+  "tags": {
+    "name": "Pressing",
+    "shop": "dry_cleaning"
+  }
+},
+{
+  "type": "node",
+  "id": 11240094609,
+  "lat": 6.1632056,
+  "lon": 1.2337159,
+  "tags": {
+    "name": "Garage Automobile",
+    "shop": "car_repair"
+  }
+},
+{
+  "type": "node",
+  "id": 11240097192,
+  "lat": 6.1629394,
+  "lon": 1.2344639,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Kom Chez Maman Bamba",
+    "phone": "90941588"
+  }
+},
+{
+  "type": "node",
+  "id": 11240100750,
+  "lat": 6.1613244,
+  "lon": 1.2334706,
+  "tags": {
+    "name": "Ets Jah Lives",
+    "shop": "computer"
+  }
+},
+{
+  "type": "node",
+  "id": 11240102383,
+  "lat": 6.1612337,
+  "lon": 1.2331930,
+  "tags": {
+    "name": "Coiffure",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "node",
+  "id": 11240103432,
+  "lat": 6.1614769,
+  "lon": 1.2330066,
+  "tags": {
+    "name": "Boutique de Beauté",
+    "shop": "beauty"
+  }
+},
+{
+  "type": "node",
+  "id": 11240103456,
+  "lat": 6.1618786,
+  "lon": 1.2331226,
+  "tags": {
+    "name": "Lengend Art",
+    "phone": "90334582",
+    "shop": "art"
+  }
+},
+{
+  "type": "node",
+  "id": 11240103944,
+  "lat": 6.1632394,
+  "lon": 1.2342468,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Mao Presta Service"
+  }
+},
+{
+  "type": "node",
+  "id": 11240103945,
+  "lat": 6.1633191,
+  "lon": 1.2326792,
+  "tags": {
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11240106337,
+  "lat": 6.1634501,
+  "lon": 1.2339166,
+  "tags": {
+    "name": "Maman Conteneur",
+    "shop": "deli"
+  }
+},
+{
+  "type": "node",
+  "id": 11244548051,
+  "lat": 6.1644383,
+  "lon": 1.2305742,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Armony Restaurant",
+    "phone": "99323507/93771311"
+  }
+},
+{
+  "type": "node",
+  "id": 11244556178,
+  "lat": 6.1630346,
+  "lon": 1.2345685,
+  "tags": {
+    "name": "AFFORD Togo SARL",
+    "phone": "22 26 03 54 / 22 26 74 60",
+    "shop": "car_parts",
+    "website": "https://www.affordtogo.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 11282022742,
+  "lat": 6.1635951,
+  "lon": 1.2322704,
+  "tags": {
+    "description": "Infographie - Sérigraphie - Marketing numérique",
+    "name": "Danlo services",
+    "opening_hours": "Mo-Sa 08:00-20:00",
+    "phone": "92145724",
+    "shop": "boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 11626466312,
+  "lat": 6.1676691,
+  "lon": 1.2345195,
+  "tags": {
+    "name": "St Echinmo",
+    "phone": "+22899970114",
+    "shop": "electrical"
+  }
+},
+{
+  "type": "node",
+  "id": 11626476947,
+  "lat": 6.1677076,
+  "lon": 1.2345170,
+  "tags": {
+    "name": "Le Chic Bazar",
+    "shop": "perfumery"
+  }
+},
+{
+  "type": "node",
+  "id": 12597704348,
+  "lat": 6.1632884,
+  "lon": 1.2312389,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cafétéria"
+  }
+},
+{
+  "type": "way",
+  "id": 238543913,
+  "bounds": {
+    "minlat": 6.1660140,
+    "minlon": 1.2368440,
+    "maxlat": 6.1668540,
+    "maxlon": 1.2375172
+  },
+  "geometry": [
+    { "lat": 6.1668033, "lon": 1.2368440 },
+    { "lat": 6.1668540, "lon": 1.2374475 },
+    { "lat": 6.1661393, "lon": 1.2375172 },
+    { "lat": 6.1660140, "lon": 1.2369298 },
+    { "lat": 6.1668033, "lon": 1.2368440 }
+  ],
+  "tags": {
+    "leisure": "pitch"
+  }
+},
+{
+  "type": "way",
+  "id": 354211417,
+  "bounds": {
+    "minlat": 6.1615127,
+    "minlon": 1.2342582,
+    "maxlat": 6.1617251,
+    "maxlon": 1.2344937
+  },
+  "geometry": [
+    { "lat": 6.1615434, "lon": 1.2342582 },
+    { "lat": 6.1615127, "lon": 1.2344666 },
+    { "lat": 6.1616944, "lon": 1.2344937 },
+    { "lat": 6.1617251, "lon": 1.2342853 },
+    { "lat": 6.1615434, "lon": 1.2342582 }
+  ],
+  "tags": {
+    "amenity": "bank",
+    "atm": "yes",
+    "building": "yes",
+    "drive_through": "yes",
+    "name": "Ecobank Nukafou"
+  }
+},
+{
+  "type": "way",
+  "id": 379735913,
+  "bounds": {
+    "minlat": 6.1628110,
+    "minlon": 1.2379034,
+    "maxlat": 6.1629852,
+    "maxlon": 1.2381641
+  },
+  "geometry": [
+    { "lat": 6.1629749, "lon": 1.2381641 },
+    { "lat": 6.1629852, "lon": 1.2379430 },
+    { "lat": 6.1628409, "lon": 1.2379034 },
+    { "lat": 6.1628194, "lon": 1.2379344 },
+    { "lat": 6.1628110, "lon": 1.2381577 },
+    { "lat": 6.1629749, "lon": 1.2381641 }
+  ],
+  "tags": {
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 379735914,
+  "bounds": {
+    "minlat": 6.1622854,
+    "minlon": 1.2370778,
+    "maxlat": 6.1626028,
+    "maxlon": 1.2374764
+  },
+  "geometry": [
+    { "lat": 6.1625820, "lon": 1.2371292 },
+    { "lat": 6.1626028, "lon": 1.2371327 },
+    { "lat": 6.1625345, "lon": 1.2374764 },
+    { "lat": 6.1622854, "lon": 1.2374375 },
+    { "lat": 6.1623423, "lon": 1.2370778 },
+    { "lat": 6.1625641, "lon": 1.2370874 },
+    { "lat": 6.1625820, "lon": 1.2371292 }
+  ],
+  "tags": {
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 379745277,
+  "bounds": {
+    "minlat": 6.1619696,
+    "minlon": 1.2348271,
+    "maxlat": 6.1623877,
+    "maxlon": 1.2353425
+  },
+  "geometry": [
+    { "lat": 6.1623656, "lon": 1.2353425 },
+    { "lat": 6.1619696, "lon": 1.2352704 },
+    { "lat": 6.1620318, "lon": 1.2348425 },
+    { "lat": 6.1620442, "lon": 1.2348271 },
+    { "lat": 6.1623877, "lon": 1.2348881 }
+  ],
+  "tags": {
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 379745283,
+  "bounds": {
+    "minlat": 6.1607420,
+    "minlon": 1.2351646,
+    "maxlat": 6.1618624,
+    "maxlon": 1.2358131
+  },
+  "geometry": [
+    { "lat": 6.1618624, "lon": 1.2353812 },
+    { "lat": 6.1618417, "lon": 1.2353500 },
+    { "lat": 6.1608360, "lon": 1.2351646 },
+    { "lat": 6.1608133, "lon": 1.2351833 },
+    { "lat": 6.1607420, "lon": 1.2357240 },
+    { "lat": 6.1607482, "lon": 1.2357427 },
+    { "lat": 6.1617554, "lon": 1.2358131 },
+    { "lat": 6.1617890, "lon": 1.2357970 },
+    { "lat": 6.1618624, "lon": 1.2353812 }
+  ],
+  "tags": {
+    "landuse": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 379867699,
+  "bounds": {
+    "minlat": 6.1597809,
+    "minlon": 1.2318617,
+    "maxlat": 6.1600329,
+    "maxlon": 1.2322040
+  },
+  "geometry": [
+    { "lat": 6.1599696, "lon": 1.2318617 },
+    { "lat": 6.1600329, "lon": 1.2321151 },
+    { "lat": 6.1597976, "lon": 1.2322040 },
+    { "lat": 6.1597809, "lon": 1.2321427 }
+  ],
+  "tags": {
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 380091575,
+  "bounds": {
+    "minlat": 6.1646889,
+    "minlon": 1.2327859,
+    "maxlat": 6.1650238,
+    "maxlon": 1.2328729
+  },
+  "geometry": [
+    { "lat": 6.1650238, "lon": 1.2327859 },
+    { "lat": 6.1646889, "lon": 1.2328729 }
+  ],
+  "tags": {
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 380241719,
+  "bounds": {
+    "minlat": 6.1613737,
+    "minlon": 1.2322701,
+    "maxlat": 6.1614540,
+    "maxlon": 1.2323705
+  },
+  "geometry": [
+    { "lat": 6.1613782, "lon": 1.2323184 },
+    { "lat": 6.1613737, "lon": 1.2323311 },
+    { "lat": 6.1613743, "lon": 1.2323446 },
+    { "lat": 6.1613800, "lon": 1.2323568 },
+    { "lat": 6.1613899, "lon": 1.2323660 },
+    { "lat": 6.1614025, "lon": 1.2323705 },
+    { "lat": 6.1614160, "lon": 1.2323699 },
+    { "lat": 6.1614281, "lon": 1.2323642 },
+    { "lat": 6.1614372, "lon": 1.2323542 },
+    { "lat": 6.1614417, "lon": 1.2323415 },
+    { "lat": 6.1614411, "lon": 1.2323280 },
+    { "lat": 6.1614354, "lon": 1.2323158 },
+    { "lat": 6.1614443, "lon": 1.2323110 },
+    { "lat": 6.1614504, "lon": 1.2323041 },
+    { "lat": 6.1614540, "lon": 1.2322898 },
+    { "lat": 6.1614494, "lon": 1.2322774 },
+    { "lat": 6.1614401, "lon": 1.2322715 },
+    { "lat": 6.1614328, "lon": 1.2322701 },
+    { "lat": 6.1614255, "lon": 1.2322719 },
+    { "lat": 6.1614180, "lon": 1.2322746 },
+    { "lat": 6.1614134, "lon": 1.2322834 },
+    { "lat": 6.1614111, "lon": 1.2322916 },
+    { "lat": 6.1614129, "lon": 1.2323021 },
+    { "lat": 6.1613994, "lon": 1.2323027 },
+    { "lat": 6.1613873, "lon": 1.2323084 },
+    { "lat": 6.1613782, "lon": 1.2323184 }
+  ],
+  "tags": {
+    "access": "private",
+    "leisure": "swimming_pool",
+    "source": "Bing"
+  }
+},
+{
+  "type": "way",
+  "id": 380242309,
+  "bounds": {
+    "minlat": 6.1615558,
+    "minlon": 1.2374884,
+    "maxlat": 6.1617928,
+    "maxlon": 1.2377861
+  },
+  "geometry": [
+    { "lat": 6.1617928, "lon": 1.2375079 },
+    { "lat": 6.1617673, "lon": 1.2377861 },
+    { "lat": 6.1615558, "lon": 1.2377665 },
+    { "lat": 6.1616012, "lon": 1.2374884 },
+    { "lat": 6.1617928, "lon": 1.2375079 }
+  ],
+  "tags": {
+    "barrier": "wall",
+    "source": "bing"
+  }
+},
+{
+  "type": "way",
+  "id": 380244785,
+  "bounds": {
+    "minlat": 6.1610517,
+    "minlon": 1.2312622,
+    "maxlat": 6.1613478,
+    "maxlon": 1.2317412
+  },
+  "geometry": [
+    { "lat": 6.1612448, "lon": 1.2312622 },
+    { "lat": 6.1613478, "lon": 1.2317139 },
+    { "lat": 6.1611645, "lon": 1.2317412 },
+    { "lat": 6.1610517, "lon": 1.2313058 },
+    { "lat": 6.1612448, "lon": 1.2312622 }
+  ],
+  "tags": {
+    "natural": "wetland",
+    "source": "bing"
+  }
+},
+{
+  "type": "way",
+  "id": 380339340,
+  "bounds": {
+    "minlat": 6.1611481,
+    "minlon": 1.2347918,
+    "maxlat": 6.1612836,
+    "maxlon": 1.2349061
+  },
+  "geometry": [
+    { "lat": 6.1611785, "lon": 1.2347918 },
+    { "lat": 6.1612836, "lon": 1.2348254 },
+    { "lat": 6.1612602, "lon": 1.2348996 },
+    { "lat": 6.1612122, "lon": 1.2348843 },
+    { "lat": 6.1612053, "lon": 1.2349061 },
+    { "lat": 6.1611481, "lon": 1.2348879 },
+    { "lat": 6.1611785, "lon": 1.2347918 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "source": "Bing",
+    "source:date": "2012"
+  }
+},
+{
+  "type": "way",
+  "id": 381465770,
+  "bounds": {
+    "minlat": 6.1625725,
+    "minlon": 1.2344295,
+    "maxlat": 6.1627714,
+    "maxlon": 1.2348108
+  },
+  "geometry": [
+    { "lat": 6.1627714, "lon": 1.2344479 },
+    { "lat": 6.1627294, "lon": 1.2348108 },
+    { "lat": 6.1625725, "lon": 1.2347924 },
+    { "lat": 6.1626145, "lon": 1.2344295 },
+    { "lat": 6.1627714, "lon": 1.2344479 }
+  ],
+  "tags": {
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 504545551,
+  "bounds": {
+    "minlat": 6.1651116,
+    "minlon": 1.2323456,
+    "maxlat": 6.1657622,
+    "maxlon": 1.2328467
+  },
+  "geometry": [
+    { "lat": 6.1652402, "lon": 1.2323456 },
+    { "lat": 6.1651356, "lon": 1.2323758 },
+    { "lat": 6.1651116, "lon": 1.2324080 },
+    { "lat": 6.1652240, "lon": 1.2328467 },
+    { "lat": 6.1657622, "lon": 1.2327155 }
+  ],
+  "tags": {
+    "barrier": "wall",
+    "source": "Bing"
+  }
+},
+{
+  "type": "way",
+  "id": 504545552,
+  "bounds": {
+    "minlat": 6.1653223,
+    "minlon": 1.2322880,
+    "maxlat": 6.1654389,
+    "maxlon": 1.2323222
+  },
+  "geometry": [
+    { "lat": 6.1654389, "lon": 1.2322880 },
+    { "lat": 6.1653223, "lon": 1.2323222 }
+  ],
+  "tags": {
+    "barrier": "wall",
+    "source": "Bing"
+  }
+},
+{
+  "type": "way",
+  "id": 504545555,
+  "bounds": {
+    "minlat": 6.1654836,
+    "minlon": 1.2322403,
+    "maxlat": 6.1657622,
+    "maxlon": 1.2327155
+  },
+  "geometry": [
+    { "lat": 6.1657622, "lon": 1.2327155 },
+    { "lat": 6.1656316, "lon": 1.2322538 },
+    { "lat": 6.1655996, "lon": 1.2322403 },
+    { "lat": 6.1654836, "lon": 1.2322752 }
+  ],
+  "tags": {
+    "barrier": "wall",
+    "source": "Bing"
+  }
+},
+{
+  "type": "way",
+  "id": 504546334,
+  "bounds": {
+    "minlat": 6.1664423,
+    "minlon": 1.2341729,
+    "maxlat": 6.1668883,
+    "maxlon": 1.2346155
+  },
+  "geometry": [
+    { "lat": 6.1664423, "lon": 1.2346155 },
+    { "lat": 6.1668676, "lon": 1.2345155 },
+    { "lat": 6.1668883, "lon": 1.2344813 },
+    { "lat": 6.1668623, "lon": 1.2341883 },
+    { "lat": 6.1668476, "lon": 1.2341729 },
+    { "lat": 6.1668190, "lon": 1.2341962 }
+  ],
+  "tags": {
+    "barrier": "wall",
+    "source": "Bing"
+  }
+},
+{
+  "type": "way",
+  "id": 728426711,
+  "bounds": {
+    "minlat": 6.1677863,
+    "minlon": 1.2358283,
+    "maxlat": 6.1685254,
+    "maxlon": 1.2366750
+  },
+  "geometry": [
+    { "lat": 6.1683172, "lon": 1.2358343 },
+    { "lat": 6.1685254, "lon": 1.2366452 },
+    { "lat": 6.1679471, "lon": 1.2366750 },
+    { "lat": 6.1679322, "lon": 1.2366339 },
+    { "lat": 6.1677863, "lon": 1.2358283 },
+    { "lat": 6.1683172, "lon": 1.2358343 }
+  ],
+  "tags": {
+    "addr:city": "Lomé",
+    "amenity": "school",
+    "name": "École primaire publique Wuiti Atsati"
+  }
+},
+{
+  "type": "way",
+  "id": 946832273,
+  "bounds": {
+    "minlat": 6.1594049,
+    "minlon": 1.2338371,
+    "maxlat": 6.1597115,
+    "maxlon": 1.2341822
+  },
+  "geometry": [
+    { "lat": 6.1595176, "lon": 1.2338371 },
+    { "lat": 6.1595062, "lon": 1.2338684 },
+    { "lat": 6.1594049, "lon": 1.2341004 },
+    { "lat": 6.1594809, "lon": 1.2341393 },
+    { "lat": 6.1596662, "lon": 1.2341822 },
+    { "lat": 6.1597115, "lon": 1.2339100 },
+    { "lat": 6.1597006, "lon": 1.2339070 },
+    { "lat": 6.1595176, "lon": 1.2338371 }
+  ],
+  "tags": {
+    "brand": "T-Oil",
+    "landuse": "fuel",
+    "name": "T-Oil",
+    "name:fr": "T-oil"
+  }
+},
+{
+  "type": "way",
+  "id": 1053975984,
+  "bounds": {
+    "minlat": 6.1655843,
+    "minlon": 1.2330567,
+    "maxlat": 6.1656698,
+    "maxlon": 1.2331225
+  },
+  "geometry": [
+    { "lat": 6.1656576, "lon": 1.2330567 },
+    { "lat": 6.1656698, "lon": 1.2331028 },
+    { "lat": 6.1655965, "lon": 1.2331225 },
+    { "lat": 6.1655843, "lon": 1.2330764 },
+    { "lat": 6.1656576, "lon": 1.2330567 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053975986,
+  "bounds": {
+    "minlat": 6.1656111,
+    "minlon": 1.2331630,
+    "maxlat": 6.1656966,
+    "maxlon": 1.2332288
+  },
+  "geometry": [
+    { "lat": 6.1656844, "lon": 1.2331630 },
+    { "lat": 6.1656966, "lon": 1.2332091 },
+    { "lat": 6.1656233, "lon": 1.2332288 },
+    { "lat": 6.1656111, "lon": 1.2331827 },
+    { "lat": 6.1656844, "lon": 1.2331630 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053975990,
+  "bounds": {
+    "minlat": 6.1656683,
+    "minlon": 1.2331319,
+    "maxlat": 6.1657545,
+    "maxlon": 1.2331992
+  },
+  "geometry": [
+    { "lat": 6.1657411, "lon": 1.2331319 },
+    { "lat": 6.1657545, "lon": 1.2331776 },
+    { "lat": 6.1656817, "lon": 1.2331992 },
+    { "lat": 6.1656683, "lon": 1.2331535 },
+    { "lat": 6.1657411, "lon": 1.2331319 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053975992,
+  "bounds": {
+    "minlat": 6.1656871,
+    "minlon": 1.2336943,
+    "maxlat": 6.1657733,
+    "maxlon": 1.2337616
+  },
+  "geometry": [
+    { "lat": 6.1657599, "lon": 1.2336943 },
+    { "lat": 6.1657733, "lon": 1.2337400 },
+    { "lat": 6.1657005, "lon": 1.2337616 },
+    { "lat": 6.1656871, "lon": 1.2337159 },
+    { "lat": 6.1657599, "lon": 1.2336943 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053975994,
+  "bounds": {
+    "minlat": 6.1657719,
+    "minlon": 1.2335903,
+    "maxlat": 6.1658580,
+    "maxlon": 1.2336577
+  },
+  "geometry": [
+    { "lat": 6.1658446, "lon": 1.2335903 },
+    { "lat": 6.1658580, "lon": 1.2336360 },
+    { "lat": 6.1657853, "lon": 1.2336577 },
+    { "lat": 6.1657719, "lon": 1.2336119 },
+    { "lat": 6.1658446, "lon": 1.2335903 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053975996,
+  "bounds": {
+    "minlat": 6.1657915,
+    "minlon": 1.2336441,
+    "maxlat": 6.1658779,
+    "maxlon": 1.2337176
+  },
+  "geometry": [
+    { "lat": 6.1658779, "lon": 1.2336979 },
+    { "lat": 6.1658062, "lon": 1.2337176 },
+    { "lat": 6.1657915, "lon": 1.2336639 },
+    { "lat": 6.1658632, "lon": 1.2336441 },
+    { "lat": 6.1658779, "lon": 1.2336979 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053975999,
+  "bounds": {
+    "minlat": 6.1657937,
+    "minlon": 1.2339365,
+    "maxlat": 6.1658856,
+    "maxlon": 1.2340524
+  },
+  "geometry": [
+    { "lat": 6.1658574, "lon": 1.2339365 },
+    { "lat": 6.1658856, "lon": 1.2340339 },
+    { "lat": 6.1658219, "lon": 1.2340524 },
+    { "lat": 6.1657937, "lon": 1.2339551 },
+    { "lat": 6.1658574, "lon": 1.2339365 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976004,
+  "bounds": {
+    "minlat": 6.1656197,
+    "minlon": 1.2334458,
+    "maxlat": 6.1657382,
+    "maxlon": 1.2335371
+  },
+  "geometry": [
+    { "lat": 6.1657202, "lon": 1.2334458 },
+    { "lat": 6.1657382, "lon": 1.2335072 },
+    { "lat": 6.1656377, "lon": 1.2335371 },
+    { "lat": 6.1656197, "lon": 1.2334757 },
+    { "lat": 6.1657202, "lon": 1.2334458 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976005,
+  "bounds": {
+    "minlat": 6.1656705,
+    "minlon": 1.2335491,
+    "maxlat": 6.1657601,
+    "maxlon": 1.2336280
+  },
+  "geometry": [
+    { "lat": 6.1657432, "lon": 1.2335491 },
+    { "lat": 6.1657601, "lon": 1.2336064 },
+    { "lat": 6.1656873, "lon": 1.2336280 },
+    { "lat": 6.1656705, "lon": 1.2335707 },
+    { "lat": 6.1657432, "lon": 1.2335491 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976006,
+  "bounds": {
+    "minlat": 6.1657310,
+    "minlon": 1.2338031,
+    "maxlat": 6.1658308,
+    "maxlon": 1.2338745
+  },
+  "geometry": [
+    { "lat": 6.1658173, "lon": 1.2338031 },
+    { "lat": 6.1658308, "lon": 1.2338488 },
+    { "lat": 6.1657444, "lon": 1.2338745 },
+    { "lat": 6.1657310, "lon": 1.2338287 },
+    { "lat": 6.1658173, "lon": 1.2338031 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976007,
+  "bounds": {
+    "minlat": 6.1657546,
+    "minlon": 1.2338624,
+    "maxlat": 6.1658555,
+    "maxlon": 1.2339466
+  },
+  "geometry": [
+    { "lat": 6.1658555, "lon": 1.2339246 },
+    { "lat": 6.1657706, "lon": 1.2339466 },
+    { "lat": 6.1657546, "lon": 1.2338845 },
+    { "lat": 6.1658395, "lon": 1.2338624 },
+    { "lat": 6.1658555, "lon": 1.2339246 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976009,
+  "bounds": {
+    "minlat": 6.1655142,
+    "minlon": 1.2327894,
+    "maxlat": 6.1655739,
+    "maxlon": 1.2328727
+  },
+  "geometry": [
+    { "lat": 6.1655531, "lon": 1.2327894 },
+    { "lat": 6.1655739, "lon": 1.2328613 },
+    { "lat": 6.1655350, "lon": 1.2328727 },
+    { "lat": 6.1655142, "lon": 1.2328008 },
+    { "lat": 6.1655531, "lon": 1.2327894 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976010,
+  "bounds": {
+    "minlat": 6.1654392,
+    "minlon": 1.2328444,
+    "maxlat": 6.1655247,
+    "maxlon": 1.2329101
+  },
+  "geometry": [
+    { "lat": 6.1655125, "lon": 1.2328444 },
+    { "lat": 6.1655247, "lon": 1.2328904 },
+    { "lat": 6.1654514, "lon": 1.2329101 },
+    { "lat": 6.1654392, "lon": 1.2328640 },
+    { "lat": 6.1655125, "lon": 1.2328444 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976011,
+  "bounds": {
+    "minlat": 6.1654638,
+    "minlon": 1.2329683,
+    "maxlat": 6.1655493,
+    "maxlon": 1.2330340
+  },
+  "geometry": [
+    { "lat": 6.1655371, "lon": 1.2329683 },
+    { "lat": 6.1655493, "lon": 1.2330143 },
+    { "lat": 6.1654760, "lon": 1.2330340 },
+    { "lat": 6.1654638, "lon": 1.2329879 },
+    { "lat": 6.1655371, "lon": 1.2329683 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976012,
+  "bounds": {
+    "minlat": 6.1654928,
+    "minlon": 1.2330709,
+    "maxlat": 6.1655783,
+    "maxlon": 1.2331366
+  },
+  "geometry": [
+    { "lat": 6.1655661, "lon": 1.2330709 },
+    { "lat": 6.1655783, "lon": 1.2331169 },
+    { "lat": 6.1655050, "lon": 1.2331366 },
+    { "lat": 6.1654928, "lon": 1.2330906 },
+    { "lat": 6.1655661, "lon": 1.2330709 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976013,
+  "bounds": {
+    "minlat": 6.1655192,
+    "minlon": 1.2331771,
+    "maxlat": 6.1656047,
+    "maxlon": 1.2332428
+  },
+  "geometry": [
+    { "lat": 6.1655925, "lon": 1.2331771 },
+    { "lat": 6.1656047, "lon": 1.2332231 },
+    { "lat": 6.1655314, "lon": 1.2332428 },
+    { "lat": 6.1655192, "lon": 1.2331967 },
+    { "lat": 6.1655925, "lon": 1.2331771 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976014,
+  "bounds": {
+    "minlat": 6.1655762,
+    "minlon": 1.2332324,
+    "maxlat": 6.1656668,
+    "maxlon": 1.2333177
+  },
+  "geometry": [
+    { "lat": 6.1656495, "lon": 1.2332324 },
+    { "lat": 6.1656668, "lon": 1.2332980 },
+    { "lat": 6.1655935, "lon": 1.2333177 },
+    { "lat": 6.1655762, "lon": 1.2332521 },
+    { "lat": 6.1656495, "lon": 1.2332324 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976015,
+  "bounds": {
+    "minlat": 6.1656089,
+    "minlon": 1.2333453,
+    "maxlat": 6.1656979,
+    "maxlon": 1.2334242
+  },
+  "geometry": [
+    { "lat": 6.1656821, "lon": 1.2333453 },
+    { "lat": 6.1656979, "lon": 1.2334045 },
+    { "lat": 6.1656246, "lon": 1.2334242 },
+    { "lat": 6.1656089, "lon": 1.2333649 },
+    { "lat": 6.1656821, "lon": 1.2333453 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool",
+    "swimming_pool": "personal"
+  }
+},
+{
+  "type": "way",
+  "id": 1053976023,
+  "bounds": {
+    "minlat": 6.1652240,
+    "minlon": 1.2327155,
+    "maxlat": 6.1662314,
+    "maxlon": 1.2341365
+  },
+  "geometry": [
+    { "lat": 6.1657622, "lon": 1.2327155 },
+    { "lat": 6.1662314, "lon": 1.2341365 },
+    { "lat": 6.1655680, "lon": 1.2340748 },
+    { "lat": 6.1652240, "lon": 1.2328467 },
+    { "lat": 6.1657622, "lon": 1.2327155 }
+  ],
+  "tags": {
+    "addr:housenumber": "167",
+    "addr:street": "Rue Konfess",
+    "description": "zone résidentielle de 21 villas de luxe, construites par HeildelbergCement Group",
+    "landuse": "residential",
+    "name": "Les Citeales Residence",
+    "operator": "HeildelbergCement Group",
+    "residential": "urban",
+    "source": "aerial imagery;Imagery Maxar"
+  }
+},
+{
+  "type": "way",
+  "id": 1199993172,
+  "bounds": {
+    "minlat": 6.1639314,
+    "minlon": 1.2319903,
+    "maxlat": 6.1640095,
+    "maxlon": 1.2321066
+  },
+  "geometry": [
+    { "lat": 6.1639856, "lon": 1.2319903 },
+    { "lat": 6.1640095, "lon": 1.2320862 },
+    { "lat": 6.1639612, "lon": 1.2321066 },
+    { "lat": 6.1639314, "lon": 1.2320113 },
+    { "lat": 6.1639856, "lon": 1.2319903 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool"
+  }
+},
+{
+  "type": "way",
+  "id": 1199993207,
+  "bounds": {
+    "minlat": 6.1668555,
+    "minlon": 1.2316115,
+    "maxlat": 6.1669100,
+    "maxlon": 1.2316884
+  },
+  "geometry": [
+    { "lat": 6.1668900, "lon": 1.2316115 },
+    { "lat": 6.1669100, "lon": 1.2316779 },
+    { "lat": 6.1668742, "lon": 1.2316884 },
+    { "lat": 6.1668555, "lon": 1.2316202 },
+    { "lat": 6.1668900, "lon": 1.2316115 }
+  ],
+  "tags": {
+    "building": "house",
+    "shop": "hairdresser"
+  }
+},
+{
+  "type": "way",
+  "id": 1200002908,
+  "bounds": {
+    "minlat": 6.1648176,
+    "minlon": 1.2311511,
+    "maxlat": 6.1649306,
+    "maxlon": 1.2312414
+  },
+  "geometry": [
+    { "lat": 6.1649139, "lon": 1.2311511 },
+    { "lat": 6.1649306, "lon": 1.2312165 },
+    { "lat": 6.1648342, "lon": 1.2312414 },
+    { "lat": 6.1648176, "lon": 1.2311760 },
+    { "lat": 6.1649139, "lon": 1.2311511 }
+  ],
+  "tags": {
+    "leisure": "swimming_pool"
+  }
+},
+{
+  "type": "way",
+  "id": 1200002910,
+  "bounds": {
+    "minlat": 6.1647069,
+    "minlon": 1.2310080,
+    "maxlat": 6.1653250,
+    "maxlon": 1.2315581
+  },
+  "geometry": [
+    { "lat": 6.1652203, "lon": 1.2310080 },
+    { "lat": 6.1653250, "lon": 1.2314111 },
+    { "lat": 6.1648294, "lon": 1.2315581 },
+    { "lat": 6.1647069, "lon": 1.2311132 },
+    { "lat": 6.1652203, "lon": 1.2310080 }
+  ],
+  "tags": {
+    "area": "yes",
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 1200002920,
+  "bounds": {
+    "minlat": 6.1647470,
+    "minlon": 1.2301900,
+    "maxlat": 6.1650595,
+    "maxlon": 1.2304465
+  },
+  "geometry": [
+    { "lat": 6.1650261, "lon": 1.2302487 },
+    { "lat": 6.1650595, "lon": 1.2303901 },
+    { "lat": 6.1648163, "lon": 1.2304465 },
+    { "lat": 6.1647470, "lon": 1.2302300 },
+    { "lat": 6.1648861, "lon": 1.2301900 },
+    { "lat": 6.1649713, "lon": 1.2301923 },
+    { "lat": 6.1649963, "lon": 1.2302103 },
+    { "lat": 6.1650261, "lon": 1.2302487 }
+  ],
+  "tags": {
+    "area": "yes",
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 1200002954,
+  "bounds": {
+    "minlat": 6.1635837,
+    "minlon": 1.2309680,
+    "maxlat": 6.1637939,
+    "maxlon": 1.2311970
+  },
+  "geometry": [
+    { "lat": 6.1637497, "lon": 1.2309680 },
+    { "lat": 6.1637939, "lon": 1.2311478 },
+    { "lat": 6.1636299, "lon": 1.2311970 },
+    { "lat": 6.1635837, "lon": 1.2310064 },
+    { "lat": 6.1637497, "lon": 1.2309680 }
+  ],
+  "tags": {
+    "area": "yes",
+    "barrier": "wall"
+  }
+},
+{
+  "type": "way",
+  "id": 1200002958,
+  "bounds": {
+    "minlat": 6.1635692,
+    "minlon": 1.2317886,
+    "maxlat": 6.1637052,
+    "maxlon": 1.2319222
+  },
+  "geometry": [
+    { "lat": 6.1636670, "lon": 1.2317886 },
+    { "lat": 6.1635692, "lon": 1.2318294 },
+    { "lat": 6.1636074, "lon": 1.2319222 },
+    { "lat": 6.1637052, "lon": 1.2318815 },
+    { "lat": 6.1636670, "lon": 1.2317886 }
+  ],
+  "tags": {
+    "amenity": "restaurant",
+    "building": "yes"
+  }
+}
+
+  ]
+}

@@ -90,7 +90,9 @@ Le site publie un favicon, une icône Apple, un manifeste installable, `robots.t
 
 ## Carte
 
-Le quartier autour de LBS (96 boulevard Jean-Paul II, Nukafu, Lomé) est tracé d’après OpenStreetMap, sous licence ODbL. © les contributeurs d’OpenStreetMap. L’heure du jeu est celle de Lomé (UTC+0). Entre 17:00 et 18:00, ou avec `?lome=17:30`, le boulevard se charge en bouchon.
+Le quartier autour de LBS (96 boulevard Jean-Paul II, Nukafu, Lomé) est tracé d’après OpenStreetMap, sous licence ODbL. © OpenStreetMap contributors. Le fichier de jeu `world/lbs-world.json` (1 m = 1 unité, x = est, z = −nord) se régénère avec `npm run world:build`. `npm run world:render` dessine une vue de contrôle, pas la caméra du jeu.
+
+La vue de jeu est la troisième personne. Le plan du campus est une vue optionnelle. Un salon accueille 8 joueurs au maximum. L’heure du jeu est celle de Lomé (UTC+0). Entre 17:00 et 18:00, ou avec `?lome=17:30`, les véhicules ralentissent et se rapprochent sur la chaussée. Ils ne quittent pas la voie et n’entrent pas sur le parvis : l’école n’a pas d’accès voitures. Le parking retenu est à l’embouchure de la rue sud (way OpenStreetMap 227967957).
 
 ## Musique
 

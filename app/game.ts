@@ -4,6 +4,7 @@ import {createLbsScene} from './lbs-scene';
 import {BUILDING_DOORS,MISSION_STEPS,ZONE_LAYOUTS,unlockedZones,type MissionId,type ZoneId} from './lbs-layout';
 import {findRoute,isWalkable,type Point} from './movement';
 import {groundHeight} from './terrain';
+import {vehicleTouchesCampus} from './road-graph';
 import {createTraffic} from './traffic';
 import {play} from './audio';
 import {brakeGeometry, vehicleGeometry} from './vehicles';
@@ -234,7 +235,9 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   const dummy=new THREE.Object3D();
   const counts={zem:0,car:0,taxi:0,bus:0};
   let brakeCount=0;
+  let campusCars=0;
   for(const item of flow.vehicles){
+    if(vehicleTouchesCampus(item.x,item.z,item.rot))campusCars++;
     if(item.kind==='person')continue;
     const mesh=vehicleMeshes[item.kind];
     const index=counts[item.kind]++;
@@ -275,6 +278,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   personMesh.instanceMatrix.needsUpdate=true;
   canvas.dataset.jam=flow.jammed?'1':'0';
   canvas.dataset.cars=String(flow.vehicles.length);
+  canvas.dataset.campusCars=String(campusCars);
   canvas.dataset.lead=flow.vehicles[0]?`${flow.vehicles[0].x.toFixed(1)},${flow.vehicles[0].z.toFixed(1)}`:'';
   }
   for(const entry of remotes.values()){
@@ -296,6 +300,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   ring.position.set(player.position.x,player.position.y+.02,player.position.z);if(!still)follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
   const portrait=new URLSearchParams(location.search).has('portrait');
   if(portrait&&zone==='facade'){camera.fov=28;camera.position.set(follow.x,1.7,follow.z-.82);camera.lookAt(follow.x,1.66,follow.z);}
+  // Third person is the primary view. The campus plan (overview) is optional, never the default.
   else if(input.overview){camera.fov=42;camera.position.set(18,26,20);camera.lookAt(-4,1,1);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
    const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:4.4+(prefs.zoom-14)*.1;
