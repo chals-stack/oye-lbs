@@ -56,7 +56,7 @@ test('mobile french and english layouts', async ({browser}) => {
     await page.goto('/');
     await expect(page.locator('canvas[data-engine]')).toBeVisible();
     const plan = page.getByRole('button', {name: /Plan du campus|Campus map/});
-    const gifts = page.getByText(/🎁 0 \/ 4/);
+    const gifts = page.locator('[data-hud="chip"]').getByText(/🎁 0 \/ 4/);
     await expect(plan).toBeVisible();
     await expect(gifts).toBeVisible();
     const planBox = await plan.boundingBox();

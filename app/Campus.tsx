@@ -38,6 +38,7 @@ export default function Campus(){
  const {own,unlocked}=useWardrobe();
  const [selectedGame,setSelectedGame]=useState<Game>('hub');
  const [planOpen,setPlanOpen]=useState(false);
+ const [sheetOpen,setSheetOpen]=useState(false);
  const [orientationHint,setOrientationHint]=useState(false);
  const [missionExpanded,setMissionExpanded]=useState(false);
  const [celebrationDismissed,setCelebrationDismissed]=useState(false);
@@ -156,12 +157,13 @@ export default function Campus(){
    void fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,name,appearance:{color:next.color,skin:next.skin,hair:next.hair,accessory:next.accessory,hairColor:next.hairColor,bottom:next.bottom,hat:next.hat}})});
   }catch{/* The campus keeps the local avatar when the profile route is absent. */}
  }
- function openSettings(){engine.current?.stop();input.current.paused=true;setSettings(true);dialog.current?.showModal();}
+ function openSettings(){setSheetOpen(false);engine.current?.stop();input.current.paused=true;setSettings(true);dialog.current?.showModal();}
  function closeSettings(){dialog.current?.close();input.current.paused=false;setSettings(false);settingsButton.current?.focus();}
  const activity=activities[gameState.zone];
  const stepCopy=gameState.stepId?t.mission.steps[gameState.stepId]:null;
  const objective=MISSION_STEPS[gameState.stepIndex] as typeof MISSION_STEPS[number]|undefined;
  function launch(game:Game){
+  setSheetOpen(false);
   arcadeTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
   engine.current?.stop();
   input.current.paused=true;
@@ -171,12 +173,13 @@ export default function Campus(){
  }
  function closeArcade(){input.current.paused=error;input.current.covered=error;setArcade(false);}
  const directions=[['',''],['↑','arrowup'],['',''],['←','arrowleft'],['↓','arrowdown'],['→','arrowright']] as const;
- function visit(zone:ZoneId){input.current.overview=false;setOverview(false);engine.current?.goToZone(zone);}
+ function visit(zone:ZoneId){setSheetOpen(false);input.current.overview=false;setOverview(false);engine.current?.goToZone(zone);}
  function dismissOrientation(){
   setOrientationHint(false);
   try{localStorage.setItem(orientationKey,'1');}catch{/* Storage is optional. */}
  }
  function guide(){
+  setSheetOpen(false);
   if(gameState.guiding){engine.current?.stop();return;}
   dismissOrientation();
   setOverview(false);
@@ -184,6 +187,7 @@ export default function Campus(){
   engine.current?.goToObjective();
  }
  function openPlan(){
+  setSheetOpen(false);
   if(!planDialog.current||planDialog.current.open)return;
   dismissOrientation();
   engine.current?.stop();
@@ -256,11 +260,19 @@ export default function Campus(){
    </div>
    <button className={styles.retry} onClick={()=>window.location.reload()}>{t.campus.retry3d}</button>
   </section> : <>
+  <div className={styles.chrome}>
+   <div className={`panel ${styles.brandMini}`} data-hud-item><Image className="brand-mark" src="/brand/oye-logo.png" alt="" width={36} height={36}/></div>
+   <button type="button" className={`panel ${styles.timeChip}`} data-hud-item data-rush={lomeRush||undefined} onClick={()=>setSheetOpen(true)} aria-label={t.campus.lomeTime(lomeClock)}><span>{lomeClock}</span>{lomeRush&&<i className={styles.rushDot} aria-hidden="true"/>}</button>
+   <button type="button" className={`panel ${styles.menuButton}`} data-hud-item aria-label={t.campus.menu} aria-expanded={sheetOpen} aria-controls="hud-sheet" onClick={()=>setSheetOpen(open=>!open)}>{sheetOpen?'×':'☰'}</button>
+   <button type="button" className={`panel ${styles.objectiveChip}`} data-hud="chip" data-hud-item onClick={()=>setSheetOpen(true)}><strong>{gameState.completed?t.mission.doneTitle:stepCopy?.title}</strong><span>{t.campus.gifts(gameState.gifts)}</span></button>
+  </div>
+  <div id="hud-sheet" className={styles.sheet} data-open={sheetOpen?'true':'false'}>
+  <button type="button" className={styles.closeSheet} onClick={()=>setSheetOpen(false)}>{t.campus.closeMenu}</button>
   <header className="game-header"><div className="panel brand"><Image className="brand-mark" src="/brand/oye-logo.png" alt="" width={40} height={40}/><span className="text-4xl font-black tracking-tighter">oye<span className="text-red-400">.</span></span><span className="brand-subtitle">{t.campus.brand}</span></div><div className="header-actions"><LanguageSwitcher/><OnlinePanel appearance={preferences} onPeers={peers=>engine.current?.setPeers(peers)}/><button className="panel settings-button" aria-pressed={preferences.muted} aria-label={preferences.muted?t.sound.unmute:t.sound.mute} onClick={()=>update({muted:!preferences.muted})}>{preferences.muted?'🔇':'🔊'}</button><Link href="/esport" className="panel arcade-button arena-entry">{t.campus.esport}</Link><button aria-label={t.campus.gamesAria(tickets)} onClick={()=>launch('hub')} className="panel arcade-button">▦ <span>{t.campus.games}</span><small>{tickets}</small></button><button aria-label={t.campus.settings} ref={settingsButton} onClick={openSettings} className="panel settings-button" aria-haspopup="dialog" aria-expanded={settings}>⚙ <span>{t.campus.settings}</span></button></div></header>
   <section className="panel mission">
    <p className="eyebrow">{gameState.completed?t.mission.doneEyebrow:t.mission.stepEyebrow(gameState.stepIndex+1,gameState.totalSteps)}</p>
    <h1>{gameState.completed?t.mission.doneTitle:stepCopy?.title}</h1>
-   <p className={styles.giftLine}>{t.campus.gifts(gameState.gifts)}</p>
+   <p className={styles.giftLine} data-gifts>{t.campus.gifts(gameState.gifts)}</p>
    <button className={styles.missionToggle} aria-expanded={missionExpanded} aria-controls="campus-mission-details" onClick={()=>setMissionExpanded(!missionExpanded)}>{missionExpanded?t.mission.hideDetails:t.mission.showDetails}</button>
    <div id="campus-mission-details" className={missionExpanded?styles.missionExpanded:styles.missionDetails}>
     {!gameState.completed&&stepCopy&&<p className="mission-description">{stepCopy.instruction}</p>}
@@ -277,20 +289,22 @@ export default function Campus(){
     ? <button className="mission-route" onClick={()=>{setCelebrationDismissed(false);engine.current?.reset();}}>{t.mission.restart}</button>
     : <button className="mission-route" onClick={guide}>{gameState.guiding?t.mission.cancelGuide:t.mission.guide}</button>}
   </section>
-  <nav className="panel zone-nav" aria-label={t.campus.zonesAria}><div className="floor-label"><span>{t.floors.ground}</span><strong>{t.floors.groundName}</strong></div>{ZONE_ORDER.slice(0,3).map((id,index)=><button key={id} aria-label={t.zones[id].name} aria-current={gameState.zone===id?'page':undefined} onClick={()=>visit(id)}><span>{index+1}</span>{t.zones[id].name}</button>)}<div className="floor-label upper"><span>{t.floors.upper}</span><strong>{t.floors.upperName}</strong></div><button aria-label={t.zones.hall.name} aria-current={gameState.zone==='hall'?'page':undefined} onClick={()=>visit('hall')}><span>↑</span>{t.zones.hall.name}</button></nav>
-  <div className="panel camera-controls" aria-label={t.campus.camera}><button aria-label={t.campus.cameraLeft} onClick={()=>engine.current?.rotateCamera(-1)}>↶</button><span>{t.campus.camera}</span><button aria-label={t.campus.cameraRight} onClick={()=>engine.current?.rotateCamera(1)}>↷</button></div>
+  <nav className="panel zone-nav" aria-label={t.campus.zonesAria}><div className="floor-label"><span>{t.floors.ground}</span><strong>{t.floors.groundName}</strong></div>{ZONE_ORDER.slice(0,3).map((id,index)=><button key={id} aria-label={t.zones[id].name} aria-current={gameState.zone===id?'page':undefined} onClick={()=>visit(id)}><span>{index+1}</span>{t.zones[id].name}</button>)}<div className="floor-label upper"><span>{t.floors.upper}</span><strong>{t.floors.upperName}</strong></div><button aria-label={t.zones.hall.name} aria-current={gameState.zone==='hall'?'page':undefined} onClick={()=>visit('hall')}><span>↑</span>{t.zones.hall.name}</button>  </nav>
   <canvas ref={mapRef} className="campus-minimap" width={148} height={104} aria-label={t.campus.minimap}/>
-  <button ref={planButton} className="panel overview-button" aria-haspopup="dialog" aria-expanded={planOpen} onClick={openPlan}>{t.campus.plan}</button>
-  {overview&&<button className={`panel ${styles.exitOverview}`} onClick={()=>{input.current.overview=false;setOverview(false);}}>{t.campus.backToCharacter}</button>}
   <div className="panel player-card"><span className="avatar-dot" style={{background:preferences.color,color:preferences.skin}}>●</span><div><strong>{t.campus.avatarTitle}</strong><small>{t.campus.avatarMeta(hairName,preferences.mode==='pointer')}</small></div></div>
   <div className={styles.emotes}>{(['wave','dance'] as const).map(kind=><button key={kind} className="panel" onClick={()=>triggerEmote(kind)}>{kind==='wave'?'👋': '💃'} <span>{kind==='wave'?t.campus.wave:t.campus.dance}</span></button>)}</div>
   <footer className="panel game-help">{!ready?t.campus.loading:gameState.guiding?t.campus.helpGuide:preferences.mode==='pointer'?t.campus.helpPointer:t.campus.helpKeys}</footer>
   <div className="panel lome-clock" aria-live="polite"><span>{t.campus.lomeTime(lomeClock)}</span>{lomeRush&&<strong>{t.campus.rush}</strong>}<button type="button" onClick={()=>{lomeAccel.current=!lomeAccel.current;}}>{t.campus.accelerate}</button></div>
-  <p className="osm-credit">{t.campus.mapCredit}</p>
+  {!settings&&ready&&<button className="panel campus-activity" onClick={()=>launch(activity.game)}><span aria-hidden="true">{activity.icon}</span><span><small>{stamps.includes(activity.game)?t.campus.stamp:t.campus.placeChallenge}</small><strong>{t.games[activity.game].title}</strong></span><span aria-hidden="true">→</span></button>}
+  </div>
+  <div className="panel camera-controls" data-hud-item aria-label={t.campus.camera}><button aria-label={t.campus.cameraLeft} onClick={()=>engine.current?.rotateCamera(-1)}>↶</button><span>{t.campus.camera}</span><button aria-label={t.campus.cameraRight} onClick={()=>engine.current?.rotateCamera(1)}>↷</button></div>
+  <button ref={planButton} className="panel overview-button" data-hud-item aria-haspopup="dialog" aria-expanded={planOpen} onClick={openPlan}><span className={styles.planMark} aria-hidden="true">◇</span><span className={styles.planLabel}>{t.campus.plan}</span></button>
+  {overview&&<button className={`panel ${styles.exitOverview}`} onClick={()=>{input.current.overview=false;setOverview(false);}}>{t.campus.backToCharacter}</button>}
+  <p className="osm-credit" data-hud-item>{t.campus.mapCredit}</p>
   {!settings&&!overview&&gameState.canInteract&&!gameState.completed&&stepCopy&&<button className="action-button" onClick={()=>engine.current?.interact()}><span>E</span><strong>{stepCopy.action}</strong></button>}
   {!settings&&preferences.mode==='keys'&&<div className="direction-pad" aria-label={t.campus.touchPad}>{directions.map(([label,key],i)=>key?<button key={key} aria-label={key==='arrowup'?t.campus.forward:key==='arrowdown'?t.campus.back:key==='arrowleft'?t.campus.left:t.campus.right} className="panel direction" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);input.current.keys.add(key)}} onPointerUp={()=>input.current.keys.delete(key)} onPointerCancel={()=>input.current.keys.delete(key)} onLostPointerCapture={()=>input.current.keys.delete(key)}>{label}</button>:<span key={i}/>)}</div>}
   {!settings&&preferences.mode==='pointer'&&<div className="panel pointer-label">◎ <span>{t.campus.pointerHint}</span></div>}
-  {!settings&&!overview&&ready&&<button className={styles.dashButton} disabled={!gameState.dashReady} onClick={()=>engine.current?.dash()} aria-label={gameState.dashReady?t.campus.dash:t.campus.dashCooling}>⚡ <span>{gameState.dashReady?t.campus.dashLabel:t.campus.dashWait}</span></button>}
+  {!settings&&!overview&&ready&&<button className={styles.dashButton} data-hud-item disabled={!gameState.dashReady} onClick={()=>engine.current?.dash()} aria-label={gameState.dashReady?t.campus.dash:t.campus.dashCooling}>⚡ <span>{gameState.dashReady?t.campus.dashLabel:t.campus.dashWait}</span></button>}
   <dialog ref={planDialog} className={styles.planDialog} aria-labelledby="plan-title" onCancel={event=>{event.preventDefault();closePlan();}}>
    <header className={styles.planHeader}>
     <div><p className="eyebrow">{t.campus.fallbackEyebrow}</p><h2 id="plan-title">{t.campus.planTitle}</h2></div>
@@ -335,7 +349,6 @@ export default function Campus(){
    <label className="zoom-setting">{t.campus.zoom}<input aria-label={t.campus.zoom} type="range" min="14" max="24" step="1" value={preferences.zoom} onChange={e=>update({zoom:Number(e.target.value)})}/><span>{t.campus.zoomNear} <span>{t.campus.zoomFar}</span></span></label>
    <button className="primary-button" onClick={closeSettings}>{t.campus.backToCampus}</button><p className="saved-note">{t.campus.saved}</p>
   </dialog>
-  {!settings&&ready&&<button className="panel campus-activity" onClick={()=>launch(activity.game)}><span aria-hidden="true">{activity.icon}</span><span><small>{stamps.includes(activity.game)?t.campus.stamp:t.campus.placeChallenge}</small><strong>{t.games[activity.game].title}</strong></span><span aria-hidden="true">→</span></button>}
   {gameState.completed&&!settings&&!celebrationDismissed&&<div className={`completion ${styles.celebration}`}><section className="panel"><p className="text-4xl">✦</p><h2>{t.mission.celebrationTitle}</h2><p>{t.mission.celebrationBody}</p><button className="primary-button" onClick={()=>setCelebrationDismissed(true)}>{t.mission.continue}</button></section></div>}
   </>}
   </div>

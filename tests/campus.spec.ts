@@ -61,6 +61,7 @@ test('desktop: movement, switching mode, pause and persisted settings',async({pa
 test('mobile: usable settings and touch-to-move',async({browser})=>{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const page=await context.newPage();await page.goto('http://127.0.0.1:3012/');await expect(page.locator('canvas[data-ready="1"]')).toBeVisible();
+ await page.getByRole('button',{name:'Menu'}).tap();
  await page.getByRole('button',{name:'Paramètres'}).tap();
  await page.getByRole('radio',{name:/Curseur guidé/}).check();
  await page.getByLabel('Réduire les animations').check();
