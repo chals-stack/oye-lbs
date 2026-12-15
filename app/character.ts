@@ -45,10 +45,10 @@ export function createCharacter() {
   const hips = new THREE.Group();
   hips.position.y = 0.96;
   root.add(hips);
-  const top = new THREE.MeshStandardMaterial({color: DEFAULT_APPEARANCE.coat, roughness: .72});
+  const top = new THREE.MeshPhysicalMaterial({color: DEFAULT_APPEARANCE.coat, roughness: .84, sheen: .25, sheenRoughness: .88});
   const pants = new THREE.MeshStandardMaterial({color: DEFAULT_APPEARANCE.bottom, roughness: .8});
   const cream = new THREE.MeshStandardMaterial({color: '#fff1d7', roughness: .9});
-  const skin = new THREE.MeshStandardMaterial({color: DEFAULT_APPEARANCE.skin, roughness: .82});
+  const skin = new THREE.MeshPhysicalMaterial({color: DEFAULT_APPEARANCE.skin, roughness: .78, clearcoat: .06, clearcoatRoughness: .9});
   const dark = new THREE.MeshStandardMaterial({color: '#263b45', roughness: .8});
   const hairMat = new THREE.MeshStandardMaterial({color: DEFAULT_APPEARANCE.hairColor, roughness: .95});
   const gold = new THREE.MeshStandardMaterial({color: '#e9b35e', roughness: .55});
@@ -68,6 +68,8 @@ export function createCharacter() {
   spine.position.y = .16;
   hips.add(spine);
   part(spine, new THREE.CapsuleGeometry(.24, .28, 6, 12), top, 0, .22, 0);
+  const seam=new THREE.MeshStandardMaterial({color:'#683a34',roughness:1});
+  for(const x of [-.19,.19])part(spine,new THREE.CapsuleGeometry(.008,.24,4,6),seam,x,.21,.13);
   part(spine, new THREE.BoxGeometry(.03, .32, .03), cream, 0, .22, .22);
   part(spine, new THREE.SphereGeometry(.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), top, 0, .42, 0);
 
@@ -85,6 +87,7 @@ export function createCharacter() {
     brow.rotation.z = x < 0 ? .28 : -.28;
   }
   part(head, new THREE.SphereGeometry(.032, 8, 8), skin, 0, .02, .22);
+  const nose=part(head,new THREE.SphereGeometry(.027,10,8),skin,0,.018,.244);nose.scale.set(.85,.7,1);
   const smile = part(head, new THREE.TorusGeometry(.078, .016, 8, 18, Math.PI), mouth, 0, -.05, .205);
   smile.rotation.z = Math.PI;
   smile.rotation.x = .35;

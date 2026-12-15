@@ -20,7 +20,16 @@ export function createLbsScene(scene:THREE.Scene){
   function table(parent:THREE.Group,x:number,z:number,w=4,d=1.25){box(parent,w,.13,d,'#e4d6ba',x,.82,z);for(const dx of [-w/2+.2,w/2-.2])for(const dz of [-d/2+.18,d/2-.18])box(parent,.08,.78,.08,mats.dark,x+dx,.4,z+dz);}
   function fluorescent(parent:THREE.Group,x:number,z:number,y=5.2){const fixture=box(parent,2.8,.08,.18,'#ffffff',x,y,z);(fixture.material as THREE.MeshStandardMaterial).emissive.set('#ffffff');(fixture.material as THREE.MeshStandardMaterial).emissiveIntensity=.7;}
   function fan(parent:THREE.Group,x:number,z:number,y=5){cylinder(parent,.08,.5,mats.dark,x,y,z);for(let i=0;i<3;i++){const blade=box(parent,1.6,.05,.16,mats.dark,x,y-.25,z);blade.rotation.y=i*Math.PI*2/3;}}
-  function tiledFloor(parent:THREE.Group,color='#c7c2b5'){box(parent,30,.2,20,color,0,-.12,0);for(let x=-15;x<=15;x+=1)box(parent,.018,.012,20,'#8f918c',x,.001,0);for(let z=-10;z<=10;z+=1)box(parent,30,.012,.018,'#8f918c',0,.002,z);}
+  function tiledFloor(parent:THREE.Group,color='#c7c2b5'){
+    box(parent,30,.2,20,color,0,-.12,0);
+    const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+    const ctx=canvas.getContext('2d')!;ctx.fillStyle=color;ctx.fillRect(0,0,128,128);
+    for(let i=0;i<500;i++){ctx.fillStyle=i%3?'#ffffff0a':'#1d25230a';ctx.fillRect((i*47)%128,(i*73+29)%128,1+i%3,1);}
+    ctx.strokeStyle='#6b74706b';ctx.lineWidth=2;ctx.strokeRect(1,1,126,126);
+    ctx.strokeStyle='#ffffff32';ctx.lineWidth=1;ctx.strokeRect(4,4,120,120);
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(30,20);texture.anisotropy=4;textures.push(texture);
+    const floor=mesh(parent,new THREE.PlaneGeometry(30,20),new THREE.MeshStandardMaterial({map:texture,roughness:.94}),0,.006,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+  }
   function roomShell(parent:THREE.Group,floor='#b9b7ae'){tiledFloor(parent,floor);box(parent,30,5.8,.35,mats.wall,0,2.9,-10);box(parent,.35,5.8,20,mats.wall,-15,2.9,0);box(parent,.35,5.8,20,mats.wall,15,2.9,0);}
   function questBeacon(parent:THREE.Group,id:ZoneId,x:number,z:number,kind:'seal'|'book'|'star'|'mic'){
     const q=new THREE.Group();q.name='quest-'+id;q.position.set(x,.85,z);q.userData.quest=id;parent.add(q);
