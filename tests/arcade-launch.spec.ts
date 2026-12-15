@@ -39,3 +39,15 @@ test('memory awards two tickets and one persistent stamp after all eight pairs',
   await expect(page.getByText('2 tickets', {exact: false})).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Carnet des défis · 1/4'})).toBeVisible();
 });
+
+test('snowball counts one hit per target tap and misses outside the target',async({page})=>{
+  await page.goto('/jeux');
+  await page.getByRole('button',{name:/Bataille de boules/}).click();
+  await page.getByRole('button',{name:'Jouer',exact:true}).click();
+  await expect(page.locator('.snow-field')).toBeVisible({timeout:6000});
+  await page.locator('.snow-field').click({position:{x:30,y:400}});
+  await expect(page.getByText('0/6')).toBeVisible();
+  await page.locator('.snow-target').first().dispatchEvent('pointerdown');
+  await page.locator('.snow-target').first().dispatchEvent('click');
+  await expect(page.getByText('1/6')).toBeVisible();
+});

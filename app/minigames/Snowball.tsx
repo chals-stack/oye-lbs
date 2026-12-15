@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {useI18n} from '../i18n/provider';
 import {play} from '../audio';
 import {starsFor} from './round';
+import {armCountdown} from './countdown';
 
 type Phase = 'intro' | 'count' | 'play' | 'results';
 type Target = {id: number; x: number; y: number; vx: number};
@@ -27,8 +28,9 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
   const aimRef = useRef(0.5);
   const throwRef = useRef<(x: number) => void>(() => {});
   const reward = useRef(onReward);
-  const timers = useRef<number[]>([]);
+  const cancelCountdown = useRef<(() => void)|undefined>(undefined);
   useEffect(() => { reward.current = onReward; }, [onReward]);
+  useEffect(() => () => cancelCountdown.current?.(), []);
 
   useEffect(() => {
     if (phase !== 'play') return;
@@ -66,27 +68,17 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
   }, [phase]);
 
   function begin() {
-    timers.current.forEach(id => window.clearTimeout(id));
+    cancelCountdown.current?.();
     scoreRef.current = 0;
     rewarded.current = false;
     setScore(0);
     setLeft(ROUND_SECONDS);
-    setCount(3);
-    setPhase('count');
     live.current = [{id: 1, x: 0.5, y: 0.28, vx: 0.18}, {id: 2, x: 0.22, y: 0.48, vx: -0.16}];
-    timers.current = [3, 2, 1].map((step, index) => window.setTimeout(() => {
-      setCount(step);
-      if (step === 1) {
-        window.setTimeout(() => {
-          setTargets(live.current.map(target => ({...target})));
-          setPhase('play');
-        }, 500);
-      }
-    }, (index + 1) * 500));
+    cancelCountdown.current=armCountdown(setCount,setPhase,()=>setTargets(live.current.map(target=>({...target}))));
   }
 
   function hit(id: number) {
-    if (phase !== 'play') return;
+    if (phase !== 'play' || !live.current.some(target=>target.id===id)) return;
     play('gift');
     setShake(true);
     window.setTimeout(() => setShake(false), 160);
@@ -96,13 +88,13 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
     setTargets(live.current.map(target => ({...target})));
   }
 
-  function throwAt(x: number) {
+  function throwAt(x: number,y?:number) {
     const nearest = live.current.reduce<{id: number; gap: number} | null>((best, target) => {
-      const gap = Math.abs(target.x - x);
+      const gap = y===undefined?Math.abs(target.x-x):Math.hypot(target.x-x,target.y-y);
       if (!best || gap < best.gap) return {id: target.id, gap};
       return best;
     }, null);
-    if (nearest && nearest.gap < 0.14) hit(nearest.id);
+    if (nearest && nearest.gap < (y === undefined ? 0.1 : 0.12)) hit(nearest.id);
     else play('hit');
   }
 
@@ -134,9 +126,10 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
   function aimFromPointer(event: React.PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
     aimRef.current = Math.min(0.92, Math.max(0.08, x));
     setAim(aimRef.current);
-    if (event.type === 'pointerdown') throwAt(x);
+    if (event.type === 'pointerdown') throwAt(x,y);
   }
 
   const stars = starsFor(score, GOAL);
@@ -154,10 +147,10 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
       <button className="primary-button" onClick={begin}>{t.round.play}</button>
     </div>}
     {phase === 'count' && <p className="round-count" role="status" aria-label={t.round.countdown}>{count}</p>}
-    {phase === 'play' && <div className="snow-field" onPointerDown={aimFromPointer} onPointerMove={event => { if (event.buttons) aimFromPointer(event); }}>
+    {phase === 'play' && <div className="snow-field" onPointerDown={aimFromPointer} onPointerMove={aimFromPointer}>
       <p className="snow-hud"><strong>{score}/{GOAL}</strong><span>{left}s</span></p>
       <i className="snow-aim" style={{left: aim * 100 + '%'}}/>
-      {targets.map(target => <button key={target.id} className="snow-target" style={{left: target.x * 100 + '%', top: target.y * 100 + '%'}} onClick={event => { event.stopPropagation(); hit(target.id); }}>{t.memory.cards.bell}</button>)}
+      {targets.map(target => <button key={target.id} className="snow-target" style={{left: target.x * 100 + '%', top: target.y * 100 + '%'}} onPointerDown={event=>event.stopPropagation()} onClick={event => { event.stopPropagation(); hit(target.id); }}>{t.memory.cards.bell}</button>)}
     </div>}
     {phase === 'results' && <div className="round-card" role="region" aria-label={t.round.results}>
       <p className="star-row" aria-label={t.round.stars(stars)}><b>{'★'.repeat(stars)}</b><span>{'☆'.repeat(3 - stars)}</span></p>

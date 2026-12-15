@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {useI18n} from '../i18n/provider';
 import {play} from '../audio';
 import {starsFor} from './round';
+import {armCountdown} from './countdown';
 
 type Phase = 'intro' | 'count' | 'play' | 'results';
 type Present = {id: number; x: number; y: number; speed: number};
@@ -23,8 +24,9 @@ export default function PresentCatch({onBack, onReward}: {onBack: () => void; on
   const rewarded = useRef(false);
   const live = useRef<Present[]>([]);
   const reward = useRef(onReward);
-  const timers = useRef<number[]>([]);
+  const cancelCountdown = useRef<(() => void)|undefined>(undefined);
   useEffect(() => { reward.current = onReward; }, [onReward]);
+  useEffect(() => () => cancelCountdown.current?.(), []);
 
   useEffect(() => {
     if (phase !== 'play') return;
@@ -64,23 +66,18 @@ export default function PresentCatch({onBack, onReward}: {onBack: () => void; on
   }, [phase]);
 
   function begin() {
-    timers.current.forEach(id => window.clearTimeout(id));
+    cancelCountdown.current?.();
     scoreRef.current = 0;
     rewarded.current = false;
     setScore(0);
     setPresents([]);
     setLeft(ROUND_SECONDS);
-    setCount(3);
-    setPhase('count');
     live.current = [];
-    timers.current = [3, 2, 1].map((step, index) => window.setTimeout(() => {
-      setCount(step);
-      if (step === 1) window.setTimeout(() => setPhase('play'), 500);
-    }, (index + 1) * 500));
+    cancelCountdown.current=armCountdown(setCount,setPhase,()=>{});
   }
 
   function catchPresent(id: number) {
-    if (phase !== 'play') return;
+    if (phase !== 'play' || !live.current.some(present=>present.id===id)) return;
     play('gift');
     setShake(true);
     window.setTimeout(() => setShake(false), 140);
