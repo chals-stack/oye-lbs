@@ -110,7 +110,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  }
  function stop(){input.keys.clear();clearRoute();velocity.set(0,0,0);held=false;}
  function dash(){if(input.paused||input.overview||!dashReady)return;const now=performance.now();const timing=beginDash(now);dashUntil=timing.until;dashReadyAt=timing.readyAt;dashReady=false;state();mission?.onCue?.('dash');window.clearTimeout(dashTimer);dashTimer=window.setTimeout(()=>{dashReady=true;state();},DASH_COOLDOWN_MS);}
- function plan(){ray.setFromCamera(pointer,camera);if(!ray.ray.intersectPlane(plane,hit))return;clearRoute();route=findRoute(player.position,{x:hit.x,z:hit.z},ZONE_LAYOUTS[zone].obstacles);marker.position.set(hit.x,.02,hit.z);marker.visible=true;marker.material.color.set(route.length?'#cd5447':'#8d9699');}
+ function plan(){ray.setFromCamera(pointer,camera);if(!ray.ray.intersectPlane(plane,hit))return;clearRoute();route=findRoute(player.position,{x:hit.x,z:hit.z},ZONE_LAYOUTS[zone].obstacles,ZONE_LAYOUTS[zone].bounds);marker.position.set(hit.x,.02,hit.z);marker.visible=true;marker.material.color.set(route.length?'#cd5447':'#8d9699');}
  function drawGuide(){
   let previous:Point=player.position,index=0;
   if(guiding){
@@ -151,7 +151,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  function up(e:KeyboardEvent){input.keys.delete(e.key.toLowerCase());}
  const visibility=()=>{if(document.hidden)stop();};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',visibility);
  let viewW=0,viewH=0;const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h||(w===viewW&&h===viewH))return;viewW=w;viewH=h;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
- function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);for(const id of Object.keys(giftObjects) as ZoneId[])giftObjects[id].visible=id===next&&!collected.has(id);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,groundHeight(spawn.x,spawn.z),spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#c3cdd2':'#c9b7a4');scene.fog=new THREE.Fog(interior?'#c3cdd2':'#d7c4b0',interior?32:28,interior?70:110);sparkle.visible=!interior;personMesh.visible=!interior;Object.values(vehicleMeshes).forEach(mesh=>{mesh.visible=!interior;});brakes.visible=!interior;syncObjective();state();return true;}
+ function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);for(const id of Object.keys(giftObjects) as ZoneId[])giftObjects[id].visible=id===next&&!collected.has(id);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,groundHeight(spawn.x,spawn.z),spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#c3cdd2':'#c9b7a4');scene.fog=new THREE.Fog(interior?'#c3cdd2':'#d7c4b0',interior?32:28,next==='hall'?135:interior?70:110);sparkle.visible=!interior;personMesh.visible=!interior;Object.values(vehicleMeshes).forEach(mesh=>{mesh.visible=!interior;});brakes.visible=!interior;syncObjective();state();return true;}
  function reset(){campus.resetTasks();stepIndex=0;mission?.onProgress(0);canInteract=false;goToZone('facade');}
  function rotateCamera(direction:number){cameraYaw+=direction*Math.PI/2;stop();}
  function goToObjective(){
@@ -160,7 +160,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   const step=currentStep();
   if(zone!==step.zone)goToZone(step.zone);else stop();
   if(canInteract)return;
-  route=findRoute(player.position,step.position,ZONE_LAYOUTS[zone].obstacles);
+  route=findRoute(player.position,step.position,ZONE_LAYOUTS[zone].obstacles,ZONE_LAYOUTS[zone].bounds);
   guiding=route.length>0;
   state();
  }
@@ -200,7 +200,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
     const target=route[0],dx=target.x-beforeX,dz=target.z-beforeZ,distance=Math.hypot(dx,dz);
     const fraction=distance===0?1:Math.min(1,speed*dt/distance);
     const nx=beforeX+dx*fraction,nz=beforeZ+dz*fraction;
-     if(isWalkable(nx,nz,obstacles)){
+     if(isWalkable(nx,nz,obstacles,ZONE_LAYOUTS[zone].bounds)){
      player.position.set(nx,groundHeight(nx,nz),nz);
      if(fraction===1){route.shift();if(!route.length)clearRoute();}
     }else clearRoute();
@@ -208,8 +208,8 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    }else{
     velocity.lerp(desired,1-Math.exp(-dt*(desired.lengthSq()?11:17)));
     const nx=beforeX+velocity.x*dt,nz=beforeZ+velocity.z*dt;
-    if(isWalkable(nx,beforeZ,obstacles))player.position.x=nx;else velocity.x=0;
-    if(isWalkable(player.position.x,nz,obstacles))player.position.z=nz;else velocity.z=0;
+    if(isWalkable(nx,beforeZ,obstacles,ZONE_LAYOUTS[zone].bounds))player.position.x=nx;else velocity.x=0;
+    if(isWalkable(player.position.x,nz,obstacles,ZONE_LAYOUTS[zone].bounds))player.position.z=nz;else velocity.z=0;
     player.position.y=groundHeight(player.position.x,player.position.z);
    }
    const actualX=player.position.x-beforeX,actualZ=player.position.z-beforeZ,moving=Math.hypot(actualX,actualZ)/Math.max(dt,.0001);
@@ -249,7 +249,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
     if(Math.hypot(item.x-player.position.x,item.z-player.position.z)<1.6){
       const away=Math.atan2(player.position.x-item.x,player.position.z-item.z);
       const nx=player.position.x+Math.sin(away)*.4,nz=player.position.z+Math.cos(away)*.4;
-      if(isWalkable(nx,nz,ZONE_LAYOUTS[zone].obstacles)){player.position.x=nx;player.position.z=nz;velocity.multiplyScalar(.2);}
+      if(isWalkable(nx,nz,ZONE_LAYOUTS[zone].obstacles,ZONE_LAYOUTS[zone].bounds)){player.position.x=nx;player.position.z=nz;velocity.multiplyScalar(.2);}
     }
     if(item.stopped){
       const rear=item.kind==='zem' ? 0.9 : item.kind==='bus' ? 1.45 : 1.2;

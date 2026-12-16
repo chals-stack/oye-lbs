@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useRef, useState} from 'react';
+import CardArt from './CardArt';
 import './arcade-launch.css';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
@@ -24,14 +25,6 @@ const PresentCatch = dynamic(() => import('./PresentCatch'), {ssr: false, loadin
 const Snowball = dynamic(() => import('./Snowball'), {ssr: false, loading: () => <GameLoading/>});
 
 const gameViews = {match: MatchThree, ride: LomeRide, memory: MemoryGame, drop: GiftDrop, catch: PresentCatch, snowball: Snowball} as const;
-const art: Record<Activity, ReactNode> = {
-  match: <div className="game-card-art"><i>✦</i><i>◆</i><i>●</i><i>▲</i><i>❄</i></div>,
-  ride: <div className="ride-card-art"><span>LOMÉ</span><div>🏍</div></div>,
-  memory: <div className="memory-card-art"><i>🎄</i><i>?</i><i>⭐</i><i>?</i></div>,
-  drop: <div className="drop-card-art"><span>🎁</span><i>⭐</i><b>LBS</b></div>,
-  catch: <div className="drop-card-art"><span>🎁</span><i>✨</i><b>LBS</b></div>,
-  snowball: <div className="game-card-art"><i>❄</i><i>❄</i><i>🔔</i></div>,
-};
 const passport = ['match', 'ride', 'memory', 'drop'] as const;
 const order = [...passport, 'catch', 'snowball'] as const;
 
@@ -146,7 +139,7 @@ export default function Arcade({
             originGame.current = id;
             setGame(id);
           }}>
-            <div className="arcade-card-art" aria-hidden="true">{art[id]}</div>
+            <div className="arcade-card-art" aria-hidden="true"><CardArt game={id}/></div>
             <div>
               <span>{copy.detail}</span><h3>{copy.title}</h3><p>{copy.goal}</p>
               <div className="arcade-card-progress">

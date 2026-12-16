@@ -39,7 +39,7 @@ export const DEFAULT_APPEARANCE: CharacterAppearance = {
   skin: '#71442e', hair: 'afro', hairColor: '#241815', coat: '#ce4b48', bottom: '#243044', hat: 'santa', accessory: 'none',
 };
 
-/** Low-poly humanoid. The root sits on the ground; feet rest at local y = 0. */
+/** Stylised adult humanoid. The root sits on the ground; feet rest at local y = 0. */
 export function createCharacter() {
   const root = new THREE.Group();
   const hips = new THREE.Group();
@@ -63,34 +63,35 @@ export function createCharacter() {
     return mesh;
   }
 
-  part(hips, new THREE.SphereGeometry(.2, 14, 10), top, 0, 0, 0);
+  part(hips, new THREE.SphereGeometry(.22, 14, 10), top, 0, 0, 0);
   const spine = new THREE.Group();
   spine.position.y = .16;
   hips.add(spine);
-  part(spine, new THREE.CapsuleGeometry(.24, .28, 6, 12), top, 0, .22, 0);
+  part(spine, new THREE.CapsuleGeometry(.255, .34, 8, 14), top, 0, .23, 0);
   const seam=new THREE.MeshStandardMaterial({color:'#683a34',roughness:1});
   for(const x of [-.19,.19])part(spine,new THREE.CapsuleGeometry(.008,.24,4,6),seam,x,.21,.13);
   part(spine, new THREE.BoxGeometry(.03, .32, .03), cream, 0, .22, .22);
-  part(spine, new THREE.SphereGeometry(.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), top, 0, .42, 0);
+  part(spine, new THREE.SphereGeometry(.24, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), top, 0, .46, 0);
+  const collar=part(spine,new THREE.CylinderGeometry(.16,.21,.13,12),dark,0,.48,0);collar.scale.z=.82;
+  for(const x of [-.15,.15])part(spine,new THREE.BoxGeometry(.095,.15,.018),dark,x,.09,.245);
 
   const head = new THREE.Group();
-  head.position.y = .62;
+  head.position.y = .7;
+  head.scale.set(.88,.94,.88);
   spine.add(head);
-  part(head, new THREE.SphereGeometry(.23, 18, 14), skin, 0, .08, 0);
+  const face=part(head, new THREE.SphereGeometry(.22, 20, 16), skin, 0, .08, 0);face.scale.set(.94,1.12,.91);
   const eyeWhite = new THREE.MeshStandardMaterial({color: '#fff8f0', roughness: .35});
   const pupil = new THREE.MeshStandardMaterial({color: '#1a120e', roughness: .3});
   const mouth = new THREE.MeshStandardMaterial({color: '#9a3044', roughness: .55});
   for (const x of [-.072, .072]) {
-    part(head, new THREE.SphereGeometry(.048, 12, 10), eyeWhite, x, .055, .195);
-    part(head, new THREE.SphereGeometry(.026, 10, 8), pupil, x, .05, .232);
-    const brow = part(head, new THREE.BoxGeometry(.078, .016, .02), hairMat, x, .115, .2);
-    brow.rotation.z = x < 0 ? .28 : -.28;
+    part(head, new THREE.SphereGeometry(.026, 12, 10), eyeWhite, x, .066, .19);
+    part(head, new THREE.SphereGeometry(.016, 10, 8), pupil, x, .065, .213);
+    const brow = part(head, new THREE.BoxGeometry(.067, .008, .012), hairMat, x, .12, .196);
+    brow.rotation.z = x < 0 ? .07 : -.07;
   }
   part(head, new THREE.SphereGeometry(.032, 8, 8), skin, 0, .02, .22);
   const nose=part(head,new THREE.SphereGeometry(.027,10,8),skin,0,.018,.244);nose.scale.set(.85,.7,1);
-  const smile = part(head, new THREE.TorusGeometry(.078, .016, 8, 18, Math.PI), mouth, 0, -.05, .205);
-  smile.rotation.z = Math.PI;
-  smile.rotation.x = .35;
+  const lips=part(head,new THREE.BoxGeometry(.065,.009,.008),mouth,0,-.06,.194);lips.rotation.x=.1;
 
   const hairGroup = new THREE.Group();
   head.add(hairGroup);
@@ -165,26 +166,26 @@ export function createCharacter() {
   const shins: THREE.Group[] = [];
   for (const side of [-1, 1]) {
     const arm = new THREE.Group();
-    arm.position.set(side * .3, .46, 0);
+    arm.position.set(side * .33, .48, 0);
     spine.add(arm);
-    part(arm, new THREE.CapsuleGeometry(.055, .16, 4, 8), top, 0, -.14, 0);
+    part(arm, new THREE.CapsuleGeometry(.075, .2, 6, 10), top, 0, -.15, 0);
     const forearm = new THREE.Group();
-    forearm.position.y = -.28;
+    forearm.position.y = -.32;
     arm.add(forearm);
-    part(forearm, new THREE.CapsuleGeometry(.048, .14, 4, 8), top, 0, -.12, 0);
-    part(forearm, new THREE.SphereGeometry(.055, 8, 8), skin, 0, -.24, 0);
+    part(forearm, new THREE.CapsuleGeometry(.064, .17, 6, 10), top, 0, -.12, 0);
+    part(forearm, new THREE.SphereGeometry(.057, 10, 8), skin, 0, -.27, 0);
     arms.push(arm);
     forearms.push(forearm);
 
     const thigh = new THREE.Group();
-    thigh.position.set(side * .11, -.02, 0);
+    thigh.position.set(side * .12, -.02, 0);
     hips.add(thigh);
-    part(thigh, new THREE.CapsuleGeometry(.07, .34, 4, 8), pants, 0, -.32, 0);
+    part(thigh, new THREE.CapsuleGeometry(.09, .34, 6, 10), pants, 0, -.32, 0);
     const shin = new THREE.Group();
     shin.position.y = -.65;
     thigh.add(shin);
-    part(shin, new THREE.CapsuleGeometry(.05, .16, 4, 8), pants, 0, -.1, 0);
-    const foot = part(shin, new THREE.BoxGeometry(.12, .06, .2), shoeMat, 0, -.26, .04);
+    part(shin, new THREE.CapsuleGeometry(.072, .17, 6, 10), pants, 0, -.1, 0);
+    const foot = part(shin, new THREE.BoxGeometry(.16, .07, .25), shoeMat, 0, -.26, .055);
     foot.name = 'foot';
     thighs.push(thigh);
     shins.push(shin);

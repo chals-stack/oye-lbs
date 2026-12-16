@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {BUILDING_DOORS, type ZoneId} from './lbs-layout';
+import {BUILDING_DOORS,HALL_SEATS, type ZoneId} from './lbs-layout';
 import {dressScenery} from './scenery';
 
 /** Photo-derived, stylised reconstruction. Dimensions are game proportions, not survey data. */
@@ -20,15 +20,15 @@ export function createLbsScene(scene:THREE.Scene){
   function table(parent:THREE.Group,x:number,z:number,w=4,d=1.25){box(parent,w,.13,d,'#e4d6ba',x,.82,z);for(const dx of [-w/2+.2,w/2-.2])for(const dz of [-d/2+.18,d/2-.18])box(parent,.08,.78,.08,mats.dark,x+dx,.4,z+dz);}
   function fluorescent(parent:THREE.Group,x:number,z:number,y=5.2){const fixture=box(parent,2.8,.08,.18,'#ffffff',x,y,z);(fixture.material as THREE.MeshStandardMaterial).emissive.set('#ffffff');(fixture.material as THREE.MeshStandardMaterial).emissiveIntensity=.7;}
   function fan(parent:THREE.Group,x:number,z:number,y=5){cylinder(parent,.08,.5,mats.dark,x,y,z);for(let i=0;i<3;i++){const blade=box(parent,1.6,.05,.16,mats.dark,x,y-.25,z);blade.rotation.y=i*Math.PI*2/3;}}
-  function tiledFloor(parent:THREE.Group,color='#c7c2b5'){
-    box(parent,30,.2,20,color,0,-.12,0);
+  function tiledFloor(parent:THREE.Group,color='#c7c2b5',width=30,depth=20,centerZ=0){
+    box(parent,width,.2,depth,color,0,-.12,centerZ);
     const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
     const ctx=canvas.getContext('2d')!;ctx.fillStyle=color;ctx.fillRect(0,0,128,128);
     for(let i=0;i<500;i++){ctx.fillStyle=i%3?'#ffffff0a':'#1d25230a';ctx.fillRect((i*47)%128,(i*73+29)%128,1+i%3,1);}
     ctx.strokeStyle='#6b74706b';ctx.lineWidth=2;ctx.strokeRect(1,1,126,126);
     ctx.strokeStyle='#ffffff32';ctx.lineWidth=1;ctx.strokeRect(4,4,120,120);
-    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(30,20);texture.anisotropy=4;textures.push(texture);
-    const floor=mesh(parent,new THREE.PlaneGeometry(30,20),new THREE.MeshStandardMaterial({map:texture,roughness:.94}),0,.006,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(width,depth);texture.anisotropy=4;textures.push(texture);
+    const floor=mesh(parent,new THREE.PlaneGeometry(width,depth),new THREE.MeshStandardMaterial({map:texture,roughness:.94}),0,.006,centerZ);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
   }
   function roomShell(parent:THREE.Group,floor='#b9b7ae'){tiledFloor(parent,floor);box(parent,30,5.8,.35,mats.wall,0,2.9,-10);box(parent,.35,5.8,20,mats.wall,-15,2.9,0);box(parent,.35,5.8,20,mats.wall,15,2.9,0);}
   function questBeacon(parent:THREE.Group,id:ZoneId,x:number,z:number,kind:'seal'|'book'|'star'|'mic'){
@@ -55,7 +55,7 @@ export function createLbsScene(scene:THREE.Scene){
     box(facade,.18,2.35,.18,mats.terracotta,door.x-.75,1.15,door.z);
     box(facade,.18,2.35,.18,mats.terracotta,door.x+.75,1.15,door.z);
     box(facade,1.7,.16,.2,mats.terracotta,door.x,2.32,door.z);
-    sign(facade,door.label,'ENTRER',2.3,.5,door.x,2.75,door.z+.16);
+    if(door.zone!=='preau')sign(facade,door.label,'ENTRER',2.3,.5,door.x,2.75,door.z+.16);
   }
   // Simplified upper-floor side volume and rooftop LBS panel.
   box(facade,5.6,1.35,.12,mats.terracotta,-11,9.25,-3.38);box(facade,5.1,1.02,.12,'#71888c',-11,9.25,-3.24);sign(facade,'LBS','DIGITAL ACADEMY',3.4,1.3,12.8,5.1,-3.02);
@@ -164,11 +164,24 @@ export function createLbsScene(scene:THREE.Scene){
   const leftCenter=centerpiece(-8,3.5),rightCenter=centerpiece(8,3.5);registerTask('table-left',()=>{leftCenter.visible=true;},()=>{leftCenter.visible=false;});registerTask('table-right',()=>{rightCenter.visible=true;},()=>{rightCenter.visible=false;});
   const garlandMaterial=new THREE.MeshStandardMaterial({color:'#715c3b',emissive:'#000000',emissiveIntensity:0});materials.set('garland-special',garlandMaterial);const garlandBulbs:THREE.Mesh[]=[];for(let x=-11;x<=11;x+=1.4){const bulb=mesh(preau,new THREE.SphereGeometry(.11,10,8),garlandMaterial,x,4.35,-9.55);garlandBulbs.push(bulb);}registerTask('garland',()=>{garlandMaterial.color.set('#f4c76f');garlandMaterial.emissive.set('#e99634');garlandMaterial.emissiveIntensity=1.8;},()=>{garlandMaterial.color.set('#715c3b');garlandMaterial.emissive.set('#000');garlandMaterial.emissiveIntensity=0;});
 
-  // GRANDE SALLE — R+1 lecture hall with screen, red aisle, tables, curtains and AC units.
-  const hall=group('hall');roomShell(hall,'#4d4f4e');box(hall,2.4,.025,18,'#8c2532',0,.02,0);box(hall,11,3.2,.14,'#f8f7f1',0,2.9,-9.78);box(hall,11.5,.15,.22,mats.dark,0,4.53,-9.64);sign(hall,'GRANDE SALLE','CONFÉRENCE · R+1',8,.8,0,5.15,-9.76,'#e9e6dd',mats.navy);
-  sign(hall,'SORTIE','RETOUR AU CAMPUS',3.2,.55,0,2.2,8.4).rotation.y=Math.PI;
-  for(const z of [-6,-2,2,6])for(const x of [-7,0,7]){table(hall,x,z,4.6,1.15);chair(hall,x-1.35,z+1,Math.PI);chair(hall,x,z+1,Math.PI);chair(hall,x+1.35,z+1,Math.PI);}
-  for(const x of [-10,-3.3,3.3,10])fluorescent(hall,x,-1);for(const z of [-6,-1,4]){box(hall,.16,3.5,2.5,'#6f7474',-14.72,2.3,z);box(hall,.16,3.5,2.5,'#6f7474',14.72,2.3,z);}for(const x of [-10,10])box(hall,2.4,.65,.5,'#f2eee4',x,4.7,-9.3);
+  // GRANDE SALLE — 80 rows, five seats each side of a clear central aisle.
+  const hall=group('hall');tiledFloor(hall,'#4d4f4e',30,100,40);
+  box(hall,30,5.8,.35,mats.wall,0,2.9,-10);box(hall,.35,5.8,100,mats.wall,-15,2.9,40);box(hall,.35,5.8,100,mats.wall,15,2.9,40);
+  box(hall,2.4,.025,96,'#8c2532',0,.02,40);box(hall,11,3.2,.14,'#f8f7f1',0,2.9,-9.78);box(hall,11.5,.15,.22,mats.dark,0,4.53,-9.64);sign(hall,'GRANDE SALLE','CONFÉRENCE · R+1',8,.8,0,5.15,-9.76,'#e9e6dd',mats.navy);
+  sign(hall,'SORTIE','RETOUR AU CAMPUS',3.2,.55,0,2.2,89.5).rotation.y=Math.PI;
+  const seatCount=HALL_SEATS.rows*HALL_SEATS.perSide*2;
+  const seatPositions:THREE.Vector3[]=[];
+  for(let row=0;row<HALL_SEATS.rows;row++)for(const side of [-1,1])for(let col=0;col<HALL_SEATS.perSide;col++)seatPositions.push(new THREE.Vector3(side*(1.6+col*1.12),0,HALL_SEATS.firstZ+row*HALL_SEATS.rowPitch));
+  function hallSeatPart(name:string,geometry:THREE.BufferGeometry,color:string,y:number,zOffset=0){
+    const seats=new THREE.InstancedMesh(geometry,mat(color),seatCount);seats.name=name;const transform=new THREE.Matrix4();
+    seatPositions.forEach((position,index)=>{transform.makeTranslation(position.x,y,position.z+zOffset);seats.setMatrixAt(index,transform);});
+    seats.instanceMatrix.needsUpdate=true;seats.castShadow=true;seats.receiveShadow=true;hall.add(seats);
+  }
+  hallSeatPart('hall-seat-cushions',new THREE.BoxGeometry(.78,.12,.68),'#8f2636',.55);
+  // Seat backs are behind the occupant (+z), so every seat faces the screen at -z.
+  hallSeatPart('hall-seat-backs',new THREE.BoxGeometry(.78,.7,.1),'#8f2636',.94,.32);
+  hallSeatPart('hall-seat-frames',new THREE.BoxGeometry(.8,.05,.7),mats.gold,.47);
+  for(const x of [-10,-3.3,3.3,10])for(let z=0;z<90;z+=12)fluorescent(hall,x,z);for(let z=-5;z<90;z+=10){box(hall,.16,3.5,2.5,'#6f7474',-14.72,2.3,z);box(hall,.16,3.5,2.5,'#6f7474',14.72,2.3,z);}for(const x of [-10,10])box(hall,2.4,.65,.5,'#f2eee4',x,4.7,-9.3);
   box(hall,1.1,1.1,.55,mats.wood,-3.8,.57,-7.8);questBeacon(hall,'hall',0,-7.4,'mic');
   festiveTrim(hall,15,5.6,-9.15);
   const breakerLight=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:'#9e3434',emissive:'#4a0000',emissiveIntensity:.5}));breakerLight.position.set(-14.55,2.2,-7.6);hall.add(breakerLight);

@@ -1,7 +1,8 @@
 import type {Obstacle, Point} from './movement';
 
 export type ZoneId='facade'|'library'|'preau'|'hall';
-export type ZoneLayout={id:ZoneId;spawn:Point;target:Point;obstacles:Obstacle[]};
+export type ZoneLayout={id:ZoneId;spawn:Point;target:Point;obstacles:Obstacle[];bounds?:{minX:number;maxX:number;minZ:number;maxZ:number}};
+export const HALL_SEATS={rows:80,perSide:5,rowPitch:1.08,firstZ:-1.8} as const;
 export type MissionStep={id:MissionId;zone:ZoneId;position:Point};
 
 const roomWalls:Obstacle[]=[
@@ -20,8 +21,9 @@ export const ZONE_LAYOUTS:Record<ZoneId,ZoneLayout>={
     {x:-8,z:-1.5,w:4.3,d:2.2},{x:0,z:-1.5,w:4.3,d:2.2},{x:8,z:-1.5,w:4.3,d:2.2},
     {x:-8,z:3.5,w:4.3,d:2.2},{x:0,z:3.5,w:4.3,d:2.2},{x:8,z:3.5,w:4.3,d:2.2},
   ]},
-  hall:{id:'hall',spawn:{x:0,z:8},target:{x:0,z:-7.4},obstacles:[...roomWalls,
-    ...[-6,-2,2,6].flatMap(z=>[-7,0,7].map(x=>({x,z,w:4.6,d:1.45}))),
+  hall:{id:'hall',spawn:{x:0,z:5},target:{x:0,z:-7.4},bounds:{minX:-14.5,maxX:14.5,minZ:-9.5,maxZ:89.5},obstacles:[
+    {x:0,z:-10,w:30,d:.5},{x:-15,z:40,w:.5,d:100},{x:15,z:40,w:.5,d:100},
+    {x:-4.05,z:40.86,w:5.4,d:86.3},{x:4.05,z:40.86,w:5.4,d:86.3},
   ]},
 };
 
@@ -49,7 +51,7 @@ export const BUILDING_DOORS:[
 ]=[
   {zone:'library',x:10.5,z:3.2,label:'BIBLIOTHÈQUE',inside:{x:0,z:6.2}},
   {zone:'preau',x:4.5,z:6.3,label:'PRÉAU',inside:{x:0,z:6.2}},
-  {zone:'hall',x:10.5,z:0.4,label:'GRANDE SALLE',inside:{x:0,z:6.2}},
+  {zone:'hall',x:10.5,z:0.4,label:'GRANDE SALLE',inside:{x:0,z:5}},
 ];
 
 export function unlockedZones(_stepIndex:number){
