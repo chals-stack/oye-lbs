@@ -168,6 +168,30 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  for(const step of MISSION_STEPS.slice(0,stepIndex))campus.completeStep(step.id);
  goToZone(currentStep().zone);
  const clock=new THREE.Clock(),upAxis=new THREE.Vector3(0,1,0),cameraOffset=new THREE.Vector3();
+ const cameraRay=new THREE.Raycaster();
+ const cameraDesired=new THREE.Vector3(),cameraChest=new THREE.Vector3(),cameraLook=new THREE.Vector3(),cameraTorso=new THREE.Vector3(),cameraDelta=new THREE.Vector3();
+ let cameraPull=1;
+ function solidBetween(from:THREE.Vector3,to:THREE.Vector3,reach:number){
+  const delta=cameraDelta.copy(to).sub(from);
+  const length=delta.length();
+  if(length<0.05||reach<=0.05)return null;
+  cameraRay.set(from,delta.normalize());
+  cameraRay.far=Math.min(length,reach);
+  const hits=cameraRay.intersectObjects(scene.children,true);
+  for(const hit of hits){
+   const object=hit.object;
+   if(!(object instanceof THREE.Mesh))continue;
+   let node:THREE.Object3D|null=object;
+   let hidden=false;
+   while(node){
+    if(node===player){hidden=true;break;}
+    if(!node.visible){hidden=true;break;}
+    node=node.parent;
+   }
+   if(!hidden)return hit;
+  }
+  return null;
+ }
  let heldFrame=false,doorLock=0,enteredDoor:typeof BUILDING_DOORS[number]|null=null;
  function placeAt(x:number,z:number){player.position.set(x,groundHeight(x,z),z);follow.copy(player.position);}
  function crossDoor(next:ZoneId,x:number,z:number){if(!goToZone(next))return;placeAt(x,z);doorLock=performance.now()+700;}
@@ -298,19 +322,42 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   if(!still)campus.animate(elapsed,prefs.reduced);
   if(objective.visible){objectiveRing.rotation.z=still||prefs.reduced?0:elapsed*.65;objectiveBeam.material.opacity=.15+(still||prefs.reduced?0:Math.sin(elapsed*3)*.06);}
   ring.position.set(player.position.x,player.position.y+.02,player.position.z);if(!still)follow.lerp(player.position,prefs.reduced?1:1-Math.exp(-frameDt*7));
-  const portrait=new URLSearchParams(location.search).has('portrait');
-  if(portrait&&zone==='facade'){camera.fov=28;camera.position.set(follow.x,1.7,follow.z-.82);camera.lookAt(follow.x,1.66,follow.z);}
   // Third person is the primary view. The campus plan (overview) is optional, never the default.
-  else if(input.overview){camera.fov=42;camera.position.set(18,26,20);camera.lookAt(-4,1,1);}else{
+  if(input.overview){camera.fov=42;camera.position.set(18,26,20);camera.lookAt(-4,1,1);cameraPull=1;}
+  else{
+   // The old outdoor aim sat 6.4 m left of the player so a wide landscape frame could show the facade.
+   // In a tall portrait that horizontal field is ~30°, so the body falls off the right and the view fills with a wall.
+   const aspect=Math.max(0.35,camera.aspect||1);
    const indoor=zone!=='facade',preau=zone==='preau';
-   const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:4.4+(prefs.zoom-14)*.1;
-   const height=preau?5.2:indoor?7.2:2.65+(prefs.zoom-14)*.03;
-   const baseX=preau?.1:indoor?.23:.42,baseZ=preau?.58:indoor?.76:.74;
-   camera.fov=indoor?48:62;
-   cameraOffset.set(distance*baseX,0,distance*baseZ).applyAxisAngle(upAxis,cameraYaw);
-   camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);
-   camera.lookAt(follow.x-(preau?0:indoor?0:6.4),preau?1.35:indoor?1.55:1.15,follow.z-(preau?.35:indoor?1.1:2.4));
-  }camera.updateProjectionMatrix();camera.updateMatrixWorld();renderer.render(scene,camera);
+   const zoom=(prefs.zoom-14)/10;
+   let distance=(indoor?3.1:4.5)+zoom*(indoor?1.2:1.8);
+   let height=(indoor?2.15:2.55)+zoom*0.45;
+   if(preau){distance*=0.75;height=2.05;}
+   if(aspect<1)distance*=1.12;
+   const halfHorizontal=(aspect<1?25:33)*Math.PI/180;
+   camera.fov=THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(halfHorizontal)/aspect)),48,82);
+   cameraOffset.set(0,0,distance).applyAxisAngle(upAxis,cameraYaw);
+   cameraDesired.set(follow.x+cameraOffset.x,follow.y+height,follow.z+cameraOffset.z);
+   cameraChest.set(follow.x,follow.y+1.05,follow.z);
+   const gap=cameraDesired.distanceTo(cameraChest);
+   let limit=1;
+   const block=solidBetween(cameraChest,cameraDesired,gap);
+   if(block)limit=Math.min(1,Math.max(1.45,block.distance-0.4)/gap);
+   const smooth=prefs.reduced?1:1-Math.exp(-frameDt*8);
+   cameraPull+=(limit-cameraPull)*smooth;
+   camera.position.lerpVectors(cameraChest,cameraDesired,cameraPull);
+   cameraLook.set(follow.x,follow.y+1.55,follow.z);
+   camera.lookAt(cameraLook);
+  }
+  camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  cameraTorso.set(follow.x,follow.y+0.95,follow.z).project(camera);
+  canvas.dataset.playerNx=cameraTorso.x.toFixed(3);
+  canvas.dataset.playerNy=cameraTorso.y.toFixed(3);
+  if(!input.overview){
+   const away=cameraChest.set(follow.x,follow.y+0.95,follow.z).distanceTo(camera.position);
+   canvas.dataset.cameraClear=solidBetween(camera.position,cameraChest,Math.max(0,away-0.45))?'0':'1';
+  }else canvas.dataset.cameraClear='1';
+  renderer.render(scene,camera);
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
   canvas.dataset.zone=zone;
   heldFrame=!!(input.paused||input.overview);
