@@ -35,6 +35,7 @@ test('memory awards two tickets and one persistent stamp after all eight pairs',
   await page.getByRole('button', {name: 'Retour', exact: true}).click();
   await expect(page.getByText('2 tickets', {exact: false})).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Carnet des défis · 1/4'})).toBeVisible();
+  await expect(page.getByText('Maîtrise de l’arcade · 3/18 étoiles')).toBeVisible();
   await page.reload();
   await expect(page.getByText('2 tickets', {exact: false})).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Carnet des défis · 1/4'})).toBeVisible();
@@ -47,7 +48,25 @@ test('snowball counts one hit per target tap and misses outside the target',asyn
   await expect(page.locator('.snow-field')).toBeVisible({timeout:6000});
   await page.locator('.snow-field').click({position:{x:30,y:400}});
   await expect(page.getByText('0/6')).toBeVisible();
+  await page.waitForTimeout(200);
   await page.locator('.snow-target').first().dispatchEvent('pointerdown');
   await page.locator('.snow-target').first().dispatchEvent('click');
   await expect(page.getByText('1/6')).toBeVisible();
+});
+test('a partial mini-game record keeps its star without awarding tickets',async({page})=>{
+  await page.goto('/jeux');
+  await page.clock.install();
+  await page.getByRole('button',{name:/Bataille de boules/}).click();
+  await page.getByRole('button',{name:'Jouer',exact:true}).click();
+  await page.clock.runFor(2100);
+  await page.locator('.snow-target').first().dispatchEvent('pointerdown');
+  await page.locator('.snow-target').first().dispatchEvent('click');
+  await page.clock.runFor(13000);
+  await expect(page.getByRole('region',{name:'Résultat'})).toBeVisible();
+  await expect(page.getByText('Précision · 100 %')).toBeVisible();
+  await page.getByRole('button',{name:'← Arcade'}).click();
+  await expect(page.getByText('Maîtrise de l’arcade · 1/18 étoiles')).toBeVisible();
+  await expect(page.getByText('0 tickets',{exact:false})).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Maîtrise de l’arcade · 1/18 étoiles')).toBeVisible();
 });

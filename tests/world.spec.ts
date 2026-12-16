@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 import * as THREE from 'three';
 import {createCharacter} from '../app/character';
 import {isWalkable} from '../app/movement';
-import {starsFor} from '../app/minigames/round';
+import {recordStars,starsFor} from '../app/minigames/round';
 import {CAMPUS_LIMIT_X, CAMPUS_LIMIT_Z, OUTDOOR_PROPS, groundHeight, placeOnGround, propBaseY} from '../app/terrain';
 import map from '../app/data/lome-map.json';
 
@@ -49,4 +49,12 @@ test('a finished round turns a score into stars', () => {
   expect(starsFor(2, 6)).toBe(1);
   expect(starsFor(4, 6)).toBe(2);
   expect(starsFor(6, 6)).toBe(3);
+});
+test('arcade records have distinct silver and gold targets',()=>{
+  expect(recordStars('memory',1499)).toBe(1);
+  expect(recordStars('memory',1500)).toBe(2);
+  expect(recordStars('memory',2100)).toBe(3);
+  expect(recordStars('ride',5000)).toBe(1);
+  expect(recordStars('ride',5600)).toBe(2);
+  expect(recordStars('ride',7000)).toBe(3);
 });

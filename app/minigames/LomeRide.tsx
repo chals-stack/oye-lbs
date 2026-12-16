@@ -3,7 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
 import {play} from '../audio';
-import {starsFor} from './round';
+import {recordStars} from './round';
 import {armCountdown, type ShellPhase} from './countdown';
 
 type Phase='ready'|'playing'|'paused'|'over';
@@ -11,9 +11,9 @@ type RoadObject={id:number;lane:number;y:number;type:'car'|'pothole'|'coin';colo
 type Run={lane:number;target:number;objects:RoadObject[];time:number;score:number;lives:number;spawn:number;speed:number;phase:Phase;rewarded:boolean};
 const carColors=['#d9574f','#e6c269','#397b70','#e9e4d8','#516982'];
 const FINISH_SECONDS=35;
-const SCORE_TARGET=1800;
+const SCORE_TARGET=5600;
 
-export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(score:number)=>void}){
+export default function LomeRide({onBack,onReward,onResult}:{onBack:()=>void;onReward:(score:number)=>void;onResult:(score:number)=>void}){
  const {t,locale}=useI18n();
  const districts=useRef(t.ride.districts);
  const canvas=useRef<HTMLCanvasElement>(null),run=useRef<Run>({lane:1,target:1,objects:[],time:0,score:0,lives:3,spawn:0,speed:.38,phase:'ready',rewarded:false}),touchX=useRef(0);
@@ -21,7 +21,8 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
  const [shell,setShell]=useState<ShellPhase>('intro'),[count,setCount]=useState(3);
  const cancelCount=useRef<(() => void)|undefined>(undefined);
  const reward=useRef(onReward);
- useEffect(()=>{reward.current=onReward; districts.current=t.ride.districts;},[onReward,t]);
+ const result=useRef(onResult);
+ useEffect(()=>{reward.current=onReward;result.current=onResult; districts.current=t.ride.districts;},[onReward,onResult,t]);
  const sync=useCallback(()=>{const g=run.current;setPhase(g.phase);setScore(Math.floor(g.score));setLives(g.lives);setDistrict(districts.current[Math.floor(g.time/7)%districts.current.length]);setSeconds(Math.max(0,Math.ceil(FINISH_SECONDS-g.time)));},[]);
  const start=useCallback(()=>{run.current={lane:1,target:1,objects:[],time:0,score:0,lives:3,spawn:0,speed:.38,phase:'playing',rewarded:false};sync();},[sync]);
  const steer=useCallback((direction:number)=>{const g=run.current;if(g.phase!=='playing')return;g.target=Math.max(0,Math.min(2,g.target+direction));},[]);
@@ -72,6 +73,7 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
    g.objects=g.objects.filter(object=>object.y<1.2&&!object.hit);
    if(g.lives===0||g.time===FINISH_SECONDS){
     g.phase='over';
+    result.current(Math.floor(g.score));
     if(g.time===FINISH_SECONDS&&g.lives>0&&g.score>=SCORE_TARGET&&!g.rewarded){
      g.rewarded=true;
      play('win');
@@ -91,7 +93,7 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
    const grad=ctx.createLinearGradient(0,0,0,70);grad.addColorStop(0,'rgba(10,22,26,.88)');grad.addColorStop(1,'rgba(10,22,26,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,w,75);ctx.fillStyle='#fff';ctx.font='800 20px sans-serif';ctx.textAlign='center';ctx.fillText(districts.current[zone] ?? '',w/2,30);ctx.font='700 14px sans-serif';ctx.fillStyle='#f2c66d';ctx.fillText(`${Math.floor(g.score)} pts  ·  ${'●'.repeat(g.lives)}${'○'.repeat(3-g.lives)}`,w/2,53);
   }
   function loop(now:number){const dt=Math.min(.035,(now-last)/1000);last=now;update(dt);draw();if(now-lastUi>120){lastUi=now;sync();}frame=requestAnimationFrame(loop);}frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[sync]);
- const rideStars=starsFor(score,SCORE_TARGET);
+ const rideStars=phase==='over'?recordStars('ride',score):0;
  return <section className="mini-game ride-game"><header className="mini-game-header"><button className="mini-back" onClick={onBack}>{t.arcade.back}</button><div><p className="eyebrow">{t.ride.eyebrow}</p><h2>{t.games.ride.title}</h2></div><button className="mini-restart" onClick={begin}>{t.arcade.replay}</button></header><div className="ride-stage"><canvas ref={canvas} aria-label={t.ride.canvas} onPointerDown={e=>{touchX.current=e.clientX}} onPointerUp={e=>{const delta=e.clientX-touchX.current;if(Math.abs(delta)>24)steer(delta>0?1:-1);}}/>
   {shell==='intro'&&<div className="ride-overlay"><p className="eyebrow">{t.round.rules}</p><h3>{t.ride.title}</h3><p>{t.ride.help}</p><button onClick={begin}>{t.round.play}</button></div>}
   {shell==='count'&&<div className="ride-overlay"><p className="round-count" role="status" aria-label={t.round.countdown}>{count}</p></div>}
@@ -99,10 +101,10 @@ export default function LomeRide({onBack,onReward}:{onBack:()=>void;onReward:(sc
     <p className="star-row" aria-label={t.round.stars(rideStars)}><b>{'★'.repeat(rideStars)}</b><span>{'☆'.repeat(3-rideStars)}</span></p>
     <span className="mini-kicker">{lives?t.ride.finish:t.ride.noLives}</span>
     <h3>{t.ride.points(formatNumber(locale, score))}</h3>
-    <p>{lives?t.ride.won:t.ride.lost}</p>
+    <p>{lives&&score>=SCORE_TARGET?t.ride.won:t.ride.lost}</p>
     <button onClick={begin}>{t.round.again}</button>
   </div>}
   {phase==='paused'&&<div className="ride-overlay"><h3>{t.ride.pause}</h3><button onClick={togglePause}>{t.ride.resume}</button></div>}
-  <div className="ride-hud"><span>{district}</span><strong>{score} pts · {seconds}s</strong><span aria-label={t.ride.lives(lives)}>{'●'.repeat(lives)}{'○'.repeat(3-lives)}</span></div>
+  <div className="ride-hud"><span>{district}</span><strong>{score}/{formatNumber(locale,SCORE_TARGET)} pts · {seconds}s</strong><span aria-label={t.ride.lives(lives)}>{'●'.repeat(lives)}{'○'.repeat(3-lives)}</span></div>
   <div className="ride-controls"><button aria-label={t.ride.left} onClick={()=>steer(-1)}>←</button><button aria-label={phase==='paused'?t.ride.resumeRace:t.ride.pause} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label={t.ride.right} onClick={()=>steer(1)}>→</button></div></div></section>;
 }

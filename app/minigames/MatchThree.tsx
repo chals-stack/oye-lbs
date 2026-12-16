@@ -6,7 +6,7 @@ import MiniRecord from './MiniRecord';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
 import {play} from '../audio';
-import {starsFor} from './round';
+import {recordStars} from './round';
 import {armCountdown, type ShellPhase} from './countdown';
 
 const MOVES = 20;
@@ -23,7 +23,7 @@ function adjacent(a: number, b: number) {
   return Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)) + Math.abs(a % SIZE - b % SIZE) === 1;
 }
 
-export default function MatchThree({onBack, onReward, bestScore}: {onBack: () => void; onReward: (score: number) => void; bestScore?: number}) {
+export default function MatchThree({onBack, onReward, onResult, bestScore}: {onBack: () => void; onReward: (score: number) => void; onResult:(score:number)=>void; bestScore?: number}) {
   const {t, locale} = useI18n();
   const [board, setBoard] = useState<Cell[]>(makeBoard);
   const [selected, setSelected] = useState<number | null>(null);
@@ -87,12 +87,13 @@ export default function MatchThree({onBack, onReward, bestScore}: {onBack: () =>
       setBusy(false);
       locked.current = false;
       if (reshuffle) setMessage(t.match.shuffled);
+      if (ending) onResult(total);
       if (total >= GOAL) {play('win'); onReward(total);}
       if (ending) setShell('results');
     }, reducedMotion ? 0 : 240);
   }
 
-  const stars = starsFor(score, GOAL);
+  const stars = recordStars('match',score);
   return <section className="mini-game match-game" aria-label={t.match.label}>
     <header className="mini-game-header">
       <button className="mini-back" onClick={onBack}>{t.arcade.back}</button>

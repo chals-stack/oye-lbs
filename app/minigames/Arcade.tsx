@@ -7,6 +7,7 @@ import './arcade-launch.css';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
 import {play, setMusicDuck} from '../audio';
+import {recordStars} from './round';
 
 export type Game = 'hub' | 'match' | 'ride' | 'memory' | 'drop' | 'catch' | 'snowball';
 type Activity = Exclude<Game, 'hub'>;
@@ -37,6 +38,7 @@ const order = [...passport, 'catch', 'snowball'] as const;
 type ArcadeProps = {
   tickets: number;
   onReward: (amount: number, game: Game, score: number) => void;
+  onRecord: (game: Game, score: number) => void;
   onClose: () => void;
   standalone?: boolean;
   initialGame?: Game;
@@ -45,7 +47,7 @@ type ArcadeProps = {
 };
 
 export default function Arcade({
-  tickets, onReward, onClose, standalone = false, initialGame = 'hub', stamps = [], bestScores = {},
+  tickets, onReward, onRecord, onClose, standalone = false, initialGame = 'hub', stamps = [], bestScores = {},
 }: ArcadeProps) {
   const {t, locale} = useI18n();
   const [game, setGame] = useState<Game>(initialGame);
@@ -55,6 +57,7 @@ export default function Arcade({
   const toastTimer = useRef<number | undefined>(undefined);
   const selected = game === 'hub' ? null : game;
   const GameView = selected ? gameViews[selected] : null;
+  const earnedStars=order.reduce((total,id)=>total+recordStars(id,bestScores[id]??0),0);
 
   useEffect(() => {
     setMusicDuck(true);
@@ -114,7 +117,7 @@ export default function Arcade({
 
   return <div className="arcade-overlay" ref={overlay}>
     {selected && GameView ? <>
-      <GameView onBack={back} onReward={score => reward(selected, score)} bestScore={bestScores[selected]}/>
+      <GameView onBack={back} onReward={score => reward(selected, score)} onResult={score=>onRecord(selected,score)} bestScore={bestScores[selected]}/>
       {toast && <div className="arcade-toast" role="status">{toast}</div>}
     </> : <section className={'arcade-hub ' + (standalone ? 'standalone' : '')}>
       <header className="arcade-header">
@@ -130,6 +133,7 @@ export default function Arcade({
         <ul>{passport.map(id =>
           <li key={id} data-earned={stamps.includes(id)}>{stamps.includes(id) ? '✓' : '○'} {t.arcade.places[id]}</li>
         )}</ul>
+        <div className="arcade-medals"><span>{t.arcade.medals(earnedStars)}</span><i style={{width:`${earnedStars/18*100}%`}}/></div>
       </section>
       <Link href="/esport" className="arcade-arena-link">
         <span><strong>{t.arcade.arenaTitle}</strong><small>{t.arcade.arenaDetail}</small></span><span aria-hidden="true">↗</span>
@@ -149,6 +153,7 @@ export default function Arcade({
                 <span>{stamps.includes(id) ? t.arcade.stamp : t.arcade.reward(copy.tickets)}</span>
                 {best !== undefined && <span>{t.arcade.record(formatNumber(locale, best))}</span>}
               </div>
+              <span className="arcade-card-stars" aria-label={t.round.stars(recordStars(id,best??0))}>{'★'.repeat(recordStars(id,best??0))}{'☆'.repeat(3-recordStars(id,best??0))}</span>
               <strong>{copy.action} →</strong>
             </div>
           </button>;

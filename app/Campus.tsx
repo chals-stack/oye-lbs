@@ -34,7 +34,7 @@ export default function Campus(){
  const engine=useRef<ReturnType<typeof createGame>|null>(null);
  const input=useRef<GameInput>({keys:new Set(),preferences:defaults,paused:false,emote:null});
  const [preferences,setPreferences]=useState(defaults),[gameState,setGameState]=useState<GameState>(emptyState),[ready,setReady]=useState(false),[error,setError]=useState(false),[settings,setSettings]=useState(false),[overview,setOverview]=useState(false),[arcade,setArcade]=useState(false);
- const {tickets,stamps,rewardTickets,spendTickets,bestScores}=useArcadeProgress();
+ const {tickets,stamps,rewardTickets,spendTickets,bestScores,recordScore}=useArcadeProgress();
  const {own,unlocked}=useWardrobe();
  const [selectedGame,setSelectedGame]=useState<Game>('hub');
  const [planOpen,setPlanOpen]=useState(false);
@@ -352,6 +352,6 @@ export default function Campus(){
   {gameState.completed&&!settings&&!celebrationDismissed&&<div className={`completion ${styles.celebration}`}><section className="panel"><p className="text-4xl">✦</p><h2>{t.mission.celebrationTitle}</h2><p>{t.mission.celebrationBody}</p><button className="primary-button" onClick={()=>setCelebrationDismissed(true)}>{t.mission.continue}</button></section></div>}
   </>}
   </div>
-  {arcade&&<div ref={arcadeRegion} tabIndex={-1} role="region" aria-label={t.arcade.region} onKeyDown={event=>{if(event.key==='Escape')closeArcade();}}><Arcade tickets={tickets} stamps={stamps} bestScores={bestScores} onReward={reward} onClose={closeArcade} initialGame={selectedGame}/></div>}
+  {arcade&&<div ref={arcadeRegion} tabIndex={-1} role="region" aria-label={t.arcade.region} onKeyDown={event=>{if(event.key==='Escape')closeArcade();}}><Arcade tickets={tickets} stamps={stamps} bestScores={bestScores} onReward={reward} onRecord={recordScore} onClose={closeArcade} initialGame={selectedGame}/></div>}
  </main>;
 }

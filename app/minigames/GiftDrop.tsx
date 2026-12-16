@@ -2,27 +2,32 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useI18n} from '../i18n/provider';
 import {play} from '../audio';
-import {starsFor} from './round';
+import {recordStars} from './round';
 import {armCountdown, type ShellPhase} from './countdown';
 
 type Drop={id:number;x:number;y:number;speed:number;kind:'gift'|'star'|'coal';spin:number};
 type Game={phase:'ready'|'playing'|'paused'|'over';basket:number;drops:Drop[];score:number;time:number;spawn:number;rewarded:boolean;nextId:number};
 const BASKET_WIDTH=.18;
 
-export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(score:number)=>void}){
+export default function GiftDrop({onBack,onReward,onResult}:{onBack:()=>void;onReward:(score:number)=>void;onResult:(score:number)=>void}){
  const {t}=useI18n();
  const canvas=useRef<HTMLCanvasElement>(null),game=useRef<Game>({phase:'ready',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false,nextId:1});
  const [phase,setPhase]=useState<Game['phase']>('ready'),[score,setScore]=useState(0),[time,setTime]=useState(30);
  const [shell,setShell]=useState<ShellPhase>('intro'),[count,setCount]=useState(3);
  const cancelCount=useRef<(() => void)|undefined>(undefined);
+ const hold=useRef<number|undefined>(undefined);
  const reward=useRef(onReward);
- useEffect(()=>{reward.current=onReward;},[onReward]);
+ const result=useRef(onResult);
+ useEffect(()=>{reward.current=onReward;result.current=onResult;},[onReward,onResult]);
  const sync=useCallback(()=>{setPhase(game.current.phase);setScore(game.current.score);setTime(Math.max(0,Math.ceil(game.current.time)));},[]);
  const start=useCallback(()=>{game.current={phase:'playing',basket:.5,drops:[],score:0,time:30,spawn:0,rewarded:false,nextId:1};sync();},[sync]);
  const begin=useCallback(()=>{cancelCount.current?.();cancelCount.current=armCountdown(setCount,setShell,()=>start());},[start]);
  const move=useCallback((direction:number)=>{
   if(game.current.phase==='playing')game.current.basket=Math.max(.09,Math.min(.91,game.current.basket+direction*.09));
  },[]);
+ const stopHold=useCallback(()=>{window.clearInterval(hold.current);hold.current=undefined;},[]);
+ const startHold=useCallback((direction:number)=>{stopHold();move(direction);hold.current=window.setInterval(()=>move(direction),75);},[move,stopHold]);
+ useEffect(()=>()=>{stopHold();cancelCount.current?.();},[stopHold]);
  const togglePause=useCallback(()=>{
   if(game.current.phase==='playing')game.current.phase='paused';
   else if(game.current.phase==='paused')game.current.phase='playing';
@@ -66,6 +71,7 @@ export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(sc
    g.drops=g.drops.filter(drop=>drop.y<1.1);
    if(g.time<=0){
     g.phase='over';
+    result.current(g.score);
     if(g.score>=12&&!g.rewarded){g.rewarded=true;play('win');reward.current(g.score);}
     sync();
    }
@@ -86,12 +92,12 @@ export default function GiftDrop({onBack,onReward}:{onBack:()=>void;onReward:(sc
   <div className="drop-stage">
    <canvas ref={canvas} aria-label={t.drop.canvas} onPointerDown={point} onPointerMove={event=>{if(event.pointerType==='mouse'||event.buttons)point(event);}}/>
    <div className="drop-hud"><span>{t.drop.time} <strong>{time}s</strong></span><span>{t.drop.score} <strong>{score}/12</strong></span></div>
-   <div className="drop-controls"><button aria-label={t.drop.left} onClick={()=>move(-1)}>←</button><button aria-label={phase==='paused'?t.drop.resumeRun:t.drop.pause} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label={t.drop.right} onClick={()=>move(1)}>→</button></div>
+   <div className="drop-controls"><button aria-label={t.drop.left} onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);startHold(-1);}} onPointerUp={stopHold} onPointerCancel={stopHold} onLostPointerCapture={stopHold} onClick={event=>{if(event.detail===0)move(-1);}}>←</button><button aria-label={phase==='paused'?t.drop.resumeRun:t.drop.pause} onClick={togglePause}>{phase==='paused'?'▶':'Ⅱ'}</button><button aria-label={t.drop.right} onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);startHold(1);}} onPointerUp={stopHold} onPointerCancel={stopHold} onLostPointerCapture={stopHold} onClick={event=>{if(event.detail===0)move(1);}}>→</button></div>
    {phase==='paused'&&<div className="ride-overlay"><h3>{t.drop.pause}</h3><button onClick={togglePause}>{t.drop.resume}</button></div>}
    {shell==='intro'&&<div className="ride-overlay"><p className="eyebrow">{t.round.rules}</p><h3>{t.drop.save}</h3><p>{t.drop.help}</p><button onClick={begin}>{t.round.play}</button></div>}
    {shell==='count'&&<div className="ride-overlay"><p className="round-count" role="status" aria-label={t.round.countdown}>{count}</p></div>}
    {phase==='over'&&<div className="ride-overlay" role="region" aria-label={t.round.results}>
-    <p className="star-row" aria-label={t.round.stars(starsFor(score,12))}><b>{'★'.repeat(starsFor(score,12))}</b><span>{'☆'.repeat(3-starsFor(score,12))}</span></p>
+    <p className="star-row" aria-label={t.round.stars(recordStars('drop',score))}><b>{'★'.repeat(recordStars('drop',score))}</b><span>{'☆'.repeat(3-recordStars('drop',score))}</span></p>
     <span className="mini-kicker">{t.drop.over}</span>
     <h3>{t.drop.points(score)}</h3>
     <p>{score>=12?t.drop.won:t.drop.leftToWin(12-score)}</p>

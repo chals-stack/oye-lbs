@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {useI18n} from '../i18n/provider';
 import {play} from '../audio';
-import {starsFor} from './round';
+import {recordStars} from './round';
 import {armCountdown} from './countdown';
 
 type Phase = 'intro' | 'count' | 'play' | 'results';
@@ -12,24 +12,28 @@ type Target = {id: number; x: number; y: number; vx: number};
 const GOAL = 6;
 const ROUND_SECONDS = 12;
 
-export default function Snowball({onBack, onReward}: {onBack: () => void; onReward: (score: number) => void}) {
+export default function Snowball({onBack, onReward, onResult}: {onBack: () => void; onReward: (score: number) => void; onResult:(score:number)=>void}) {
   const {t} = useI18n();
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
   const [score, setScore] = useState(0);
+  const [shots,setShots]=useState(0);
   const [left, setLeft] = useState(ROUND_SECONDS);
   const [targets, setTargets] = useState<Target[]>([]);
   const [aim, setAim] = useState(0.5);
   const [shake, setShake] = useState(false);
   const [board, setBoard] = useState<{name: string; score: number}[]>([]);
   const scoreRef = useRef(0);
+  const shotsRef=useRef(0);
+  const lastShot=useRef(-Infinity);
   const rewarded = useRef(false);
   const live = useRef<Target[]>([]);
   const aimRef = useRef(0.5);
   const throwRef = useRef<(x: number) => void>(() => {});
   const reward = useRef(onReward);
+  const result=useRef(onResult);
   const cancelCountdown = useRef<(() => void)|undefined>(undefined);
-  useEffect(() => { reward.current = onReward; }, [onReward]);
+  useEffect(() => { reward.current = onReward;result.current=onResult; }, [onReward,onResult]);
   useEffect(() => () => cancelCountdown.current?.(), []);
 
   useEffect(() => {
@@ -39,6 +43,7 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
     let remain = ROUND_SECONDS;
     function finish() {
       setPhase('results');
+      result.current(scoreRef.current);
       if (scoreRef.current >= GOAL && !rewarded.current) {
         rewarded.current = true;
         play('win');
@@ -70,8 +75,11 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
   function begin() {
     cancelCountdown.current?.();
     scoreRef.current = 0;
+    shotsRef.current=0;
+    lastShot.current=-Infinity;
     rewarded.current = false;
     setScore(0);
+    setShots(0);
     setLeft(ROUND_SECONDS);
     live.current = [{id: 1, x: 0.5, y: 0.28, vx: 0.18}, {id: 2, x: 0.22, y: 0.48, vx: -0.16}];
     cancelCountdown.current=armCountdown(setCount,setPhase,()=>setTargets(live.current.map(target=>({...target}))));
@@ -88,7 +96,17 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
     setTargets(live.current.map(target => ({...target})));
   }
 
+  function registerShot(){
+    const now=performance.now();
+    if(now-lastShot.current<180)return false;
+    lastShot.current=now;
+    shotsRef.current++;
+    setShots(shotsRef.current);
+    return true;
+  }
+
   function throwAt(x: number,y?:number) {
+    if(phase!=='play'||!registerShot())return;
     const nearest = live.current.reduce<{id: number; gap: number} | null>((best, target) => {
       const gap = y===undefined?Math.abs(target.x-x):Math.hypot(target.x-x,target.y-y);
       if (!best || gap < best.gap) return {id: target.id, gap};
@@ -132,7 +150,7 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
     if (event.type === 'pointerdown') throwAt(x,y);
   }
 
-  const stars = starsFor(score, GOAL);
+  const stars = recordStars('snowball',score);
   return <section className={'mini-game snow-game' + (shake ? ' is-shaking' : '')}>
     <header className="mini-game-header">
       <button className="mini-back" onClick={onBack}>{t.arcade.back}</button>
@@ -150,11 +168,12 @@ export default function Snowball({onBack, onReward}: {onBack: () => void; onRewa
     {phase === 'play' && <div className="snow-field" onPointerDown={aimFromPointer} onPointerMove={aimFromPointer}>
       <p className="snow-hud"><strong>{score}/{GOAL}</strong><span>{left}s</span></p>
       <i className="snow-aim" style={{left: aim * 100 + '%'}}/>
-      {targets.map(target => <button key={target.id} className="snow-target" style={{left: target.x * 100 + '%', top: target.y * 100 + '%'}} onPointerDown={event=>event.stopPropagation()} onClick={event => { event.stopPropagation(); hit(target.id); }}>{t.memory.cards.bell}</button>)}
+      {targets.map(target => <button key={target.id} className="snow-target" style={{left: target.x * 100 + '%', top: target.y * 100 + '%'}} onPointerDown={event=>event.stopPropagation()} onClick={event => { event.stopPropagation(); if(registerShot())hit(target.id); }}>{t.memory.cards.bell}</button>)}
     </div>}
     {phase === 'results' && <div className="round-card" role="region" aria-label={t.round.results}>
       <p className="star-row" aria-label={t.round.stars(stars)}><b>{'★'.repeat(stars)}</b><span>{'☆'.repeat(3 - stars)}</span></p>
       <h3>{score} / {GOAL}</h3>
+      <p>{t.round.accuracy(shots?Math.round(score/shots*100):0)}</p>
       <p>{t.games.snowball.goal}</p>
       <h4>{t.round.leaderboard}</h4>
       {board.length === 0 ? <p>{t.round.emptyBoard}</p> : <ol>{board.map(row => <li key={row.name + row.score}>{row.name} · {row.score}</li>)}</ol>}

@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {useI18n} from '../i18n/provider';
 import {play} from '../audio';
-import {starsFor} from './round';
+import {recordStars} from './round';
 import {armCountdown} from './countdown';
 
 type Phase = 'intro' | 'count' | 'play' | 'results';
@@ -12,7 +12,7 @@ type Present = {id: number; x: number; y: number; speed: number};
 const GOAL = 8;
 const ROUND_SECONDS = 12;
 
-export default function PresentCatch({onBack, onReward}: {onBack: () => void; onReward: (score: number) => void}) {
+export default function PresentCatch({onBack, onReward, onResult}: {onBack: () => void; onReward: (score: number) => void; onResult:(score:number)=>void}) {
   const {t} = useI18n();
   const [phase, setPhase] = useState<Phase>('intro');
   const [count, setCount] = useState(3);
@@ -24,8 +24,9 @@ export default function PresentCatch({onBack, onReward}: {onBack: () => void; on
   const rewarded = useRef(false);
   const live = useRef<Present[]>([]);
   const reward = useRef(onReward);
+  const result=useRef(onResult);
   const cancelCountdown = useRef<(() => void)|undefined>(undefined);
-  useEffect(() => { reward.current = onReward; }, [onReward]);
+  useEffect(() => { reward.current = onReward;result.current=onResult; }, [onReward,onResult]);
   useEffect(() => () => cancelCountdown.current?.(), []);
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export default function PresentCatch({onBack, onReward}: {onBack: () => void; on
       setLeft(Math.max(0, Math.ceil(remain)));
       if (remain <= 0) {
         setPhase('results');
+        result.current(scoreRef.current);
         if (scoreRef.current >= GOAL && !rewarded.current) {
           rewarded.current = true;
           play('win');
@@ -87,7 +89,7 @@ export default function PresentCatch({onBack, onReward}: {onBack: () => void; on
     setPresents(live.current.map(present => ({...present})));
   }
 
-  const stars = starsFor(score, GOAL);
+  const stars = recordStars('catch',score);
   return <section className={'mini-game catch-game' + (shake ? ' is-shaking' : '')}>
     <header className="mini-game-header">
       <button className="mini-back" onClick={onBack}>{t.arcade.back}</button>

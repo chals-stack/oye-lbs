@@ -3,6 +3,10 @@
   color: #bed3d2;
   font-size: 12px;
 }
+.arcade-medals { margin-top:12px;color:#f2ca87;font-size:12px;font-weight:800; }
+.arcade-medals::after { content:'';display:block;height:5px;margin-top:-5px;border-radius:9px;background:#ffffff20; }
+.arcade-medals i { display:block;position:relative;z-index:1;height:5px;margin-top:7px;border-radius:9px;background:#f2ca87;transition:width .3s; }
+.arcade-card-stars { display:block;margin-top:10px;color:#f2ca87;font-size:19px;letter-spacing:2px; }
 
 .arcade-arena-link {
   display: flex;

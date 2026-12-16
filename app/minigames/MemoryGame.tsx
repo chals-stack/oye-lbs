@@ -5,7 +5,7 @@ import MiniRecord from './MiniRecord';
 import {useI18n} from '../i18n/provider';
 import {formatNumber} from '../i18n/locale';
 import {play} from '../audio';
-import {starsFor} from './round';
+import {recordStars} from './round';
 import {armCountdown, type ShellPhase} from './countdown';
 
 function now() {
@@ -29,7 +29,7 @@ function shuffled() {
   return cards;
 }
 
-export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () => void; onReward: (score: number) => void; bestScore?: number}) {
+export default function MemoryGame({onBack, onReward, onResult, bestScore}: {onBack: () => void; onReward: (score: number) => void; onResult:(score:number)=>void; bestScore?: number}) {
   const {t, locale} = useI18n();
   const [cards, setCards] = useState(shuffled);
   const [open, setOpen] = useState<number[]>([]);
@@ -94,6 +94,7 @@ export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () =>
           setSeconds(elapsed);
           const result = Math.max(500, 3000 - (moves + 1) * 80 - elapsed * 5);
           setScore(result);
+          onResult(result);
           play('win');
           onReward(result);
         }
@@ -103,7 +104,7 @@ export default function MemoryGame({onBack, onReward, bestScore}: {onBack: () =>
     }, pair ? 280 : 420);
   }
 
-  const roundStars = done ? starsFor(score, 1) : starsFor(score, 3000);
+  const roundStars = done ? recordStars('memory',score) : 0;
   return <section className="mini-game memory-game">
     <header className="mini-game-header">
       <button className="mini-back" onClick={onBack}>{t.arcade.back}</button>

@@ -63,6 +63,20 @@ export function useArcadeProgress() {
     return () => window.removeEventListener('storage', sync);
   }, []);
 
+  const recordScore = useCallback((game: Game, score: number) => {
+    if (!activities.includes(game) || !Number.isSafeInteger(score) || score <= 0) return;
+    let previous = current.current;
+    if (!storageFailed.current) {
+      try { previous = loadProgress(); } catch {/* Keep the in-memory record. */}
+    }
+    if (score <= (previous.bestScores[game] ?? 0)) return;
+    const next = {...previous, bestScores: {...previous.bestScores, [game]: score}};
+    current.current = next;
+    try { localStorage.setItem(KEY, JSON.stringify({version: 1, ...next})); storageFailed.current = false; }
+    catch { storageFailed.current = true; }
+    setProgress(next);
+  }, []);
+
   const rewardTickets = useCallback((amount: number, game: Game, score?: number) => {
     if (!Number.isSafeInteger(amount) || amount <= 0 || !activities.includes(game)) return;
     let previous = current.current;
@@ -105,5 +119,5 @@ export function useArcadeProgress() {
     return true;
   }, []);
 
-  return {...progress, rewardTickets, spendTickets};
+  return {...progress, rewardTickets, spendTickets, recordScore};
 }
