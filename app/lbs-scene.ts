@@ -175,15 +175,15 @@ export function createLbsScene(scene:THREE.Scene){
   const leftCenter=centerpiece(-8,3.5),rightCenter=centerpiece(8,3.5);registerTask('table-left',()=>{leftCenter.visible=true;},()=>{leftCenter.visible=false;});registerTask('table-right',()=>{rightCenter.visible=true;},()=>{rightCenter.visible=false;});
   const garlandMaterial=new THREE.MeshStandardMaterial({color:'#715c3b',emissive:'#000000',emissiveIntensity:0});materials.set('garland-special',garlandMaterial);const garlandBulbs:THREE.Mesh[]=[];for(let x=-11;x<=11;x+=1.4){const bulb=mesh(preau,new THREE.SphereGeometry(.11,10,8),garlandMaterial,x,4.35,-9.55);garlandBulbs.push(bulb);}registerTask('garland',()=>{garlandMaterial.color.set('#f4c76f');garlandMaterial.emissive.set('#e99634');garlandMaterial.emissiveIntensity=1.8;},()=>{garlandMaterial.color.set('#715c3b');garlandMaterial.emissive.set('#000');garlandMaterial.emissiveIntensity=0;});
 
-  // GRANDE SALLE — 80 rows of individual chairs, five on each side.
+  // GRANDE SALLE — 80 rows of individual chairs, four on each side.
   const hall=group('hall');tiledFloor(hall,'#4d4f4e',HALL_WIDTH,100,40);
-  box(hall,HALL_WIDTH,5.8,.35,mats.wall,0,2.9,-10);box(hall,.35,5.8,100,mats.wall,-11,2.9,40);box(hall,.35,5.8,100,mats.wall,11,2.9,40);
-  box(hall,10.5,.18,2.8,'#6f333a',0,-.01,-8.25);
-  box(hall,2.6,.025,96,'#8c2532',0,.02,40);box(hall,9,3.2,.14,'#f8f7f1',0,2.9,-9.78);box(hall,9.4,.15,.22,mats.dark,0,4.53,-9.64);sign(hall,'GRANDE SALLE','CONFÉRENCE · R+1',7.5,.8,0,5.15,-9.76,'#e9e6dd',mats.navy);
+  box(hall,HALL_WIDTH,5.8,.35,mats.wall,0,2.9,-10);box(hall,.35,5.8,100,mats.wall,-5.7,2.9,40);box(hall,.35,5.8,100,mats.wall,5.7,2.9,40);
+  box(hall,7.5,.18,2.8,'#6f333a',0,-.01,-8.25);
+  box(hall,2.6,.025,96,'#8c2532',0,.02,40);box(hall,7,3.2,.14,'#f8f7f1',0,2.9,-9.78);box(hall,7.4,.15,.22,mats.dark,0,4.53,-9.64);sign(hall,'GRANDE SALLE','CONFÉRENCE · R+1',6.5,.8,0,5.15,-9.76,'#e9e6dd',mats.navy);
   sign(hall,'SORTIE','RETOUR AU CAMPUS',3.2,.55,0,2.2,89.5).rotation.y=Math.PI;
   const chairCount=HALL_SEATS.rows*HALL_SEATS.perSide*2;
   const chairPositions:THREE.Vector3[]=[];
-  for(let row=0;row<HALL_SEATS.rows;row++)for(const side of [-1,1])for(let col=0;col<HALL_SEATS.perSide;col++)chairPositions.push(new THREE.Vector3(side*(2.1+col*1.3),0,HALL_SEATS.firstZ+row*HALL_SEATS.rowPitch));
+  for(let row=0;row<HALL_SEATS.rows;row++)for(const side of [-1,1])for(let col=0;col<HALL_SEATS.perSide;col++)chairPositions.push(new THREE.Vector3(side*(1.6+col*1.1),0,HALL_SEATS.firstZ+row*HALL_SEATS.rowPitch));
   function hallChairPart(name:string,geometry:THREE.BufferGeometry,color:string,y:number,xOffset=0,zOffset=0){
     const parts=new THREE.InstancedMesh(geometry,mat(color),chairCount);parts.name=name;const transform=new THREE.Matrix4();
     chairPositions.forEach((position,index)=>{transform.makeTranslation(position.x+xOffset,y,position.z+zOffset);parts.setMatrixAt(index,transform);});
@@ -194,10 +194,10 @@ export function createLbsScene(scene:THREE.Scene){
   hallChairPart('hall-chair-backs',new THREE.BoxGeometry(.78,.7,.1),'#8f2636',.94,0,.32);
   hallChairPart('hall-chair-frames',new THREE.BoxGeometry(.8,.05,.7),mats.gold,.47);
   for(const x of [-.31,.31])for(const z of [-.25,.25])hallChairPart(`hall-chair-legs-${x}-${z}`,new THREE.BoxGeometry(.055,.51,.055),mats.gold,.255,x,z);
-  for(const x of [-8.5,-3.2,3.2,8.5])for(let z=0;z<90;z+=12)fluorescent(hall,x,z);for(let z=-5;z<90;z+=10){box(hall,.16,3.5,2.5,'#6f7474',-10.72,2.3,z);box(hall,.16,3.5,2.5,'#6f7474',10.72,2.3,z);}for(const x of [-8.5,8.5])box(hall,2.4,.65,.5,'#f2eee4',x,4.7,-9.3);
+  for(const x of [-3.7,3.7])for(let z=0;z<90;z+=12)fluorescent(hall,x,z);for(let z=-5;z<90;z+=10){box(hall,.16,3.5,2.5,'#6f7474',-5.42,2.3,z);box(hall,.16,3.5,2.5,'#6f7474',5.42,2.3,z);}for(const x of [-4.2,4.2])box(hall,1.5,.65,.5,'#f2eee4',x,4.7,-9.3);
   box(hall,1.1,1.1,.55,mats.wood,-3.8,.57,-7.8);questBeacon(hall,'hall',0,-7.4,'mic');
-  festiveTrim(hall,15,5.6,-9.15);
-  const breakerLight=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:'#9e3434',emissive:'#4a0000',emissiveIntensity:.5}));breakerLight.position.set(-10.55,2.2,-7.6);hall.add(breakerLight);
+  festiveTrim(hall,9,5.6,-9.15);
+  const breakerLight=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:'#9e3434',emissive:'#4a0000',emissiveIntensity:.5}));breakerLight.position.set(-5.25,2.2,-7.6);hall.add(breakerLight);
   const projectorLight=new THREE.PointLight('#b9d8ff',0,9);projectorLight.position.set(0,3,-7.5);hall.add(projectorLight);
   const soundRings=new THREE.Group();soundRings.position.set(0,1.1,-7.4);hall.add(soundRings);for(let i=0;i<3;i++){const r=mesh(soundRings,new THREE.TorusGeometry(.24+i*.12,.025,6,20,Math.PI),mat('#f2ca87'),0,i*.14,0);r.rotation.z=Math.PI/2;}
   const welcome=sign(hall,'BIENVENUE','LA VEILLÉE DE NOËL COMMENCE',8,1.15,0,3,-9.56,'#173f57','#f2ca87');

@@ -2,8 +2,8 @@ import type {Obstacle, Point} from './movement';
 
 export type ZoneId='facade'|'library'|'preau'|'hall';
 export type ZoneLayout={id:ZoneId;spawn:Point;target:Point;obstacles:Obstacle[];bounds?:{minX:number;maxX:number;minZ:number;maxZ:number};exitZ?:number};
-export const HALL_SEATS={rows:80,perSide:5,rowPitch:1.08,firstZ:-1.8} as const;
-export const HALL_WIDTH=22;
+export const HALL_SEATS={rows:80,perSide:4,rowPitch:1.08,firstZ:-1.8} as const;
+export const HALL_WIDTH=11.4;
 export type MissionStep={id:MissionId;zone:ZoneId;position:Point};
 
 const roomWalls:Obstacle[]=[
@@ -22,9 +22,9 @@ export const ZONE_LAYOUTS:Record<ZoneId,ZoneLayout>={
     {x:-8,z:-1.5,w:4.3,d:2.2},{x:0,z:-1.5,w:4.3,d:2.2},{x:8,z:-1.5,w:4.3,d:2.2},
     {x:-8,z:3.5,w:4.3,d:2.2},{x:0,z:3.5,w:4.3,d:2.2},{x:8,z:3.5,w:4.3,d:2.2},
   ]},
-  hall:{id:'hall',spawn:{x:0,z:5},target:{x:0,z:-7.4},exitZ:89.15,bounds:{minX:-10.5,maxX:10.5,minZ:-9.5,maxZ:89.5},obstacles:[
-    {x:0,z:-10,w:HALL_WIDTH,d:.5},{x:-11,z:40,w:.5,d:100},{x:11,z:40,w:.5,d:100},
-    {x:-4.7,z:40.86,w:6.8,d:86.3},{x:4.7,z:40.86,w:6.8,d:86.3},
+  hall:{id:'hall',spawn:{x:0,z:5},target:{x:0,z:-7.4},exitZ:89.15,bounds:{minX:-5.2,maxX:5.2,minZ:-9.5,maxZ:89.5},obstacles:[
+    {x:0,z:-10,w:HALL_WIDTH,d:.5},{x:-5.7,z:40,w:.5,d:100},{x:5.7,z:40,w:.5,d:100},
+    {x:-3.25,z:40.86,w:4.2,d:86.3},{x:3.25,z:40.86,w:4.2,d:86.3},
   ]},
 };
 
@@ -37,7 +37,7 @@ export const MISSION_STEPS=[
   {id:'table-left',zone:'preau',position:{x:-8,z:1.7}},
   {id:'table-right',zone:'preau',position:{x:8,z:1.7}},
   {id:'garland',zone:'preau',position:{x:0,z:-7.8}},
-  {id:'breaker',zone:'hall',position:{x:-9,z:-7.6}},
+  {id:'breaker',zone:'hall',position:{x:-4.15,z:-7.6}},
   {id:'projector',zone:'hall',position:{x:-4,z:-7.4}},
   {id:'microphone',zone:'hall',position:{x:0,z:-7.4}},
   {id:'open-doors',zone:'hall',position:{x:4,z:-7.4}},
