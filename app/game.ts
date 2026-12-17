@@ -21,8 +21,10 @@ export type RemotePeer={id:string;name:string;x:number;z:number;rot:number;color
 export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:GameState)=>void,mission?:{initialStep:number;onProgress:(step:number)=>void;collected?:ZoneId[];onGift?:(zones:ZoneId[])=>void;onCue?:(cue:'dash'|'interact'|'gift')=>void;onPose?:(pose:{x:number;z:number;rot:number})=>void}){
  const compactDisplay=window.matchMedia('(pointer: coarse)').matches;
  const underTest=navigator.webdriver;
- const renderer=new THREE.WebGLRenderer({antialias:!underTest,powerPreference:underTest?'low-power':'default'});
- renderer.setPixelRatio(underTest?1:Math.min(devicePixelRatio,compactDisplay?1.25:1.5));
+ const renderer=new THREE.WebGLRenderer({antialias:!underTest&&!compactDisplay,powerPreference:underTest?'low-power':'high-performance'});
+ const maxPixelRatio=underTest?1:Math.min(devicePixelRatio,compactDisplay?1.25:1.5);
+ let pixelRatio=maxPixelRatio;
+ renderer.setPixelRatio(pixelRatio);
  renderer.shadowMap.enabled=!underTest;
  if(!underTest)renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
@@ -53,7 +55,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  personMesh.count=0;personMesh.frustumCulled=false;scene.add(personMesh);
  let lastHonk=0;
  const campus=createLbsScene(scene),avatar=createCharacter(),player=avatar.root;scene.add(player);
- const remotes=new Map<string,{avatar:ReturnType<typeof createCharacter>;label:THREE.Sprite;name:string;x:number;z:number;rot:number;tx:number;tz:number;trot:number}>();
+ const remotes=new Map<string,{avatar:ReturnType<typeof createCharacter>;label:THREE.Sprite;name:string;appearance:string;x:number;z:number;rot:number;tx:number;tz:number;trot:number}>();
  function nameLabel(name:string){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
   const ctx=canvas.getContext('2d')!;ctx.fillStyle='#142b32';ctx.fillRect(0,0,256,64);ctx.fillStyle='#fff8ea';ctx.font='700 28px sans-serif';ctx.textAlign='center';ctx.fillText(name.slice(0,16),128,42);
@@ -62,16 +64,17 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  }
  function setPeers(list:RemotePeer[]){
   const seen=new Set(list.map(peer=>peer.id));
-  for(const [id,entry] of remotes)if(!seen.has(id)){entry.avatar.root.removeFromParent();const map=entry.label.material.map;map?.dispose();entry.label.material.dispose();remotes.delete(id);}
+  for(const [id,entry] of remotes)if(!seen.has(id)){entry.avatar.root.removeFromParent();const map=entry.label.material.map;map?.dispose();entry.label.material.dispose();entry.avatar.dispose();remotes.delete(id);}
   for(const peer of list){
    let entry=remotes.get(peer.id);
    if(!entry||entry.name!==peer.name){
-    entry?.avatar.root.removeFromParent();
+    if(entry){entry.avatar.root.removeFromParent();entry.label.material.map?.dispose();entry.label.material.dispose();entry.avatar.dispose();}
     const next=createCharacter();const label=nameLabel(peer.name);next.root.add(label);scene.add(next.root);
-    entry={avatar:next,label,name:peer.name,x:peer.x,z:peer.z,rot:peer.rot,tx:peer.x,tz:peer.z,trot:peer.rot};remotes.set(peer.id,entry);
+    entry={avatar:next,label,name:peer.name,appearance:'',x:peer.x,z:peer.z,rot:peer.rot,tx:peer.x,tz:peer.z,trot:peer.rot};remotes.set(peer.id,entry);
    }
    entry.tx=peer.x;entry.tz=peer.z;entry.trot=peer.rot;
-   entry.avatar.setAppearance({coat:peer.color,skin:peer.skin,hair:peer.hair,hairColor:peer.hairColor,bottom:peer.bottom,hat:peer.hat,accessory:peer.accessory});
+   const appearance=`${peer.color}|${peer.skin}|${peer.hair}|${peer.hairColor}|${peer.bottom}|${peer.hat}|${peer.accessory}`;
+   if(appearance!==entry.appearance){entry.avatar.setAppearance({coat:peer.color,skin:peer.skin,hair:peer.hair,hairColor:peer.hairColor,bottom:peer.bottom,hat:peer.hat,accessory:peer.accessory});entry.appearance=appearance;}
    entry.avatar.animate(.016,peer.emote?0:1.2,elapsed,input.preferences.reduced,peer.emote,false);
   }
  }
@@ -168,7 +171,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  for(const step of MISSION_STEPS.slice(0,stepIndex))campus.completeStep(step.id);
  goToZone(currentStep().zone);
  const clock=new THREE.Clock(),upAxis=new THREE.Vector3(0,1,0),cameraOffset=new THREE.Vector3();
- let heldFrame=false,doorLock=0,enteredDoor:typeof BUILDING_DOORS[number]|null=null;
+ let heldFrame=false,doorLock=0,enteredDoor:typeof BUILDING_DOORS[number]|null=null,frameBudget=0,frameSamples=0;
  function placeAt(x:number,z:number){player.position.set(x,groundHeight(x,z),z);follow.copy(player.position);}
  function crossDoor(next:ZoneId,x:number,z:number){if(!goToZone(next))return;placeAt(x,z);doorLock=performance.now()+700;}
  function animate(){
@@ -176,7 +179,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   // Slow software WebGL can take well over 40ms a frame. Catch up in fixed
   // steps so a guided walk still arrives in about real time, without one
   // huge step skipping a doorway.
-  const frameDt=Math.min(clock.getDelta(),.5);
+  const frameDt=Math.min(clock.getDelta(),.2);
   if(input.covered||document.hidden||renderer.getContext().isContextLost())return;
   if((input.paused||input.overview)&&heldFrame)return;
   const steps=Math.max(1,Math.round(frameDt/.05));
@@ -223,14 +226,14 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
     if(zone==='facade'){
      const door=BUILDING_DOORS.find(entry=>Math.hypot(player.position.x-entry.x,player.position.z-entry.z)<1.15);
      if(door){enteredDoor=door;crossDoor(door.zone,door.inside.x,door.inside.z);}
-    }else if(player.position.z>9.15){
+    }else if(player.position.z>(ZONE_LAYOUTS[zone].exitZ??9.15)){
      const back=enteredDoor??BUILDING_DOORS.find(entry=>entry.zone===zone)??BUILDING_DOORS[0];
      enteredDoor=null;crossDoor('facade',back.x,back.z+1.7);
     }
    }
   }
   if(!prefs.reduced){const sparkles=sparkleGeometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<sparkleCount;i++){let y=sparkles.getY(i)-frameDt*.2;if(y<0.6)y=8;sparkles.setY(i,y);}sparkles.needsUpdate=true;}
-  if(!input.paused&&!input.overview){
+  if(zone==='facade'&&!input.paused&&!input.overview){
   const flow=traffic.step(frameDt,player.position,(input.lomeMinutes??new Date().getUTCHours()*60+new Date().getUTCMinutes()));
   const dummy=new THREE.Object3D();
   const counts={zem:0,car:0,taxi:0,bus:0};
@@ -311,6 +314,8 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);
    camera.lookAt(follow.x-(preau?0:indoor?0:6.4),preau?1.35:indoor?1.55:1.15,follow.z-(preau?.35:indoor?1.1:2.4));
   }camera.updateProjectionMatrix();camera.updateMatrixWorld();renderer.render(scene,camera);
+  // Adapt resolution slowly to sustained frame cost; avoid oscillation from a single long frame.
+  if(!underTest&&!still&&frameDt<.15){frameBudget+=frameDt;frameSamples++;if(frameSamples>=90){const average=frameBudget/frameSamples;const next=average>.031?Math.max(.8,pixelRatio-.15):average<.019?Math.min(maxPixelRatio,pixelRatio+.1):pixelRatio;if(next!==pixelRatio){pixelRatio=next;renderer.setPixelRatio(pixelRatio);renderer.setSize(viewW,viewH,false);}frameBudget=0;frameSamples=0;}}
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
   canvas.dataset.zone=zone;
   heldFrame=!!(input.paused||input.overview);

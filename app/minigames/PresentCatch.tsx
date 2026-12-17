@@ -38,7 +38,7 @@ export default function PresentCatch({onBack, onReward, onResult}: {onBack: () =
     let nextId = 1;
     live.current = [];
     function loop(now: number) {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.12, (now - last) / 1000);
       last = now;
       remain -= dt;
       const rush = 1 + (ROUND_SECONDS - remain) / 8;

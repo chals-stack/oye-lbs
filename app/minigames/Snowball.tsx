@@ -54,7 +54,7 @@ export default function Snowball({onBack, onReward, onResult}: {onBack: () => vo
       }).catch(() => setBoard([]));
     }
     function loop(now: number) {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.12, (now - last) / 1000);
       last = now;
       remain -= dt;
       const rush = 1 + (ROUND_SECONDS - remain) / ROUND_SECONDS;

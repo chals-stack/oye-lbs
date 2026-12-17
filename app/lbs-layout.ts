@@ -1,7 +1,7 @@
 import type {Obstacle, Point} from './movement';
 
 export type ZoneId='facade'|'library'|'preau'|'hall';
-export type ZoneLayout={id:ZoneId;spawn:Point;target:Point;obstacles:Obstacle[];bounds?:{minX:number;maxX:number;minZ:number;maxZ:number}};
+export type ZoneLayout={id:ZoneId;spawn:Point;target:Point;obstacles:Obstacle[];bounds?:{minX:number;maxX:number;minZ:number;maxZ:number};exitZ?:number};
 export const HALL_SEATS={rows:80,perSide:5,rowPitch:1.08,firstZ:-1.8} as const;
 export type MissionStep={id:MissionId;zone:ZoneId;position:Point};
 
@@ -21,7 +21,7 @@ export const ZONE_LAYOUTS:Record<ZoneId,ZoneLayout>={
     {x:-8,z:-1.5,w:4.3,d:2.2},{x:0,z:-1.5,w:4.3,d:2.2},{x:8,z:-1.5,w:4.3,d:2.2},
     {x:-8,z:3.5,w:4.3,d:2.2},{x:0,z:3.5,w:4.3,d:2.2},{x:8,z:3.5,w:4.3,d:2.2},
   ]},
-  hall:{id:'hall',spawn:{x:0,z:5},target:{x:0,z:-7.4},bounds:{minX:-14.5,maxX:14.5,minZ:-9.5,maxZ:89.5},obstacles:[
+  hall:{id:'hall',spawn:{x:0,z:5},target:{x:0,z:-7.4},exitZ:89.15,bounds:{minX:-14.5,maxX:14.5,minZ:-9.5,maxZ:89.5},obstacles:[
     {x:0,z:-10,w:30,d:.5},{x:-15,z:40,w:.5,d:100},{x:15,z:40,w:.5,d:100},
     {x:-4.05,z:40.86,w:5.4,d:86.3},{x:4.05,z:40.86,w:5.4,d:86.3},
   ]},

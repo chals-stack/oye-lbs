@@ -30,6 +30,13 @@ test('direct route, invalid destination and campus boundaries',()=>{
   expect(findRoute({x:0,z:0},{x:23,z:0},[])).toEqual([]);
   expect(findRoute({x:0,z:0},{x:5,z:0},[{x:5,z:0,w:3,d:3}])).toEqual([]);
 });
+test('the full lecture hall aisle stays playable before its rear exit',()=>{
+  const hall=ZONE_LAYOUTS.hall;
+  expect(hall.exitZ).toBeGreaterThan(85);
+  expect(findRoute(hall.spawn,{x:0,z:88},hall.obstacles,hall.bounds)).toEqual([{x:0,z:88}]);
+  expect(isWalkable(0,88,hall.obstacles,hall.bounds)).toBe(true);
+  expect(isWalkable(3,45,hall.obstacles,hall.bounds)).toBe(false);
+});
 test('dash recharge is measured on the wall clock, not the frame step',()=>{
   const timing=beginDash(1_000);
   expect(timing.until-1_000).toBe(650);

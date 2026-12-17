@@ -81,7 +81,7 @@ export default function GiftDrop({onBack,onReward,onResult}:{onBack:()=>void;onR
    for(const d of g.drops){const x=d.x*w,y=d.y*h,size=Math.max(22,w*.035);ctx.save();ctx.translate(x,y);ctx.rotate(d.spin*.15);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${size}px sans-serif`;ctx.fillText(d.kind==='gift'?'🎁':d.kind==='star'?'⭐':'⚫',0,0);ctx.restore();}
    const bx=g.basket*w,by=h*.87,bw=w*BASKET_WIDTH,bh=42;ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(bx-bw/2+5,by+8,bw,bh);ctx.fillStyle='#c94e40';ctx.beginPath();ctx.moveTo(bx-bw/2,by);ctx.lineTo(bx+bw/2,by);ctx.lineTo(bx+bw*.38,by+bh);ctx.lineTo(bx-bw*.38,by+bh);ctx.closePath();ctx.fill();ctx.strokeStyle='#f1c76d';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 14px sans-serif';ctx.textAlign='center';ctx.fillText('LBS',bx,by+27);
   }
-  function loop(now:number){const dt=Math.min(.04,(now-last)/1000);last=now;update(dt);draw();if(now-lastUi>100){lastUi=now;sync();}frame=requestAnimationFrame(loop);}frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[sync]);
+  function loop(now:number){let remaining=Math.min(.12,Math.max(0,(now-last)/1000));last=now;while(remaining>0){const dt=Math.min(.025,remaining);update(dt);remaining-=dt;}draw();if(now-lastUi>100){lastUi=now;sync();}frame=requestAnimationFrame(loop);}frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[sync]);
  function point(event:React.PointerEvent<HTMLCanvasElement>){
   if(game.current.phase!=='playing')return;
   const {left,width}=event.currentTarget.getBoundingClientRect();

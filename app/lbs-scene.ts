@@ -175,7 +175,7 @@ export function createLbsScene(scene:THREE.Scene){
   function hallSeatPart(name:string,geometry:THREE.BufferGeometry,color:string,y:number,zOffset=0){
     const seats=new THREE.InstancedMesh(geometry,mat(color),seatCount);seats.name=name;const transform=new THREE.Matrix4();
     seatPositions.forEach((position,index)=>{transform.makeTranslation(position.x,y,position.z+zOffset);seats.setMatrixAt(index,transform);});
-    seats.instanceMatrix.needsUpdate=true;seats.castShadow=true;seats.receiveShadow=true;hall.add(seats);
+    seats.instanceMatrix.needsUpdate=true;seats.castShadow=false;seats.receiveShadow=true;hall.add(seats);
   }
   hallSeatPart('hall-seat-cushions',new THREE.BoxGeometry(.78,.12,.68),'#8f2636',.55);
   // Seat backs are behind the occupant (+z), so every seat faces the screen at -z.

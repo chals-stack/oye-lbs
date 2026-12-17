@@ -198,6 +198,7 @@ export function createCharacter() {
 
   return {
     root,
+    dispose(){const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();root.traverse(node=>{if(node instanceof THREE.Mesh){geometries.add(node.geometry);(Array.isArray(node.material)?node.material:[node.material]).forEach(material=>materials.add(material));}});geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>material.dispose());},
     setColor(color: string) { top.color.set(color); },
     setAppearance(appearance: Partial<CharacterAppearance>) {
       if (appearance.coat) top.color.set(appearance.coat);
