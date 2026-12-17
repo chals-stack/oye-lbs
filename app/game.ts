@@ -86,7 +86,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   const ribbon=new THREE.Mesh(new THREE.BoxGeometry(.09,.395,.44),new THREE.MeshStandardMaterial({color:'#f7dfaa',metalness:.3,roughness:.45}));ribbon.position.y=.24;
   const bow=new THREE.Mesh(new THREE.TorusGeometry(.12,.035,6,14),ribbon.material);bow.position.y=.49;bow.rotation.x=Math.PI/2;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.28,16),new THREE.MeshBasicMaterial({color:'#1c2a30',transparent:true,opacity:.28,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;
-  gift.add(box,ribbon,bow,shadow);gift.position.set(point.x,groundHeight(point.x,point.z),point.z);scene.add(gift);giftObjects[id]=gift;
+  gift.add(box,ribbon,bow,shadow);gift.position.set(point.x,id==='facade'?groundHeight(point.x,point.z):0,point.z);scene.add(gift);giftObjects[id]=gift;
  }
  const contact=new THREE.Mesh(new THREE.CircleGeometry(.42,20),new THREE.MeshBasicMaterial({color:'#1a2830',transparent:true,opacity:.35,depthWrite:false}));contact.rotation.x=-Math.PI/2;scene.add(contact);
  const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.56,40),new THREE.MeshBasicMaterial({color:'#f2ca87',side:THREE.DoubleSide,transparent:true,opacity:.82}));ring.rotation.x=-Math.PI/2;ring.position.y=.015;scene.add(ring);
@@ -101,10 +101,11 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  });
  const velocity=new THREE.Vector3(),desired=new THREE.Vector3(),follow=new THREE.Vector3();
  let zone:ZoneId='facade',stepIndex=0,canInteract=false,route:Point[]=[],guiding=false,held=false,pointerId:number|null=null,lastMode=input.preferences.mode,previousAppearance='',frame=0,elapsed=0,lastPlan=0,cameraYaw=0,dashUntil=0,dashReadyAt=0,dashReady=true,dashTimer=0,lastPose=0;
+ const floorY=(x:number,z:number)=>zone==='facade'?groundHeight(x,z):0;
  const pointer=new THREE.Vector2(),ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
  const currentStep=()=>MISSION_STEPS[Math.min(stepIndex,MISSION_STEPS.length-1)];
  const state=()=>{const done=stepIndex>=MISSION_STEPS.length;onState({zone,stepIndex,totalSteps:MISSION_STEPS.length,stepId:done?null:currentStep().id,canInteract,completed:done,unlocked:unlockedZones(stepIndex),guiding,dashReady,gifts:collected.size,giftHere:!collected.has(zone)});};
- function syncObjective(){const step=currentStep(),done=stepIndex>=MISSION_STEPS.length;objective.visible=!done&&step.zone===zone;if(!done)objective.position.set(step.position.x,groundHeight(step.position.x,step.position.z)+.04,step.position.z);for(const id of Object.keys(campus.quests) as ZoneId[])campus.quests[id].visible=false;}
+ function syncObjective(){const step=currentStep(),done=stepIndex>=MISSION_STEPS.length;objective.visible=!done&&step.zone===zone;if(!done)objective.position.set(step.position.x,floorY(step.position.x,step.position.z)+.04,step.position.z);for(const id of Object.keys(campus.quests) as ZoneId[])campus.quests[id].visible=false;}
  function interact(){if(input.paused||input.overview||!canInteract||stepIndex>=MISSION_STEPS.length)return;clearRoute();campus.completeStep(currentStep().id);stepIndex++;mission?.onProgress(stepIndex);mission?.onCue?.('interact');canInteract=false;syncObjective();state();}
  function clearRoute(){
   route=[];
@@ -154,7 +155,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  function up(e:KeyboardEvent){input.keys.delete(e.key.toLowerCase());}
  const visibility=()=>{if(document.hidden)stop();};window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',stop);document.addEventListener('visibilitychange',visibility);
  let viewW=0,viewH=0;const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h||(w===viewW&&h===viewH))return;viewW=w;viewH=h;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
- function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);for(const id of Object.keys(giftObjects) as ZoneId[])giftObjects[id].visible=id===next&&!collected.has(id);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,groundHeight(spawn.x,spawn.z),spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#c3cdd2':'#c9b7a4');scene.fog=new THREE.Fog(interior?'#c3cdd2':'#d7c4b0',interior?32:28,next==='hall'?135:interior?70:110);sparkle.visible=!interior;personMesh.visible=!interior;Object.values(vehicleMeshes).forEach(mesh=>{mesh.visible=!interior;});brakes.visible=!interior;syncObjective();state();return true;}
+ function goToZone(next:ZoneId){if(!unlockedZones(stepIndex).includes(next))return false;stop();canInteract=false;zone=next;campus.setZone(next);for(const id of Object.keys(giftObjects) as ZoneId[])giftObjects[id].visible=id===next&&!collected.has(id);const spawn=ZONE_LAYOUTS[next].spawn;player.position.set(spawn.x,floorY(spawn.x,spawn.z),spawn.z);player.rotation.y=Math.PI;follow.copy(player.position);const interior=next!=='facade';scene.background=new THREE.Color(interior?'#c3cdd2':'#c9b7a4');scene.fog=new THREE.Fog(interior?'#c3cdd2':'#d7c4b0',interior?32:28,next==='hall'?135:interior?70:110);sparkle.visible=!interior;personMesh.visible=!interior;Object.values(vehicleMeshes).forEach(mesh=>{mesh.visible=!interior;});brakes.visible=!interior;syncObjective();state();return true;}
  function reset(){campus.resetTasks();stepIndex=0;mission?.onProgress(0);canInteract=false;goToZone('facade');}
  function rotateCamera(direction:number){cameraYaw+=direction*Math.PI/2;stop();}
  function goToObjective(){
@@ -172,7 +173,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
  goToZone(currentStep().zone);
  const clock=new THREE.Clock(),upAxis=new THREE.Vector3(0,1,0),cameraOffset=new THREE.Vector3();
  let heldFrame=false,doorLock=0,enteredDoor:typeof BUILDING_DOORS[number]|null=null,frameBudget=0,frameSamples=0;
- function placeAt(x:number,z:number){player.position.set(x,groundHeight(x,z),z);follow.copy(player.position);}
+ function placeAt(x:number,z:number){player.position.set(x,floorY(x,z),z);follow.copy(player.position);}
  function crossDoor(next:ZoneId,x:number,z:number){if(!goToZone(next))return;placeAt(x,z);doorLock=performance.now()+700;}
  function animate(){
   frame=requestAnimationFrame(animate);
@@ -204,7 +205,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
     const fraction=distance===0?1:Math.min(1,speed*dt/distance);
     const nx=beforeX+dx*fraction,nz=beforeZ+dz*fraction;
      if(isWalkable(nx,nz,obstacles,ZONE_LAYOUTS[zone].bounds)){
-     player.position.set(nx,groundHeight(nx,nz),nz);
+     player.position.set(nx,floorY(nx,nz),nz);
      if(fraction===1){route.shift();if(!route.length)clearRoute();}
     }else clearRoute();
     velocity.set(0,0,0);
@@ -213,7 +214,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
     const nx=beforeX+velocity.x*dt,nz=beforeZ+velocity.z*dt;
     if(isWalkable(nx,beforeZ,obstacles,ZONE_LAYOUTS[zone].bounds))player.position.x=nx;else velocity.x=0;
     if(isWalkable(player.position.x,nz,obstacles,ZONE_LAYOUTS[zone].bounds))player.position.z=nz;else velocity.z=0;
-    player.position.y=groundHeight(player.position.x,player.position.z);
+    player.position.y=floorY(player.position.x,player.position.z);
    }
    const actualX=player.position.x-beforeX,actualZ=player.position.z-beforeZ,moving=Math.hypot(actualX,actualZ)/Math.max(dt,.0001);
    if(!collected.has(zone)){const gift=ZONE_LAYOUTS[zone].target;if(Math.hypot(player.position.x-gift.x,player.position.z-gift.z)<.85){collected.add(zone);giftObjects[zone].visible=false;mission?.onGift?.([...collected]);mission?.onCue?.('gift');state();}}
@@ -289,7 +290,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    entry.x+=(entry.tx-entry.x)*blend;entry.z+=(entry.tz-entry.z)*blend;
    const turn=Math.atan2(Math.sin(entry.trot-entry.rot),Math.cos(entry.trot-entry.rot));
    entry.rot+=turn*blend;
-   entry.avatar.root.position.set(entry.x,groundHeight(entry.x,entry.z),entry.z);
+   entry.avatar.root.position.set(entry.x,floorY(entry.x,entry.z),entry.z);
    entry.avatar.root.rotation.y=entry.rot;
   }
   contact.position.set(player.position.x,player.position.y+.03,player.position.z);
@@ -308,8 +309,8 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
    const indoor=zone!=='facade',preau=zone==='preau';
    const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:4.4+(prefs.zoom-14)*.1;
    const height=preau?5.2:indoor?7.2:2.65+(prefs.zoom-14)*.03;
-   const baseX=preau?.1:indoor?.23:.42,baseZ=preau?.58:indoor?.76:.74;
-   camera.fov=indoor?48:62;
+   const baseX=preau?.1:zone==='hall'?.12:indoor?.23:.42,baseZ=preau?.58:indoor?.76:.74;
+   camera.fov=zone==='hall'?55:indoor?48:62;
    cameraOffset.set(distance*baseX,0,distance*baseZ).applyAxisAngle(upAxis,cameraYaw);
    camera.position.set(follow.x+cameraOffset.x,height,follow.z+cameraOffset.z);
    camera.lookAt(follow.x-(preau?0:indoor?0:6.4),preau?1.35:indoor?1.55:1.15,follow.z-(preau?.35:indoor?1.1:2.4));
