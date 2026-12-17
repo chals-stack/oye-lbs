@@ -69,3 +69,49 @@
 @media(max-width:720px){.village-snow{display:none}.arcade-hub.standalone{padding-top:18px}.countdown{min-width:64px;padding:6px}.countdown b{font-size:15px}.countdown small{font-size:12px}.village-grid .game-card{min-height:270px}.memory-card-art{grid-template-columns:repeat(4,42px)}.memory-card-art i{width:42px;height:50px;font-size:19px}.memory-layout{display:flex;flex-direction:column;justify-content:flex-start;padding:14px;gap:12px}.memory-copy{width:100%}.memory-copy h3{font-size:22px;margin:4px 0}.memory-copy>p{display:none}.memory-stats{position:absolute;right:12px;top:76px;margin:0}.memory-stats span{padding:6px}.memory-stats small{font-size:12px}.memory-stats strong{font-size:12px}.memory-board{width:min(calc(100vw - 28px),calc(100dvh - 205px));gap:6px}.memory-board button,.memory-back,.memory-face{border-radius:10px}.drop-hud{top:9px}.drop-controls{bottom:max(12px,env(safe-area-inset-bottom));gap:90px}}
 .campus-activity{position:absolute;right:20px;top:205px;display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:15px;text-align:left;border:1px solid #f2ca8755}.campus-activity:hover{background:#25454d}.campus-activity small,.campus-activity strong{display:block}.campus-activity small{font-size:10px;color:#f2ca87}.campus-activity strong{font-size:13px}.campus-activity>span:first-child{font-size:20px}.campus-activity>span:last-child{color:#f2ca87}
 @media(max-width:600px){.campus-activity{top:auto;bottom:103px;right:12px;padding:8px;gap:6px}.campus-activity strong{font-size:11px}}
+
+/* Visual system: warmer surfaces, quieter depth, and deliberate interaction feedback. */
+.game{background:#172c30}
+.panel,.online-panel{background:linear-gradient(155deg,#193036ed,#102228f2);border:1px solid #eed5a52e;box-shadow:0 12px 32px #0612194d,inset 0 1px #ffffff12;backdrop-filter:blur(8px)}
+.brand{box-shadow:0 12px 32px #06121961,inset 0 1px #ffffff17}
+.mission{border-left:2px solid #e4b86666}
+.zone-nav{box-shadow:0 10px 28px #0716196b}
+.zone-nav button[aria-current=page]{background:linear-gradient(120deg,#bb514137,#ecc7771d);box-shadow:inset 0 0 0 1px #efd0927a}
+.settings-dialog{background:linear-gradient(145deg,#1b3439,#0f222a 70%);box-shadow:0 35px 95px #000a,inset 0 1px #ffffff1e}
+.settings-dialog fieldset{padding-bottom:15px;border-bottom:1px solid #ffffff13}
+.arcade-overlay{background:radial-gradient(ellipse at 75% 0,#27484c 0,transparent 44%),radial-gradient(ellipse at 0 78%,#45272c 0,transparent 40%),#09191f}
+.arcade-header h2{text-shadow:0 5px 26px #020d1585}
+.arcade-passport,.arcade-arena-link{box-shadow:0 10px 30px #0003,inset 0 1px #ffffff12}
+.village-grid .game-card{border-color:#f5ddab33;box-shadow:0 17px 32px #010b1259,inset 0 1px #ffffff1a;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.village-grid .game-card:hover,.village-grid .game-card:focus-visible{transform:translateY(-4px);border-color:#f5d28b96;box-shadow:0 26px 44px #010b127d,0 0 0 1px #f5d28b25}
+.village-grid .game-card:active{transform:translateY(0) scale(.99)}
+.village-grid .game-card>.arcade-card-art:after{background:linear-gradient(transparent,#162e39 96%)}
+.village-grid .game-card strong{transition:background .18s ease,color .18s ease}
+.village-grid .game-card:hover strong{background:#f2ca87;color:#192b2e}
+.mini-game{background:radial-gradient(circle at 70% 20%,#29464a 0,transparent 42%),#0e2129}
+.mini-game-header{background:linear-gradient(180deg,#19343b,#102830);box-shadow:0 8px 24px #0003;border-bottom-color:#e9d4a431}
+.mini-back,.mini-restart,.ride-controls button,.drop-controls button{box-shadow:inset 0 1px #ffffff22,0 9px 20px #0004;transition:transform .16s ease,background .16s ease}
+.mini-back:hover,.mini-restart:hover,.ride-controls button:hover,.drop-controls button:hover{background:#345159;transform:translateY(-2px)}
+.round-card,.mini-result>div,.ride-overlay{background:linear-gradient(145deg,#25454a,#142b33);border:1px solid #f1d6a249;box-shadow:0 30px 70px #0008,inset 0 1px #ffffff20}
+.round-card{padding:clamp(22px,3vw,34px)}
+.match-game{background:radial-gradient(circle at 75% 40%,#355856,#0c1d25 62%)}
+.match-board{background:linear-gradient(145deg,#21373c,#0c1d25);border:1px solid #f1d6a23d;box-shadow:0 25px 55px #0007,inset 0 2px #ffffff17}
+.match-cell{background:radial-gradient(circle at 32% 24%,color-mix(in srgb,var(--gem) 56%,white),color-mix(in srgb,var(--gem) 58%,#142b32) 70%);border:1px solid #ffffff57;box-shadow:inset 0 2px #ffffff44,inset 0 -7px #07151d56,0 5px 9px #0005}
+.match-cell span{filter:drop-shadow(0 2px 2px #0518207a)}
+.match-cell[aria-selected=true]{outline-color:#ffe4a5;box-shadow:0 0 0 6px #f2ca8736,0 8px 16px #0007}
+.memory-game{background:radial-gradient(circle at 25% 18%,#6b4c65,#11262b 58%)}
+.memory-board button{box-shadow:0 8px 15px #0005,inset 0 1px #ffffffa0}
+.memory-back{background:linear-gradient(135deg,#9b3c55,#d27566);border:2px solid #f5d8a8;box-shadow:inset 0 0 0 5px #ffffff18}
+.memory-face{background:radial-gradient(circle at 36% 22%,#fffdf0,#e5d8be 78%);border:2px solid #f7e7c4}
+.snow-field,.catch-field{background:radial-gradient(circle at 82% 17%,#f9f5d4 0,transparent 22%),linear-gradient(165deg,#7caabd,#cfdee0 50%,#e6e2d3);border:1px solid #edf8f36b;box-shadow:0 28px 60px #0006,inset 0 -16px #ffffff38}
+.snow-field:before,.catch-field:before{content:'';position:absolute;pointer-events:none;inset:50% 0 0;background:linear-gradient(transparent,#f1f0de 90%);opacity:.5}
+.snow-target,.catch-present{border:2px solid #fff5d4;background:linear-gradient(155deg,#fffef1,#e9dbc1);box-shadow:0 9px 0 #c1b18f,0 17px 22px #1a334344;transition:transform .14s ease,box-shadow .14s ease}
+.snow-target:hover,.catch-present:hover{transform:translate(-50%,-54%);box-shadow:0 13px 0 #c1b18f,0 21px 24px #1a334344}
+.ride-hud,.drop-hud{background:#10252be8;border-color:#f6d79c6b;box-shadow:0 10px 26px #0006,inset 0 1px #ffffff1e}
+@media(max-width:720px){.panel,.online-panel{backdrop-filter:none}.village-grid .game-card:hover{transform:none}.mini-game-header{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.village-grid .game-card,.village-grid .game-card strong,.mini-back,.mini-restart,.ride-controls button,.drop-controls button,.snow-target,.catch-present{transition:none!important}}
+.snow-target,.catch-present{display:grid;place-items:center;width:76px;height:64px;padding:8px}
+.snow-target svg,.catch-present svg{display:block;width:44px;height:44px;filter:drop-shadow(0 4px 4px #42351f5e)}
+.catch-present{background:linear-gradient(155deg,#fff7db,#ded0af)}
+.snow-target{background:linear-gradient(155deg,#f8faf1,#d0e0dd)}
+@media(max-width:600px){.snow-target,.catch-present{width:62px;height:56px}.snow-target svg,.catch-present svg{width:38px;height:38px}}

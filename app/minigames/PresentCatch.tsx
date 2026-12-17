@@ -5,6 +5,7 @@ import {useI18n} from '../i18n/provider';
 import {play} from '../audio';
 import {recordStars} from './round';
 import {armCountdown} from './countdown';
+import {GiftIcon} from './GameIcons';
 
 type Phase = 'intro' | 'count' | 'play' | 'results';
 type Present = {id: number; x: number; y: number; speed: number};
@@ -105,7 +106,7 @@ export default function PresentCatch({onBack, onReward, onResult}: {onBack: () =
     {phase === 'count' && <p className="round-count" role="status" aria-label={t.round.countdown}>{count}</p>}
     {phase === 'play' && <div className="catch-field">
       <p className="snow-hud"><strong>{score}/{GOAL}</strong><span>{left}s</span></p>
-      {presents.map(present => <button key={present.id} className="catch-present" style={{left: present.x * 100 + '%', top: present.y * 100 + '%'}} onClick={() => catchPresent(present.id)}>🎁</button>)}
+      {presents.map(present => <button key={present.id} className="catch-present" aria-label={t.games.catch.title} style={{left: present.x * 100 + '%', top: present.y * 100 + '%'}} onClick={() => catchPresent(present.id)}><GiftIcon/></button>)}
     </div>}
     {phase === 'results' && <div className="round-card" role="region" aria-label={t.round.results}>
       <p className="star-row" aria-label={t.round.stars(stars)}><b>{'★'.repeat(stars)}</b><span>{'☆'.repeat(3 - stars)}</span></p>

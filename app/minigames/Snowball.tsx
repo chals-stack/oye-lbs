@@ -5,6 +5,7 @@ import {useI18n} from '../i18n/provider';
 import {play} from '../audio';
 import {recordStars} from './round';
 import {armCountdown} from './countdown';
+import {BellIcon} from './GameIcons';
 
 type Phase = 'intro' | 'count' | 'play' | 'results';
 type Target = {id: number; x: number; y: number; vx: number};
@@ -168,7 +169,7 @@ export default function Snowball({onBack, onReward, onResult}: {onBack: () => vo
     {phase === 'play' && <div className="snow-field" onPointerDown={aimFromPointer} onPointerMove={aimFromPointer}>
       <p className="snow-hud"><strong>{score}/{GOAL}</strong><span>{left}s</span></p>
       <i className="snow-aim" style={{left: aim * 100 + '%'}}/>
-      {targets.map(target => <button key={target.id} className="snow-target" style={{left: target.x * 100 + '%', top: target.y * 100 + '%'}} onPointerDown={event=>event.stopPropagation()} onClick={event => { event.stopPropagation(); if(registerShot())hit(target.id); }}>{t.memory.cards.bell}</button>)}
+      {targets.map(target => <button key={target.id} className="snow-target" aria-label={t.memory.cards.bell} style={{left: target.x * 100 + '%', top: target.y * 100 + '%'}} onPointerDown={event=>event.stopPropagation()} onClick={event => { event.stopPropagation(); if(registerShot())hit(target.id); }}><BellIcon/></button>)}
     </div>}
     {phase === 'results' && <div className="round-card" role="region" aria-label={t.round.results}>
       <p className="star-row" aria-label={t.round.stars(stars)}><b>{'★'.repeat(stars)}</b><span>{'☆'.repeat(3 - stars)}</span></p>

@@ -76,9 +76,23 @@ export default function GiftDrop({onBack,onReward,onResult}:{onBack:()=>void;onR
     sync();
    }
   }
+  function drawObject(drop:Drop,x:number,y:number,size:number){
+   ctx.save();ctx.translate(x,y);ctx.rotate(drop.spin*.15);
+   if(drop.kind==='gift'){
+    const side=size*.9;ctx.shadowColor='#0b1e2a88';ctx.shadowBlur=12;ctx.shadowOffsetY=6;
+    ctx.fillStyle='#c94549';ctx.fillRect(-side/2,-side/2,side,side);ctx.shadowColor='transparent';
+    ctx.fillStyle='#f4d285';ctx.fillRect(-side*.1,-side/2,side*.2,side);ctx.fillRect(-side/2,-side*.1,side,side*.2);
+    ctx.strokeStyle='#ffe9af';ctx.lineWidth=2;ctx.strokeRect(-side/2,-side/2,side,side);
+    ctx.beginPath();ctx.ellipse(-side*.12,-side*.58,side*.17,side*.1,-.5,0,Math.PI*2);ctx.ellipse(side*.12,-side*.58,side*.17,side*.1,.5,0,Math.PI*2);ctx.stroke();
+   }else if(drop.kind==='star'){
+    ctx.shadowColor='#ffdc79aa';ctx.shadowBlur=18;ctx.fillStyle='#f5c65e';ctx.beginPath();
+    for(let i=0;i<10;i++){const angle=-Math.PI/2+i*Math.PI/5,r=i%2?size*.2:size*.46;const px=Math.cos(angle)*r,py=Math.sin(angle)*r;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);}ctx.closePath();ctx.fill();ctx.shadowColor='transparent';ctx.strokeStyle='#fff2bb';ctx.lineWidth=2;ctx.stroke();
+   }else{ctx.fillStyle='#252f32';ctx.beginPath();ctx.ellipse(0,0,size*.38,size*.3,.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#526267';ctx.lineWidth=2;ctx.stroke();}
+   ctx.restore();
+  }
   function draw(){const box=c.getBoundingClientRect(),w=box.width,h=box.height,g=game.current;const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#173d59');bg.addColorStop(1,'#1a6b69');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);ctx.fillStyle='#ffffff22';for(let i=0;i<38;i++){const x=(i*79%w),y=((i*137+performance.now()*.025*(i%3+1))%(h+20))-10;ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill();}
    ctx.fillStyle='#13302f';ctx.beginPath();ctx.moveTo(0,h*.83);for(let x=0;x<=w;x+=w/7)ctx.lineTo(x,h*(.72+(x/w%2)*.08));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
-   for(const d of g.drops){const x=d.x*w,y=d.y*h,size=Math.max(22,w*.035);ctx.save();ctx.translate(x,y);ctx.rotate(d.spin*.15);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${size}px sans-serif`;ctx.fillText(d.kind==='gift'?'🎁':d.kind==='star'?'⭐':'⚫',0,0);ctx.restore();}
+   for(const d of g.drops)drawObject(d,d.x*w,d.y*h,Math.max(22,w*.035));
    const bx=g.basket*w,by=h*.87,bw=w*BASKET_WIDTH,bh=42;ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(bx-bw/2+5,by+8,bw,bh);ctx.fillStyle='#c94e40';ctx.beginPath();ctx.moveTo(bx-bw/2,by);ctx.lineTo(bx+bw/2,by);ctx.lineTo(bx+bw*.38,by+bh);ctx.lineTo(bx-bw*.38,by+bh);ctx.closePath();ctx.fill();ctx.strokeStyle='#f1c76d';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 14px sans-serif';ctx.textAlign='center';ctx.fillText('LBS',bx,by+27);
   }
   function loop(now:number){let remaining=Math.min(.12,Math.max(0,(now-last)/1000));last=now;while(remaining>0){const dt=Math.min(.025,remaining);update(dt);remaining-=dt;}draw();if(now-lastUi>100){lastUi=now;sync();}frame=requestAnimationFrame(loop);}frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);observer.disconnect();};},[sync]);
