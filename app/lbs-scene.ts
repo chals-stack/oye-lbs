@@ -99,8 +99,7 @@ export function createLbsScene(scene:THREE.Scene){
 
   // BIBLIOTHÈQUE — pale wood wall shelving, central tables and red/gold chairs.
   const library=group('library');roomShell(library,'#c7c5be');
-  // A grounded threshold and framed roof make the library read as a room while
-  // the translucent canopy stays legible from the elevated gameplay camera.
+  // The gameplay camera stays below the roof, so the library can be fully covered.
   box(library,30,.42,20,'#777a75',0,-.35,0);
   box(library,30,.3,.4,mats.wood,0,.12,9.8);
   for(const x of [-14.7,-9,9,14.7])box(library,.32,5.6,.32,mats.wall,x,2.8,9.75);
@@ -108,8 +107,8 @@ export function createLbsScene(scene:THREE.Scene){
   for(const x of [-14.7,14.7])box(library,.3,.26,20,mats.wood,x,5.85,0);
   for(const x of [-9.5,0,9.5])box(library,.16,.16,19.6,mats.wood,x,5.9,0);
   box(library,30,.26,.3,mats.wood,0,5.85,-9.8);
-  const libraryRoof=mesh(library,new THREE.PlaneGeometry(30,20),new THREE.MeshStandardMaterial({color:'#e5e6df',transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}),0,5.95,0);
-  libraryRoof.rotation.x=-Math.PI/2;libraryRoof.castShadow=false;libraryRoof.renderOrder=4;
+  const libraryRoof=mesh(library,new THREE.PlaneGeometry(30,20),new THREE.MeshStandardMaterial({color:'#e5e6df',roughness:.9,side:THREE.DoubleSide}),0,5.95,0);
+  libraryRoof.rotation.x=-Math.PI/2;libraryRoof.castShadow=false;
   const bookGeometry=new THREE.BoxGeometry(1,1,1);
   const bookPalette=['#9b3d3f','#315681','#e6d6b3','#4f704d','#d28c45'];
   const bookMaterial=mat('#ffffff',0,.88);
@@ -159,14 +158,12 @@ export function createLbsScene(scene:THREE.Scene){
   // PRÉAU — tiled blue base, open metal roof, trusses, banners and movable seating.
   const preau=group('preau');tiledFloor(preau,'#bfc5c4');box(preau,30,1.15,.4,'#275996',0,.57,-9.8);box(preau,.4,1.15,20,'#275996',-14.8,.57,0);box(preau,.4,1.15,20,'#275996',14.8,.57,0);box(preau,30,4.4,.25,'#eee9de',0,2.2,-10);
   for(const x of [-14,-7,0,7,14]){cylinder(preau,.1,5.3,mats.dark,x,2.65,-8.9);cylinder(preau,.1,5.3,mats.dark,x,2.65,8.5);const beam=box(preau,.13,.13,17.4,mats.dark,x,5.1,-.2);beam.rotation.z=0;}
-  // The préau stays visibly covered from outside, while remaining readable as
-  // an open room from the gameplay camera. Depth writing is disabled so the
-  // structure and avatar never disappear behind a flat opaque slab.
-  const canopyMaterial=new THREE.MeshStandardMaterial({color:'#788286',roughness:.68,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false});
+  // The préau is closed overhead and open on its sides; the camera stays below.
+  const canopyMaterial=new THREE.MeshStandardMaterial({color:'#aab3b0',roughness:.68,side:THREE.DoubleSide});
   materials.set('preau-canopy',canopyMaterial);
   const roofL=mesh(preau,new THREE.BoxGeometry(30,.13,11),canopyMaterial,0,6.15,-4.5);roofL.rotation.x=-.18;
   const roofR=mesh(preau,new THREE.BoxGeometry(30,.13,11),canopyMaterial,0,6.15,4.5);roofR.rotation.x=.18;
-  roofL.renderOrder=3;roofR.renderOrder=3;
+  roofL.castShadow=false;roofR.castShadow=false;
   for(const x of [-8,0,8])for(const z of [-1.5,3.5]){table(preau,x,z,4.3,1.6);chair(preau,x-1.35,z+1.2,Math.PI);chair(preau,x+1.35,z+1.2,Math.PI);chair(preau,x,z-1.2,0);}
   for(const x of [-9,-3,3,9])fluorescent(preau,x,-1,5.25);sign(preau,'LBS','VOUS MÉRITEZ LE MEILLEUR',10,1.5,0,3.2,-9.82,'#f4f0e6',mats.blue);questBeacon(preau,'preau',0,-7.8,'star');
   sign(preau,'SORTIE','RETOUR AU CAMPUS',3.2,.55,0,2.2,8.4).rotation.y=Math.PI;
@@ -178,6 +175,10 @@ export function createLbsScene(scene:THREE.Scene){
   // GRANDE SALLE — 80 rows of individual chairs, four on each side.
   const hall=group('hall');tiledFloor(hall,'#4d4f4e',HALL_WIDTH,100,40);
   box(hall,HALL_WIDTH,5.8,.35,mats.wall,0,2.9,-10);box(hall,.35,5.8,100,mats.wall,-5.7,2.9,40);box(hall,.35,5.8,100,mats.wall,5.7,2.9,40);
+  for(let z=-8;z<90;z+=10)box(hall,HALL_WIDTH,.18,.24,mats.wood,0,5.9,z);
+  for(const x of [-5.5,5.5])box(hall,.22,.2,100,mats.wood,x,5.9,40);
+  const hallRoof=mesh(hall,new THREE.PlaneGeometry(HALL_WIDTH,100),new THREE.MeshStandardMaterial({color:'#e0e0da',roughness:.95,side:THREE.DoubleSide}),0,6.1,40);
+  hallRoof.rotation.x=-Math.PI/2;hallRoof.castShadow=false;
   box(hall,7.5,.18,2.8,'#6f333a',0,-.01,-8.25);
   box(hall,2.6,.025,96,'#8c2532',0,.02,40);box(hall,7,3.2,.14,'#f8f7f1',0,2.9,-9.78);box(hall,7.4,.15,.22,mats.dark,0,4.53,-9.64);sign(hall,'GRANDE SALLE','CONFÉRENCE · R+1',6.5,.8,0,5.15,-9.76,'#e9e6dd',mats.navy);
   sign(hall,'SORTIE','RETOUR AU CAMPUS',3.2,.55,0,2.2,89.5).rotation.y=Math.PI;

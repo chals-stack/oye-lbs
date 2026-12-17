@@ -308,7 +308,7 @@ export function createGame(host:HTMLDivElement,input:GameInput,onState:(state:Ga
   else if(input.overview){camera.fov=42;camera.position.set(18,26,20);camera.lookAt(-4,1,1);}else{
    const indoor=zone!=='facade',preau=zone==='preau';
    const distance=preau?prefs.zoom*.58:indoor?prefs.zoom*.66:4.4+(prefs.zoom-14)*.1;
-   const height=preau?5.2:indoor?7.2:2.65+(prefs.zoom-14)*.03;
+   const height=preau?4.65:indoor?4.8:2.65+(prefs.zoom-14)*.03;
    const baseX=preau?.1:zone==='hall'?.12:indoor?.23:.42,baseZ=preau?.58:indoor?.76:.74;
    camera.fov=zone==='hall'?55:indoor?48:62;
    cameraOffset.set(distance*baseX,0,distance*baseZ).applyAxisAngle(upAxis,cameraYaw);
